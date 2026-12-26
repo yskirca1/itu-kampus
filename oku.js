@@ -113,10 +113,47 @@ export function notlariAyikla(doc, sayfa) {
   return notlar;
 }
 
+// Teslim tarihi ayrıntıda durur. Yükleme sayısı imzaya girmez: dosya yüklemek "ödev güncellendi" bildirimi üretmesin.
+export function odevleriAyikla(doc) {
+  return [...doc.querySelectorAll("table.data h2 a[href*='/Odev/']")].flatMap((a) => {
+    const url = adres(a.getAttribute("href")), metin = temiz(a.closest("td"));
+    if (!url) return [];
+    const bitis = metin.match(/Teslim Bitişi\s*:\s*(\d{1,2} \p{L}+ \d{4}(?: \d{1,2}:\d{2})?)/u)?.[1] ?? "";
+    const [, istenen, yuklenen] = metin.match(/toplam (\d+) adet dosyanın (\d+) adedini/) ?? [];
+    return [{ id: url, tur: "odev", baslik: temiz(a), ayrinti: bitis, imza: bitis, url, istenen: Number(istenen ?? 0), yuklenen: Number(yuklenen ?? 0) }];
+  });
+}
+
+// Mesaj panosu: her satırda başlık, son yazan ve tarihi.
+export function basliklariAyikla(doc) {
+  return [...doc.querySelectorAll('[id$="gvMesajPanosuBasliklari"] tr')].flatMap((tr) => {
+    const a = tr.cells[0]?.querySelector("a[href*='/MesajPanosu/']"), url = a && adres(a.getAttribute("href"));
+    if (!url) return [];
+    const tarih = temiz(tr.cells[1]).match(/\d{1,2} \p{L}+ \d{4}(?: \d{1,2}:\d{2})?$/u)?.[0] ?? "";
+    return [{ id: url, tur: "mesaj", baslik: temiz(a), ayrinti: tarih, imza: tarih, url, yazar: temiz(tr.cells[1]?.querySelector("strong")) }];
+  });
+}
+
+// Ninova ana sayfasındaki "Günün Aktif Uzaktan Eğitim Oturumları". Dolu hali hiç görülmediği için sütun adlarına güvenilmez, satır olduğu gibi alınır.
+export function uzaktanAyikla(doc) {
+  return [...doc.querySelectorAll('[id$="gvAktifOturumlar"] tr')].flatMap((tr) => {
+    const metin = [...tr.cells].filter((c) => c.tagName === "TD").map((c) => metinAl(c).replace(/\s+/g, " ").replace(/ \(https?:[^)]*\)/g, "")).filter(Boolean);
+    if (!metin.length || /bulunmamaktadır/.test(metin.join(" "))) return [];
+    const url = [...tr.querySelectorAll("a[href]")].map((a) => new URL(a.getAttribute("href"), NINOVA)).find((u) => u.protocol === "https:" && !/^\/Sinif\/[\d.]+\/?$/.test(u.pathname));
+    return [{ metin: metin.slice(0, 5), url: url?.href ?? null }];
+  });
+}
+
+// Sağ üstteki "Hoş Geldiniz, Ad Soyad"dan yalnız ad: son sözcük soyadı sayılıp atılır.
+export function adiAyikla(doc) {
+  const sozcukler = temiz(doc.querySelector('[id$="tdLogout"]')?.closest("tr").querySelector("strong")).toLocaleLowerCase("tr").split(" ").filter(Boolean);
+  return (sozcukler.length > 1 ? sozcukler.slice(0, -1) : sozcukler).map((s) => s[0].toLocaleUpperCase("tr") + s.slice(1)).join(" ");
+}
+
 export class OturumKapali extends Error {}
 
-async function sayfaGetir(url) {
-  const yanit = await fetch(url, { credentials: "include" });
+export async function sayfaGetir(url, secenek) {
+  const yanit = await fetch(url, { credentials: "include", ...secenek });
   const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
   if (girisSayfasiMi(yanit.url, doc)) throw new OturumKapali();
   if (!yanit.ok) throw new Error(`Ninova ${yanit.status}`);
@@ -189,16 +226,18 @@ const BOLUMLER = {
   SinifDosyalari: dosyaAgaci,
   DersDosyalari: dosyaAgaci,
   Notlar: async (url) => notlariAyikla(await sayfaGetir(url), url),
+  MesajPanosu: async (url) => basliklariAyikla(await sayfaGetir(url)),
+  Odevler: async (url) => odevleriAyikla(await sayfaGetir(url)),
   Yoklama: async (url, yoklama, ders) => yoklamaOgeleri(yoklama[ders] = yoklamaAyikla(await sayfaGetir(url)), url),
 };
 
 // bilinen: önceden okunmuş sınıf bilgileri. Hoca adı her turda yeniden istenmez.
 export async function tara(ilerleme = () => {}, bilinen = {}) {
   try {
-    const dersler = dersleriAyikla(await sayfaGetir(`${NINOVA}/Kampus1`));
+    const ana = await sayfaGetir(`${NINOVA}/Kampus1`), dersler = dersleriAyikla(ana);
     const ogeler = [], okunan = [], hatali = [], bilgiler = {}, yoklama = {};
     for (const ders of dersler) {
-      // Aynı anda en fazla beş istek: Ninova'yı yormamak için dersler sırayla okunur.
+      // Aynı anda en fazla yedi istek: Ninova'yı yormamak için dersler sırayla okunur.
       await Promise.all(Object.entries(BOLUMLER).map(async ([bolum, oku]) => {
         const sayfa = `${ders.url}/${bolum}`;
         try {
@@ -219,7 +258,7 @@ export async function tara(ilerleme = () => {}, bilinen = {}) {
         }
       }
     }
-    return { giris: true, dersler, ogeler, okunan, hatali, bilgiler, yoklama };
+    return { giris: true, dersler, ogeler, okunan, hatali, bilgiler, yoklama, uzaktan: uzaktanAyikla(ana), ad: adiAyikla(ana) };
   } catch (hata) {
     if (hata instanceof OturumKapali) return { giris: false };
     return { hata: hata.message };

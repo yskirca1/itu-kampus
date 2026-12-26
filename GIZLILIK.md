@@ -18,12 +18,12 @@ Yalnız şu İTÜ adreslerine:
 Bir bağlantıya tıklarsan o site her zamanki gibi yeni sekmede açılır. Maillerin içindeki dış resimler yüklenmez; böylece gönderen, maili açtığını resimden anlayamaz.
 
 ## Tarayıcında ne saklanıyor?
-Ekran hızlı açılsın ve yenilikler anlaşılsın diye: ders, duyuru ve dosya listeleri, notlar, yoklama, program, finaller, kart bakiyesi, portal bildirimleri, gelen kutusundaki son maillerin göndereni ve konusu, yarım kalan mail taslağın ve ayarların.
+Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın, ders, duyuru, ödev, dosya ve mesaj panosu başlıklarının listeleri, uzaktan ders oturumları, notlar, yoklama, program, finaller, kart bakiyesi, portal bildirimleri, gelen kutusundaki son maillerin göndereni ve konusu, yarım kalan mail taslağın ve ayarların.
 
 Bunlar ayrıca şifrelenmez. Bilgisayarında aynı tarayıcı profilini kullanan biri paneli açarsa görebilir. Ortak bilgisayara kurma.
 
 ## Ne zaman bir şey gönderiliyor?
-Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya ve açtığın yardım talebi. Bunlar da doğrudan İTÜ'nün sistemine gider.
+Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya, yüklediğin ödev, mesaj panosuna yazdığın ileti ve açtığın yardım talebi. Bunlar da doğrudan İTÜ'nün sistemine gider.
 
 ## Nasıl silerim?
 Eklentiyi tarayıcıdan kaldır. Sakladığı her şey onunla birlikte silinir.

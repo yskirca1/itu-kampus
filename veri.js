@@ -36,7 +36,7 @@ export function modelKur(v) {
       programda: !!p, dilimler: (p?.dilimler ?? []).map((z) => ({ ...z, bit: z.bit % 10 === 9 ? z.bit + 1 : z.bit })), // Kepler 12:30 yerine 12:29 yazar
       donemBitis: p?.donemBitis ? new Date(p.donemBitis) : null,
       final: f && { bas: new Date(f.baslangic), bit: new Date(f.bitis), yer: f.yer },
-      harf: crnHarf.get(crn), duyurular: [], dosyalar: [], notlar: [], yoklama: null,
+      harf: crnHarf.get(crn), duyurular: [], dosyalar: [], notlar: [], mesajlar: [], yoklama: null,
     };
   });
   dersler.sort((a, b) => a.eski - b.eski || a.kod.localeCompare(b.kod, "tr"));
@@ -45,13 +45,14 @@ export function modelKur(v) {
 
   for (const o of Object.values(v.ogeler ?? {})) {
     const ders = bul.get(o.ders);
-    const liste = ders && { duyuru: ders.duyurular, dosya: ders.dosyalar, not: ders.notlar }[o.tur];
+    const liste = ders && { duyuru: ders.duyurular, dosya: ders.dosyalar, not: ders.notlar, mesaj: ders.mesajlar }[o.tur];
     liste?.push({ ...o, tarih: trTarih(o.ayrinti), dersi: ders });
   }
   const yeni = (a, b) => (b.tarih ?? 0) - (a.tarih ?? 0);
   for (const d of dersler) {
     d.duyurular.sort(yeni);
     d.dosyalar.sort(yeni);
+    d.mesajlar.sort(yeni);
     d.notlar = notlariBirlestir(d.notlar);
     d.ortalama = notOrtalamasi(d.notlar);
     const yoklama = v.yoklama?.[d.url];

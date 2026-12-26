@@ -3,13 +3,16 @@ import { obsTara, obsYenile } from "./obs.js";
 import { birlestir } from "./birlestir.js";
 import { portalTara, PORTAL_SAYFA } from "./portal.js";
 import { mailTara } from "./mail.js";
+import { yananOdevler, kalanSure, teslimMetni } from "./odev.js";
 
 const ARALIK_DK = 15;
 // Webmail oturumu 10 dakika işlem olmazsa kapanıyor; daha sık bakmak onu açık tutar.
 const MAIL_DK = 5;
 const SURUM = 2; // kayıtlı not kimliklerinin biçimi
 const PANEL = chrome.runtime.getURL("panel.html");
-const TUR_ADI = { duyuru: "duyuru", dosya: "dosya", not: "not" };
+const odevAdresi = (id) => `${PANEL}#odevler/${encodeURIComponent(id)}`;
+const TUR_ADI = { duyuru: "duyuru", dosya: "dosya", not: "not", odev: "ödev", mesaj: "mesaj panosu" };
+const mesajAdresi = (id) => `${PANEL}#dersler/mesajlar/${encodeURIComponent(id)}`;
 
 let suren = null;
 const tara = () => (suren ??= calistir().finally(() => (suren = null)));
@@ -148,13 +151,38 @@ async function isle(ninova, kepler, portal) {
       bildir(`${PANEL}#ders/${encodeURIComponent(d.ders)}/yoklama`, `${adlar.get(d.ders)}: yoklama ${d.durum === "yeni" ? "girildi" : d.durum}`, d.baslik, d.id);
       continue;
     }
-    bildir(d.url, `${adlar.get(d.ders)}: ${TUR_ADI[d.tur]} ${d.durum}`,
-      d.tur === "not" ? `${d.baslik}: ${d.ayrinti}` : d.baslik, d.id);
+    bildir(d.tur === "odev" ? odevAdresi(d.id) : d.tur === "mesaj" ? mesajAdresi(d.id) : d.url, `${adlar.get(d.ders)}: ${TUR_ADI[d.tur]} ${d.durum}`,
+      d.tur === "not" ? `${d.baslik}: ${d.ayrinti}` : d.tur === "odev" && d.ayrinti ? `${d.baslik}, teslim ${d.ayrinti}` : d.tur === "mesaj" && d.yazar ? `${d.baslik}, ${d.yazar}` : d.baslik, d.id);
+  }
+  if (ninova.giris === true) {
+    await sonGunUyar(ogeler, adlar);
+    await uzaktanUyar(ninova.uzaktan ?? []);
+    if (ninova.ad) await chrome.storage.local.set({ ad: ninova.ad });
   }
   const { gorulme = 0 } = await chrome.storage.local.get("gorulme");
   const okunmamis = degisiklikler.filter((d) => d.zaman > gorulme).length;
   const kapali = Object.values(oturum).includes(false);
   await chrome.action.setBadgeText({ text: kapali ? "!" : okunmamis ? String(okunmamis) : "" });
+}
+
+// Açılan uzaktan ders oturumu bir kez bildirilir, sürdükçe ana ekranda durur.
+async function uzaktanUyar(liste) {
+  const { uzaktan } = await chrome.storage.local.get("uzaktan");
+  const eskiler = new Set(uzaktan?.liste.map((o) => o.metin.join()));
+  for (const o of liste) if (!eskiler.has(o.metin.join())) bildir(PANEL, "Aktif uzaktan ders var", o.metin.join(", "), "uzaktan");
+  await chrome.storage.local.set({ uzaktan: { zaman: Date.now(), liste } });
+}
+
+// Son gününe giren ödev bir kez bildirilir; paneldeki kırmızı uyarı halledilene kadar kalır.
+async function sonGunUyar(ogeler, adlar) {
+  const { halledilen, odevIlk = Date.now(), odevUyarilan = {} } = await chrome.storage.local.get(["halledilen", "odevIlk", "odevUyarilan"]);
+  const uyarilan = {};
+  for (const o of yananOdevler({ ogeler, halledilen, odevIlk })) {
+    if (o.acil !== "kirmizi") continue;
+    uyarilan[o.id] = o.ayrinti;
+    if (odevUyarilan[o.id] !== o.ayrinti && o.bitis > Date.now()) bildir(odevAdresi(o.id), `Ödevin son günü: ${o.baslik}`, [adlar.get(o.ders), teslimMetni(o.bitis), kalanSure(o.bitis)].filter(Boolean).join(", "), o.id);
+  }
+  await chrome.storage.local.set({ odevIlk, odevUyarilan: uyarilan });
 }
 
 let surenMail = null;

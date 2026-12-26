@@ -2,7 +2,7 @@
 
 # İTÜ Kampüs
 
-Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, dosya, not ve yoklama girilince bildirim gönderir.
+Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ödev, dosya, not ve yoklama girilince bildirim gönderir.
 
 > **Verilerin sende kalır.** İTÜ Kampüs'ün sunucusu yok. Şifreni istemez. Notların, maillerin ve ayarların yalnız senin tarayıcında durur; eklenti sadece İTÜ'nün kendi siteleriyle konuşur. Ayrıntısı: [GIZLILIK.md](GIZLILIK.md)
 
@@ -15,6 +15,8 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, do
 - **Bugün:** haftalık program, sıradaki ders, ilk finale kalan gün, yenilikler
 - **Takvim:** ders programı ve finaller
 - **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
+- **Ödevler:** açıklaması, istenen dosya biçimi, panelden yükleme. Bir hafta kalınca sarı, son gün kırmızı yanar
+- **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
 - **Mail:** okuma, yazma, yanıtlama, dosya ekleme
 - **Kampüs:** yemekhane, kart bakiyesi, portal bildirimleri
@@ -120,6 +122,8 @@ edge://extensions
 <img src="belgeler/edge-3.png" width="720" alt="Microsoft Edge: İTÜ Kampüs kuruldu">
 
 </details>
+
+**Firefox ve Safari:** bu sürüm henüz çalışmıyor. Mac'te ya da Windows'ta Chrome, Brave veya Edge ile kurabilirsin.
 
 ### 4. Paneli aç ve giriş yap
 Adres çubuğunun yanındaki turuncu bina simgesine bas. Görmüyorsan yapboz simgesine tıkla, listeden İTÜ Kampüs'ü seç.
