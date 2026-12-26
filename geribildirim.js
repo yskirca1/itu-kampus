@@ -45,7 +45,7 @@ export async function geriBildirimAc(kaynak) {
   // Kapatılan puanlar gönderilmez ama yeniden açılınca yerinde durur.
   const puanDugme = h("button.puanAc", { type: "button", "aria-controls": "geriPuanlar", onclick: () => { taslak.puanVer = !taslak.puanVer; puanCiz(); } });
   const puanCiz = () => { puanlar.hidden = !taslak.puanVer; puanDugme.setAttribute("aria-expanded", String(taslak.puanVer)); puanDugme.replaceChildren(ikon("yildiz"), h("span", taslak.puanVer ? "Puan vermekten vazgeç" : "Puan ver"), ikon("asagi")); };
-  const form = h("form.geri", { onsubmit: async (e) => {
+  const form = h("form.geriForm", { onsubmit: async (e) => {
     e.preventDefault();
     const giden = { no: taslak.no, tur: taslak.tur, puanlar: taslak.puanVer ? { ...taslak.puanlar } : {}, metin: taslak.metin.trim(), ad: gizliMi() ? "" : taslak.ad.trim(), surum: chrome.runtime.getManifest().version };
     if (!giden.metin && !Object.keys(giden.puanlar).length) return void (hata.textContent = "Bir puan ver ya da birkaç kelime yaz.");

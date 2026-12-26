@@ -1,11 +1,7 @@
 {
- "surum": "1.10.0",
+ "surum": "1.10.1",
  "yenilikler": [
-  "Program taslağı: yeni dönemin derslerinden haftalık plan yap; çakışma ve eksik önşart nedenini söyler",
-  "Yoklama artık Kepler'den: hocanın girmediği haftalar yok sayılmaz",
-  "Ninova'ya yüklediğin ödevi panelden indir",
-  "Yeni sürüm çıkınca panel haber verir",
-  "Puan ver, öneri ya da şikayet yaz"
+  "Geri bildirim penceresinde ve geri bağlantılarında yazı düzeltmesi"
  ],
  "dosyalar": {
   "GIZLILIK.md": "1245a47e026d2345d7c81628d8fe24240f5a0c4a8b9e34adcba492c40286def8",
@@ -17,7 +13,7 @@
   "birlestir.js": "0d343c57e473d4ecdafb0e5be6ca8eff6b1b2c680cca6c67d3b66250788f7b98",
   "destek.js": "162814f37d585e7302d7465ebb46201584da130ec8c45d77d0a2cd2089dd8e7a",
   "fark.js": "ee26ab3c032b919aca4c9df234d0b4dbefc64d6e70425adc8fcff925946c98fd",
-  "geribildirim.js": "db8612da190b037ab3888cab649f733e48749e3eee89f422ce7ea7e94ab0c46f",
+  "geribildirim.js": "618f574baef019c6f39cb00f1284691403c5d21011227e80ac52aacaa1bb8991",
   "gonder.js": "afb9bbb45d74f68e2919fd6eeee6401ac183a6b88394c1fefdb9a7ec25432c94",
   "guncelle.js": "0b22badcd1a086156458fc0e737a361535b41c1db69992da099177f8cb7e09b0",
   "icon.png": "7ec0762f755c5c8dea06ac25c824d144a3ec236b6b512f198ac0b311760b2514",
@@ -32,7 +28,7 @@
   "logolar/ninova.png": "2145e73f682b53bbaeee2c3b6b7173e59e3cc96fab2a2318ddd3db0ce64ad6c6",
   "logolar/yardim.png": "1cf61cdb3f470ca293c83e1620d91211497fb5fef2e55e5813890387b41b1c0c",
   "mail.js": "e493a1e426eb786c5aaad66148c45d6320d4519c6c2be874c5960fa2866c2e37",
-  "manifest.json": "b302ac5108099e4f590c6597f3e347fab94944c8b3959e98e86b5942efaf0447",
+  "manifest.json": "575430bc23014172f934b9a3dcb37110a0983b2fd02564257daba748ff14060b",
   "mesaj.js": "d42a33e8308cdb91cead80e9189b589dce8a74900d998aec6accd517edc6da12",
   "ninova.js": "8ae7466081065545775da662dcd4718317c9e0622d9b2c219f3057e6347c64b5",
   "not.js": "f8bd755bc64a82ffbe4ec7aedcea5330ec3a65405520da12fe9efcaa55b9ae44",
@@ -44,7 +40,7 @@
   "offscreen.js": "7be84b9ce8535744322ce08a216295a145fc4a21bca1ccb01111c326b647f970",
   "oku.js": "21355237ff5c5af10a481940356df4feb611b8073267548e5429db545fc3597b",
   "onsart.js": "1893b9912436ea6564cd9aa9f2d7d31fd815cfa79a8b62d8c30a1eec96eb00c0",
-  "panel.css": "239f4bd7e12850c64c9f9fc05b72e16b3c2a632ee8de2b9b3207e46078dd511c",
+  "panel.css": "c89f3b00fef35dd6ebfae445801d06911a2800beec7fea067fd8f44aa46816dc",
   "panel.html": "e7b936bb9515e82f8c448f298222875632168d760d8d09668fab2220f93ca443",
   "panel.js": "c44d65a812272228b17af7bb5436eefe51142341f10147e15a5eb9cc6e6d9d34",
   "portal.js": "114340c74cb6be9e5197b59c77efd5274af3c62d3654cd91450c277e5b63d14f",

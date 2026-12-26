@@ -516,12 +516,12 @@ body:has(#odevUyari button) #icerik { padding-bottom: 150px; }
 .subeAd { font-size: 18px; font-weight: 600; } .subeBilgi { display: grid; gap: 4px; margin: 10px 0 14px; }
 
 /* Geri bildirim */
-.geri { display: grid; gap: 16px; } .puan { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .puan legend { float: left; flex: 1; padding: 0; font-weight: 550; } .puan > div { display: flex; flex: none; }
+.geriForm { display: grid; gap: 16px; } .puan { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .puan legend { float: left; flex: 1; padding: 0; font-weight: 550; } .puan > div { display: flex; flex: none; }
 .puan label { position: relative; display: grid; place-items: center; width: 38px; height: 42px; border-radius: 8px; cursor: pointer; color: var(--soluk); } .puan input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .puan .ikon { width: 24px; height: 24px; } .puan .dolu { color: light-dark(#b86a00, #f2b63c); } .puan .dolu path { fill: currentColor; } .puan label:has(:focus-visible) { outline: 2px solid var(--bag); }
-.geri .formAlan .onay { font-weight: 550; } .geri .formAlan .onay input { width: 18px; min-height: 18px; height: 18px; padding: 0; } .geri :disabled { opacity: .5; } .geri #geriAd:disabled { opacity: .35; } .geri .onay:has(:disabled) { cursor: default; color: var(--soluk); }
-.geri .taslakNot:empty { display: none; }
+.geriForm .formAlan .onay { font-weight: 550; } .geriForm .formAlan .onay input { width: 18px; min-height: 18px; height: 18px; padding: 0; } .geriForm :disabled { opacity: .5; } .geriForm #geriAd:disabled { opacity: .35; } .geriForm .onay:has(:disabled) { cursor: default; color: var(--soluk); }
+.geriForm .taslakNot:empty { display: none; }
 .puanAc { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 10px; background: var(--ustune); font-weight: 600; } .puanAc span { flex: 1; text-align: left; } .puanAc[aria-expanded=true] .ikon:last-child { transform: rotate(180deg); }
-.puanlar { padding-top: 8px; } .puanlar[hidden] { display: none; } .geri .gunSuz { margin-bottom: 8px; }
+.puanlar { padding-top: 8px; } .puanlar[hidden] { display: none; } .geriForm .gunSuz { margin-bottom: 8px; }
 #geri[hidden] { display: none; }
 
 /* Mesaj panoları ve uzaktan ders */
