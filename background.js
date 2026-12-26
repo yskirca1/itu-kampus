@@ -3,8 +3,10 @@ import { obsTara, obsYenile } from "./obs.js";
 import { birlestir } from "./birlestir.js";
 import { portalTara, PORTAL_SAYFA } from "./portal.js";
 import { mailTara } from "./mail.js";
-import { yoklamaKur, yoklamaOgeleri } from "./oku.js";
+import { tara as ninovaTara, yoklamaKur, yoklamaOgeleri } from "./oku.js";
 import { yananOdevler, kalanSure, teslimMetni } from "./odev.js";
+import { NINOVA } from "./ninova.js";
+import { SAFARI } from "./ortam.js";
 
 const ARALIK_DK = 15;
 // Webmail oturumu 10 dakika işlem olmazsa kapanıyor; daha sık bakmak onu açık tutar.
@@ -16,7 +18,7 @@ const TUR_ADI = { duyuru: "duyuru", dosya: "dosya", not: "not", odev: "ödev", m
 const mesajAdresi = (id) => `${PANEL}#dersler/mesajlar/${encodeURIComponent(id)}`;
 
 let suren = null;
-const tara = () => (suren ??= calistir().finally(() => (suren = null)));
+export const tara = () => (suren ??= calistir().finally(() => (suren = null)));
 
 async function offscreenAc() {
   if (await chrome.offscreen.hasDocument()) return;
@@ -27,10 +29,18 @@ async function offscreenAc() {
   });
 }
 
+async function ninovaOku(bilgiler, canli) {
+  // Safari'de okuyan zaten bir sayfa. Mesajla gelen sonuçla aynı olsun diye JSON'dan geçirilir.
+  if (SAFARI) return JSON.parse(JSON.stringify(await ninovaTara(canli, bilgiler)));
+  await offscreenAc();
+  return chrome.runtime.sendMessage({ hedef: "offscreen", bilgiler });
+}
+
 // Tıklanınca açılacak adres kimliğin içinde durur; anahtar aynı adresli bildirimleri ayırır.
 const AYIRAC = "¦";
 // Aynı kimlikle ikinci kez atılan bildirimi Windows yeni saymayıp sessizce güncelleyebilir; kimlik her seferinde farklıdır.
 function bildir(hedef, baslik, metin, anahtar = "") {
+  if (!chrome.notifications) return; // Safari: yenilik sayısı yalnız simgede görünür
   return chrome.notifications.create([hedef, anahtar, crypto.randomUUID()].join(AYIRAC), { type: "basic", iconUrl: chrome.runtime.getURL("icon.png"), title: baslik, message: metin });
 }
 
@@ -49,23 +59,25 @@ function kapandi(ad) {
 }
 
 // Yanıt vermeyen bir site bütün taramayı sonsuza dek bekletmesin.
+const sureler = {}; // her sitenin son okunma süresi, saniye
 const sureli = (is, ad) => {
   let sayac;
-  return Promise.race([is, new Promise((r) => (sayac = setTimeout(() => r({ hata: `${ad} yanıt vermedi.` }), 150000)))]).finally(() => clearTimeout(sayac));
+  const bas = Date.now();
+  return Promise.race([is, new Promise((r) => (sayac = setTimeout(() => r({ hata: `${ad} yanıt vermedi.` }), 150000)))]).finally(() => { clearTimeout(sayac); sureler[ad] = Math.round((Date.now() - bas) / 1000); });
 };
 
 async function calistir() {
   await chrome.storage.local.set({ taraniyor: Date.now() });
   try {
-    await offscreenAc();
     // Uzun taramada servis çalışanı kapanmasın diye her adımda bir uzantı çağrısı yapılır.
     const canli = () => chrome.storage.local.set({ taraniyor: Date.now() });
     const { bilgiler = {} } = await chrome.storage.local.get("bilgiler");
     const [ninova, kepler, portal] = await Promise.all([
-      sureli(chrome.runtime.sendMessage({ hedef: "offscreen", bilgiler }), "Ninova"),
+      sureli(ninovaOku(bilgiler, canli), "Ninova"),
       sureli(obsYenile().catch(() => {}).then(() => obsTara(canli)), "Kepler"),
       sureli(portalTara(canli), "Portal"),
     ]);
+    if (SAFARI) await chrome.storage.local.set({ sureler });
     await isle(ninova, kepler, portal);
   } catch (hata) {
     await chrome.storage.local.set({ hata: hata.message });
@@ -207,7 +219,7 @@ async function sonGunUyar(ogeler, adlar) {
 }
 
 let surenMail = null;
-const mail = () => (surenMail ??= mailIsle().finally(() => (surenMail = null)));
+export const mail = () => (surenMail ??= mailIsle().finally(() => (surenMail = null)));
 
 async function mailIsle() {
   const sonuc = await mailTara();
@@ -236,34 +248,50 @@ async function mailIsle() {
   else for (const m of yeni) bildir(`${PANEL}#posta/${m.uid}`, m.gonderen || "Yeni mail", m.konu);
 }
 
-async function alarmKur() {
+export async function alarmKur() {
   if (!(await chrome.alarms.get("tara"))) chrome.alarms.create("tara", { periodInMinutes: ARALIK_DK });
   if (!(await chrome.alarms.get("mail"))) chrome.alarms.create("mail", { periodInMinutes: MAIL_DK });
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
-  alarmKur(); tara(); mail();
-  // Panel yeni sürüm için eklentiyi yeniden başlattıysa kapanan sekmesi geri açılır.
-  const { yenidenAc } = await chrome.storage.local.get("yenidenAc");
-  if (Date.now() - yenidenAc < 60000) chrome.tabs.create({ url: PANEL });
-});
-chrome.runtime.onStartup.addListener(() => { alarmKur(); tara(); mail(); });
-chrome.alarms.onAlarm.addListener((alarm) => (alarm.name === "mail" ? mail() : tara()));
-chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: PANEL }));
-chrome.notifications.onClicked.addListener((id) => {
-  chrome.tabs.create({ url: id.split(AYIRAC)[0] });
-  chrome.notifications.clear(id);
-});
-chrome.runtime.onMessage.addListener((mesaj, _gonderen, yanitla) => {
-  if (mesaj.hedef !== "arka") return;
-  if (mesaj.tip === "dene") {
-    (async () => {
-      if (await chrome.notifications.getPermissionLevel() !== "granted") throw new Error("Bildirim izni kapalı.");
-      await bildir(PANEL, "Deneme bildirimi", "Bunu görüyorsan bildirimler çalışıyor.");
-    })().then(() => yanitla({ tamam: true }), (hata) => yanitla({ hata: hata.message }));
+// Safari'de arka plan, panel az önce okuduysa ya da oturumları göremiyorsa hiç bakmaz.
+export async function zamanli(is) {
+  if (!SAFARI) return is();
+  const { arkaGorur, sonKontrol = 0 } = await chrome.storage.local.get(["arkaGorur", "sonKontrol"]);
+  if (arkaGorur === true && Date.now() - sonKontrol > 9 * 60000) return is();
+}
+export async function ninovaGorunuyorMu() {
+  const yanit = await fetch(`${NINOVA}/Kampus1`, { credentials: "include", cache: "no-store" });
+  const son = new URL(yanit.url);
+  return yanit.ok && son.origin === NINOVA && !/login/i.test(son.pathname);
+}
+
+function dinle() {
+  chrome.runtime.onInstalled.addListener(async () => {
+    alarmKur(); tara(); mail();
+    // Panel yeni sürüm için eklentiyi yeniden başlattıysa kapanan sekmesi geri açılır.
+    const { yenidenAc } = await chrome.storage.local.get("yenidenAc");
+    if (Date.now() - yenidenAc < 60000) chrome.tabs.create({ url: PANEL });
+  });
+  chrome.runtime.onStartup.addListener(() => { alarmKur(); tara(); mail(); });
+  chrome.alarms.onAlarm.addListener((alarm) => (alarm.name === "mail" ? mail() : tara()));
+  chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: PANEL }));
+  chrome.notifications.onClicked.addListener((id) => {
+    chrome.tabs.create({ url: id.split(AYIRAC)[0] });
+    chrome.notifications.clear(id);
+  });
+  chrome.runtime.onMessage.addListener((mesaj, _gonderen, yanitla) => {
+    if (mesaj.hedef !== "arka") return;
+    if (mesaj.tip === "dene") {
+      (async () => {
+        if (await chrome.notifications.getPermissionLevel() !== "granted") throw new Error("Bildirim izni kapalı.");
+        await bildir(PANEL, "Deneme bildirimi", "Bunu görüyorsan bildirimler çalışıyor.");
+      })().then(() => yanitla({ tamam: true }), (hata) => yanitla({ hata: hata.message }));
+      return true;
+    }
+    Promise.all([tara(), mail()]).then(() => yanitla(true));
     return true;
-  }
-  Promise.all([tara(), mail()]).then(() => yanitla(true));
-  return true;
-});
-alarmKur();
+  });
+  alarmKur();
+}
+// Safari'de bu dosyayı panel de yükler; olayları orada belgeler/safari/safari-arka.js dinler.
+if (!SAFARI) dinle();

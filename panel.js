@@ -5,11 +5,13 @@ import { postaGorunumu, postaYenile, yazmaAc } from "./posta.js";
 import { yardimGorunumu, biletleriYenile } from "./destek.js";
 import { ISLEMLER } from "./islemler.js";
 import { karneGorunumu, karneYenile, notAyrintilari } from "./karne.js";
-import { kampusGorunumu, kampusModeli, hizliSimgeler, PENCERELER, pencere } from "./kampus.js";
+import { kampusGorunumu, kampusModeli, hizliSimgeler, PENCERELER, pencere, KAHVE } from "./kampus.js";
 import { yoklamaIcerigi } from "./yoklama.js";
 import { odevUyarisiCiz, odevlerGorunumu, odevAdresi } from "./odevler.js";
 import { panolarGorunumu, dersPanosu, mesajAdresi } from "./mesaj.js";
 import { taslakGorunumu, taslakYenile } from "./taslak.js";
+import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
+import { taraIste, safariDongusu } from "./tetik.js";
 import { guncellemeDenetle } from "./guncelle.js";
 import { geriBildirimAcik, geriBildirimAc } from "./geribildirim.js";
 import { duyuruMetni } from "./oku.js";
@@ -20,7 +22,7 @@ import { GELEN_KUTUSU } from "./mail.js";
 import { acilisAc, acilisBitir, acilisVar } from "./acilis.js";
 
 // Sekmeyi yenilemek yalnız ekranı tazeler, arka plan eski sürümde kalır. Dosyalar daha yeniyse eklenti kendini yeniden başlatır.
-const diskteki = await fetch("manifest.json", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+const diskteki = SAFARI ? null : await fetch("manifest.json", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
 if (diskteki && diskteki.version !== chrome.runtime.getManifest().version) {
   const { yenidenAc = 0 } = await chrome.storage.local.get("yenidenAc");
   if (Date.now() - yenidenAc > 60000) {
@@ -29,8 +31,11 @@ if (diskteki && diskteki.version !== chrome.runtime.getManifest().version) {
   }
 }
 
+safariDongusu();
 const $ = (id) => document.getElementById(id);
 const MENU = [["bugun", "Bugün"], ["takvim", "Takvim"], ["dersler", "Dersler", "ders"], ["odevler", "Ödevler", "odev"], ["notlar", "Notlar", "not"], ["posta", "Mail"], ["kampus", "Kampüs"], ["yardim", "Yardım"]];
+// Safari'de Kepler ancak açık bir Kepler sekmesinden okunur.
+const KEPLER_SEKME = { yok: "Kepler'i aç", sessiz: "Kepler sekmesini yenile" };
 const GIRIS = [
   ["Ninova", "oturumNinova", `${NINOVA}/Login.aspx?ReturnUrl=%2fKampus1`], ["Kepler", "oturumKepler", OBS_NOTLAR],
   ["Portal", "oturumPortal", PORTAL_ANA], ["Mail", "oturumMail", GELEN_KUTUSU],
@@ -85,7 +90,7 @@ function bugunGorunumu() {
       siradaki ? h("button.siradaki", { type: "button", onclick: () => ayrintiAc(siradaki) },
         h("span", suruyor ? `Şu an, ${saat(siradaki.bit)} bitiyor` : `Sıradaki ${siradaki.tur === "final" ? "final" : "ders"} ${gunAdi(siradaki)} ${saat(siradaki.bas)}`),
         h("strong", siradaki.ders.ad), siradaki.yer && h("span", siradaki.yer))
-        : h("div.siradaki", h("strong", model.hazir ? "Önünde ders ya da final yok" : model.v.oturumKepler === false ? "Ders programın için Kepler'e giriş yap" : "Ders programın okunuyor")),
+        : h("div.siradaki", h("strong", model.hazir ? "Önünde ders ya da final yok" : model.v.oturumKepler === false ? `Ders programın için ${KEPLER_GIRIS}` : "Ders programın okunuyor")),
       ilkFinal && h("a.geriSayim", { href: "#takvim/finaller" }, h("strong", kalan > 0 ? String(kalan) : "Bugün"), h("span", kalan > 0 ? "gün sonra ilk final" : "final var"))),
     (model.hazir || model.finaller.length > 0) && h(`div.gunSeridi${{ 5: ".sagIsik", 6: ".solIsik" }[hg] ?? ""}`, { role: "group", "aria-label": "Haftalık program", stil: { "--saatler": (son - ilk) / 60 } },
       h("div.seritSaat", { "aria-hidden": "true" }, Array.from({ length: (son - ilk) / 60 + 1 }, (_, i) => h("span", { stil: { "--y": i } }, saat(ilk + i * 60)))),
@@ -237,6 +242,7 @@ function aramaAc() {
     { ad: "Finaller", alt: "Takvim", simge: "takvim", href: "#takvim/finaller" },
     { ad: "Program taslağı", alt: "Takvim", simge: "takvim", href: "#takvim/taslak" },
     ...(geriBildirimAcik ? [{ ad: "Geri bildirim", alt: "Puan ver, fikrini yaz", simge: "mesaj", ac: geriBildirimAc }] : []),
+    { ad: KAHVE[0], alt: "İsteğe bağlı destek", simge: KAHVE[2], href: KAHVE[1] },
     { ad: "Tema", alt: "Görünüm", simge: "palet", ac: temaAc },
     ...PENCERELER.map(([ad, simge, ac]) => ({ ad, alt: "Kampüs", simge, ac })),
     ...model.dersler.map((d) => ({ ad: d.ad, alt: [d.kod, d.hoca].filter(Boolean).join(", "), simge: "ders", href: dersAdresi(d) })),
@@ -327,7 +333,7 @@ function durumCiz(v) {
   $("durum").title = v.hata ?? "";
   $("baglantilar").replaceChildren(...GIRIS.map(([ad, anahtar, url]) => {
     const kapali = v[anahtar] === false;
-    return h(`a${kapali ? ".kapali" : ""}`, { href: url, target: "_blank", title: kapali ? `${ad} oturumu kapalı` : `${ad} sitesini aç` }, h("i"), h("span", kapali ? `${ad}'a giriş yap`.replace("Kepler'a", "Kepler'e").replace("Mail'a", "Mail'e").replace("Ninova'a", "Ninova'ya") : ad));
+    return h(`a${kapali ? ".kapali" : ""}`, { href: url, target: "_blank", title: kapali ? `${ad} oturumu kapalı` : `${ad} sitesini aç` }, h("i"), h("span", kapali ? (ad === "Kepler" && SAFARI && KEPLER_SEKME[v.keplerSekme]) || `${ad}'a giriş yap`.replace("Kepler'a", "Kepler'e").replace("Mail'a", "Mail'e").replace("Ninova'a", "Ninova'ya") : ad));
   }), ...(v.hata ? [h("p", v.hata)] : []));
 }
 
@@ -365,12 +371,12 @@ async function yukle(cizim = true) {
   if (cizim) ciz();
 }
 
-$("araDugme").append(ikon("ara"), h("span", "Ara"), h("kbd", "Ctrl K"));
+$("araDugme").append(ikon("ara"), h("span", "Ara"), h("kbd", /Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"));
 $("yenile").append(ikon("yenile"));
 $("tema").append(ikon("palet"));
 $("tema").addEventListener("click", (e) => model && temaAc(e.currentTarget));
 $("araDugme").addEventListener("click", aramaAc);
-$("yenile").addEventListener("click", () => { chrome.runtime.sendMessage({ hedef: "arka", tip: "tara" }); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); });
+$("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); });
 addEventListener("hashchange", () => model && ciz());
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (model) aramaAc(); }
@@ -390,9 +396,11 @@ chrome.storage.onChanged.addListener((degisen = {}) => {
 chrome.action.setBadgeText({ text: "" });
 chrome.storage.local.set({ gorulme: Date.now() });
 await yukle();
-if (Date.now() - (model.v.sonKontrol ?? 0) > 5 * 60000) chrome.runtime.sendMessage({ hedef: "arka", tip: "tara" });
+if (Date.now() - (model.v.sonKontrol ?? 0) > 5 * 60000) taraIste();
 setInterval(() => document.body.dataset.gorunum === "bugun" && !document.querySelector("dialog[open]") && yukle(), 60000);
 setInterval(() => odevUyarisiCiz(model.v, model.bul), 60000);
-guncellemeDenetle();
+if (!SAFARI) guncellemeDenetle();
 if (geriBildirimAcik) { const d = $("geri"); d.append(ikon("mesaj")); d.hidden = false; d.onclick = () => geriBildirimAc(d); }
+$("kahve").href = KAHVE[1];
+$("kahve").append(ikon(KAHVE[2]));
 export { yazmaAc };

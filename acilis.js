@@ -20,20 +20,22 @@ ${kartlar.map(([ad, x, y], i) => `<g class="aDon" style="--g:${i * 0.13}s"><g cl
 <path class="aKes" pathLength="100" d="M-116-67 116 67" style="--g:${i * 0.13}s"/><path class="aKes iki" pathLength="100" d="M116-67-116 67" style="--g:${i * 0.13}s"/></g></g>`).join("")}
 <circle class="aHalka" r="120"/><g class="aLogo"><path transform="scale(2.5) translate(-64 -72)" fill="#f47b20" fill-rule="evenodd" d="${BINA}"/><text y="150" fill="#f47b20" font-size="50" font-weight="700" letter-spacing="-1">İTÜ Kampüs</text></g></svg>`;
 
-let acik = null;
+const EN_COK = 20000; // yavaş kalan bir site paneli kilitlemesin; okuma arkada sürer
+let acik = null, atlandi = false;
 export const acilisVar = () => !!acik;
 export function acilisAc() {
-  if (acik) return;
+  if (acik || atlandi) return;
   const cizim = h("div.acilisCizim"), kapat = h("button", { type: "button", onclick: () => kaldir(kutu) }, "Beklemeden aç");
   cizim.innerHTML = CIZIM;
   const kutu = acik = h("div", { id: "acilis" }, cizim, h("p", { role: "status" }, "Derslerin ve notların ilk kez okunuyor"), kapat);
   for (const id of ["yan", "ana"]) document.getElementById(id).inert = true;
   document.body.append(kutu);
+  setTimeout(() => kaldir(kutu), EN_COK);
 }
 
 function kaldir(kutu) {
   if (acik !== kutu) return;
-  acik = null;
+  acik = null; atlandi = true; // bu sayfada bir kez yeter
   for (const id of ["yan", "ana"]) document.getElementById(id).inert = false;
   kutu.classList.add("biter");
   setTimeout(() => kutu.remove(), 450);

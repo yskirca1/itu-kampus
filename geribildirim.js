@@ -1,10 +1,13 @@
 // Puan ve öneri kutusu. Yalnız Gönder'e basılınca, yalnız penceredekileri yollar.
-import { h, ikon, tost } from "./arac.js";
+import { h, ikon, tost, bicim } from "./arac.js";
 import { pencere } from "./kampus.js";
 
 // belgeler/geribildirim.gs dağıtımının adresi. Boşken kutu panelde hiç görünmez.
 const ADRES = "https://script.google.com/macros/s/AKfycbwn294zGGHoAdd6wJZD-WsulVoJJ1_oj-C1Ojuz8_4HVsBbH-abmksm9PCN3HO4H74p/exec";
 export const geriBildirimAcik = ADRES !== "";
+
+const HAFTALIK = 10, HAFTA_MS = 7 * 864e5; // kişi başına son 7 günde
+const sonGonderimler = async () => ((await chrome.storage.local.get("geriZamanlar")).geriZamanlar ?? []).filter((z) => Date.now() - z < HAFTA_MS);
 
 export const OZELLIKLER = ["Genel", "Takvim", "Program taslağı", "Dersler ve yoklama", "Ödevler", "Notlar", "Mail", "Kampüs", "Bildirimler"];
 const TURLER = ["Öneri", "Şikayet", "Hata"];
@@ -53,15 +56,18 @@ export async function geriBildirimAc(kaynak) {
     if (!giden.metin) giden.tur = "";
     hata.textContent = ""; gonder.disabled = true;
     try {
+      const onceki = await sonGonderimler();
+      if (onceki.length >= HAFTALIK) throw new Error("hafta", { cause: onceki.at(-HAFTALIK) + HAFTA_MS });
       // text/plain: tarayıcı ön istek atmadan yollar, Google ön isteği yanıtlamaz.
       const yanit = await fetch(ADRES, { method: "POST", credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(giden), signal: AbortSignal.timeout(20000) });
       const sonuc = await yanit.json();
       if (!sonuc.tamam) throw new Error(sonuc.hata);
+      await chrome.storage.local.set({ geriZamanlar: [...onceki, Date.now()] });
       taslak = bosTaslak();
       if (form.isConnected) kutu.close();
       tost("Gönderildi, teşekkürler.");
     } catch (h_) {
-      hata.textContent = h_.message === "dolu" ? "Bugün çok fazla geri bildirim geldi. Yarın yeniden dene, yazdıkların panel açık kaldıkça durur." : "Gönderilemedi. Yazdıkların duruyor, biraz sonra yeniden dene.";
+      hata.textContent = h_.message === "hafta" ? `Haftada en fazla ${HAFTALIK} geri bildirim gönderebilirsin. ${bicim(new Date(h_.cause), { weekday: "long", hour: "2-digit", minute: "2-digit" })} sonrasında yeniden dene.` : h_.message === "dolu" ? "Bugün çok fazla geri bildirim geldi. Yarın yeniden dene, yazdıkların panel açık kaldıkça durur." : "Gönderilemedi. Yazdıkların duruyor, biraz sonra yeniden dene.";
     }
     gonder.disabled = false;
   } }, h("div.formAlan", h("label", { for: "geriAd" }, "Adın"), ad, h("label.onay", gizle, "İsmimi gizle"), adNotu), h("div", puanDugme, puanlar), h("div.formAlan", turler, h("label", { for: "geriMetin" }, "Ne değişsin?"), metin),

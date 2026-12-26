@@ -1,6 +1,7 @@
 // Kepler (ÖBS) dönem içi notları. Sayfanın kendi kullandığı JSON adreslerini okur.
 import { notAyrintisi } from "./not.js";
 import { OturumKapali } from "./mail.js";
+import { SAFARI } from "./ortam.js";
 
 export const OBS = "https://obs.itu.edu.tr";
 export const OBS_NOTLAR = `${OBS}/ogrenci/NotBilgileri/DonemIciNotlari`;
@@ -18,6 +19,7 @@ const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumart
 // şifre sormadan yeni 6 saat verir. Şifre gerekiyorsa yalnız giriş sayfası döner, bir şey değişmez.
 const YENILE_MS = 30 * 60000;
 export async function obsYenile() {
+  if (SAFARI) return; // oturumu Kepler sekmesi kendisi yeniler
   const { keplerYenileme = 0 } = await chrome.storage.local.get("keplerYenileme");
   if (Date.now() - keplerYenileme < YENILE_MS) return;
   const yanit = await fetch(`${OBS}/login/auth/login?ReturnUrl=%2Fogrenci%2F`, { credentials: "include" });
@@ -25,7 +27,38 @@ export async function obsYenile() {
 }
 
 // Süre dolmuşsa ilk istek oturumu yeniler ama jeton yerine ana sayfaya düşer; jeton ikinci istekte gelir.
-const jeton = async () => (await jetonIste()) ?? jetonIste();
+const jeton = async () => (SAFARI ? sekmeJetonu() : (await jetonIste()) ?? jetonIste());
+
+// Safari: anahtarı açık bir Kepler sekmesi verir (safari/sekme.js). Yalnız tarayıcının belleğinde durur, diske yazılmaz.
+const bitis = (a) => { try { return JSON.parse(atob(a.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch { return 0; } };
+// Kepler sekmesinin içinde çalışır; dışarıdan hiçbir şey kullanamaz. Süresi dolan oturum ilk istekte yenilenir, anahtar ikincide gelir.
+async function sekmedeAnahtar() {
+  try {
+    for (let i = 0; i < 2; i++) {
+      const y = await fetch("/ogrenci/auth/jwt", { credentials: "include", cache: "no-store" });
+      const metin = (await y.text()).trim().replace(/^"|"$/g, "");
+      if (y.ok && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(metin)) return metin;
+    }
+  } catch { /* giriş sayfasına yönlendirildi */ }
+  return null;
+}
+async function sekmeJetonu() {
+  const { keplerAnahtar } = await chrome.storage.session.get("keplerAnahtar");
+  if (keplerAnahtar && bitis(keplerAnahtar) - Date.now() > 60000) return keplerAnahtar;
+  // Betik sekme eklentiden önce açılmışsa da çalışır; olmazsa sekmedeki dinleyiciye sorulur.
+  const betikle = async (s) => (await chrome.scripting.executeScript({ target: { tabId: s.id }, func: sekmedeAnahtar }))[0]?.result;
+  const mesajla = async (s) => (await chrome.tabs.sendMessage(s.id, { tip: "anahtar" }))?.anahtar;
+  const sekmeler = await chrome.tabs.query({ url: `${OBS}/*` });
+  let yanitVar = false;
+  const sor = async (yol, s) => { const a = await yol(s); if (a !== undefined) yanitVar = true; return a || Promise.reject(); };
+  // Uyuyan sekme hiç yanıt vermeyebilir: hepsine birden sorulur, en çok 6 saniye beklenir.
+  const anahtar = await Promise.race([
+    Promise.any(sekmeler.flatMap((s) => [sor(betikle, s), sor(mesajla, s)])).catch(() => null), new Promise((r) => setTimeout(() => r(null), 6000)),
+  ]);
+  await chrome.storage.local.set({ keplerSekme: anahtar ? "" : !sekmeler.length ? "yok" : yanitVar ? "kapali" : "sessiz" });
+  if (anahtar) await chrome.storage.session.set({ keplerAnahtar: anahtar });
+  return anahtar;
+}
 
 async function jetonIste() {
   const yanit = await fetch(`${OBS}/ogrenci/auth/jwt`, { credentials: "include" });
@@ -36,7 +69,8 @@ async function jetonIste() {
 }
 
 async function getir(anahtar, yol) {
-  const yanit = await fetch(`${OBS}/api/ogrenci/${yol}`, { credentials: "include", headers: { Authorization: `Bearer ${anahtar}` } });
+  const yanit = await fetch(`${OBS}/api/ogrenci/${yol}`, { credentials: SAFARI ? "omit" : "include", headers: { Authorization: `Bearer ${anahtar}` } });
+  if (SAFARI && yanit.status === 401) { await chrome.storage.session.remove("keplerAnahtar"); throw new OturumKapali(); }
   if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
   return yanit.json();
 }
@@ -224,6 +258,7 @@ export async function obsTara(ilerleme = () => {}) {
     }));
     return { giris: true, dersler, ogeler, okunan, hatali, yoklama, ekler: { program, finaller, harfler } };
   } catch (hata) {
+    if (hata instanceof OturumKapali) return { giris: false };
     return { hata: hata.message };
   }
 }

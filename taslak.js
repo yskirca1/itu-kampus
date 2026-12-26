@@ -1,4 +1,5 @@
 // Ders programı taslağı: şubeleri okur, planlara ekletir, çakışma ve önşartları söyler.
+import { KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, saat, tost } from "./arac.js";
 import { OBS, OBS_NOTLAR, gecmisAl } from "./obs.js";
 import { OturumKapali } from "./mail.js";
@@ -203,7 +204,7 @@ function iskeletCiz() {
 function ciz() {
   if (!d || !kok.hasChildNodes()) return;
   ustNot.replaceChildren(h("p.taslakUst", donem && h("b", donem), h("span", gecmisDurum === "tamam" ? "Yeni dönemin dersleri Kepler'de yayınlanınca burada görünür." :
-    gecmisDurum === "kapali" ? ["Önşartları notlarınla karşılaştırmak için ", dis(OBS_NOTLAR, "Kepler'e giriş yap"), "."] : gecmisDurum === "hata" ? "Geçmiş notların okunamadı, önşartlar yalnız yazıyla gösterilir." : "Geçmiş notların okunuyor.")));
+    gecmisDurum === "kapali" ? ["Önşartları notlarınla karşılaştırmak için ", dis(OBS_NOTLAR, KEPLER_GIRIS), "."] : gecmisDurum === "hata" ? "Geçmiş notların okunamadı, önşartlar yalnız yazıyla gösterilir." : "Geçmiş notların okunuyor.")));
   planCiz(); sonucCiz();
 }
 

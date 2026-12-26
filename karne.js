@@ -1,4 +1,5 @@
 // Karne: seçilen dönemin bütün dersleri, sınav notları ve harfleri tek sayfada.
+import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, sayi, yazSayi } from "./arac.js";
 import { donemleriAl, donemNotlari, OBS_NOTLAR } from "./obs.js";
 import { OturumKapali } from "./mail.js";
@@ -54,8 +55,8 @@ async function donemYukle() {
 function hataCiz(hata) {
   const kapali = hata instanceof OturumKapali;
   girisBekliyor = kapali;
-  const uyari = h("div.bosDurum", h("h3", kapali ? "Kepler'e giriş yapman gerekiyor" : "Notlar okunamadı"), h("p", kapali ? "Giriş yeni sekmede açılır. Dönünce notların gelir." : hata.message),
-    h("div.dugmeler", kapali && h("a.ana", { href: OBS_NOTLAR, target: "_blank" }, "Giriş yap"), h("button.ikincil", { type: "button", onclick: baslat }, "Tekrar dene")));
+  const uyari = h("div.bosDurum", h("h3", kapali ? (SAFARI ? "Açık bir Kepler sekmesi gerekiyor" : "Kepler'e giriş yapman gerekiyor") : "Notlar okunamadı"), h("p", kapali ? (SAFARI ? "Kepler yeni sekmede açılır, açık kalsın. Dönünce notların gelir." : "Giriş yeni sekmede açılır. Dönünce notların gelir.") : hata.message),
+    h("div.dugmeler", kapali && h("a.ana", { href: OBS_NOTLAR, target: "_blank" }, SAFARI ? KEPLER_GIRIS : "Giriş yap"), h("button.ikincil", { type: "button", onclick: baslat }, "Tekrar dene")));
   if (donemler && notlar.has(secili)) { ciz(); kok.append(uyari); } else { if (donemler) ciz(); else kok.replaceChildren(); kok.querySelector(".iskelet")?.remove(); kok.append(uyari); }
 }
 

@@ -155,5 +155,8 @@ Verilerin ve ayarların kalır. 1.9.0 ve öncesinde bu düğme yok, bir kez ZIP 
 - İTÜ sitelerini değiştirirse bazı bölümler bozulabilir.
 - Açılışta görünen Ninova, Kepler ve İTÜ Yardım logoları İstanbul Teknik Üniversitesi'ne aittir; bu projenin lisansına dahil değildir.
 
+## Destek
+İTÜ Kampüs ücretsiz ve öyle kalacak. İşine yaradıysa bana [bir kahve ısmarlayabilirsin](https://kreosus.com/yskirca). Tamamen isteğe bağlı; destek okula değil, geliştiren öğrenciye gider.
+
 ## Lisans
 Kod [MIT lisansıyla](LICENSE) açık kaynaktır. `logolar/` klasöründeki İTÜ logoları bu lisansın dışındadır.
