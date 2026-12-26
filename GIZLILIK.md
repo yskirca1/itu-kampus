@@ -26,6 +26,8 @@ Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın, ders, duyuru, 
 
 Bunlar ayrıca şifrelenmez. Bilgisayarında aynı tarayıcı profilini kullanan biri paneli açarsa görebilir. Ortak bilgisayara kurma.
 
+**Safari sürümü** Kepler'i okuyabilmek için açık Kepler sekmenden geçici oturum anahtarını alır. Bu anahtar yalnız tarayıcının belleğinde durur, diske yazılmaz, Kepler'den başka yere gönderilmez; İTÜ'nün çıkış sayfası açılınca silinir.
+
 ## Ne zaman bir şey gönderiliyor?
 Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya, yüklediğin ödev, mesaj panosuna yazdığın ileti ve açtığın yardım talebi. Bunlar da doğrudan İTÜ'nün sistemine gider.
 

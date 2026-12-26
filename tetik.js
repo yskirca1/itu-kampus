@@ -1,5 +1,6 @@
 // Taramayı başlatır. Safari'de arka plan her zaman çalışmadığı için panel açıkken okumayı panel yapar.
-import { SAFARI } from "./ortam.js";
+import { SAFARI, baglantilariTut } from "./ortam.js";
+import { sekmeJetonu, keplerOlayi, keplerCikis } from "./obs.js";
 
 const arkayaSor = (tip) => Promise.race([
   Promise.resolve(chrome.runtime.sendMessage({ hedef: "arka", tip })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 20000)),
@@ -26,20 +27,40 @@ async function oneGel() {
   document.removeEventListener("visibilitychange", gel);
 }
 
-// Kepler sekmesi açılınca panel beklemeden okur. Süren tarama sekmeyi görmemiş olabilir: o bitince bir kez daha bakılır.
-let keplerSon = 0;
+// Olaydan önce başlamış tarama onu bilmez: o bitince bir kez daha okunur.
+async function sonrasiniTara(zaman) {
+  await taraIste();
+  if ((await import("./background.js")).taramaBasi < zaman) await taraIste();
+}
+
+// Kepler sekmesi açılınca panel beklemeden okur. Giriş henüz oturmamış olabilir: yalnız anahtar, aralıklarla birkaç kez sorulur.
+let keplerAraniyor = false;
 async function keplerAcildi() {
-  if (Date.now() - keplerSon < 15000) return;
-  keplerSon = Date.now();
-  for (let i = 0; i < 2 && (await chrome.storage.local.get("oturumKepler")).oturumKepler !== true; i++) await taraIste();
+  if (keplerAraniyor || (await chrome.storage.local.get("oturumKepler")).oturumKepler === true) return;
+  keplerAraniyor = true;
+  try {
+    for (let i = 0, son = Date.now() + 25000; Date.now() < son; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 1500));
+      if (!(await sekmeJetonu())) continue;
+      const zaman = Date.now();
+      await keplerOlayi(true, zaman);
+      return void sonrasiniTara(zaman);
+    }
+  } finally { keplerAraniyor = false; }
+}
+async function cikisYapildi(zaman) {
+  await keplerCikis(zaman);
+  await sonrasiniTara(zaman);
 }
 
 // Safari'de panel açık kaldıkça düzenli okur; başka sekmede giriş yapılıp dönülünce de hemen bakar.
 export function safariDongusu() {
   if (!SAFARI) return;
+  baglantilariTut(document);
   if (location.search === "?ac") { history.replaceState(null, "", location.pathname + location.hash); oneGel(); }
   // Panel zaten açıksa simge yeni sekme açmaz, bunu öne getirir.
   chrome.runtime.onMessage.addListener((mesaj, _gonderen, yanitla) => {
+    if (mesaj?.hedef === "arka" && mesaj.tip === "cikis") return void cikisYapildi(mesaj.zaman);
     if (mesaj?.hedef !== "panel") return;
     if (mesaj.tip === "keplerAcildi") return void keplerAcildi();
     yanitla(true);

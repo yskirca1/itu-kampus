@@ -42,7 +42,14 @@ async function sekmedeAnahtar() {
   } catch { /* giriş sayfasına yönlendirildi */ }
   return null;
 }
-async function sekmeJetonu() {
+// Kepler'e girildiği ya da çıkıldığı an yazılır: o sırada süren tarama eski bilgisiyle bunun üstüne yazmasın.
+export const keplerOlayi = (acik, zaman = Date.now()) => chrome.storage.local.set({ keplerOlay: { acik, zaman }, oturumKepler: acik, keplerSekme: acik ? "" : "kapali" });
+export async function keplerCikis(zaman) {
+  await keplerOlayi(false, zaman);
+  await chrome.storage.session.remove("keplerAnahtar");
+}
+export async function sekmeJetonu() {
+  const basi = Date.now();
   const { keplerAnahtar } = await chrome.storage.session.get("keplerAnahtar");
   if (keplerAnahtar && bitis(keplerAnahtar) - Date.now() > 60000) return keplerAnahtar;
   // Betik sekme eklentiden önce açılmışsa da çalışır; olmazsa sekmedeki dinleyiciye sorulur.
@@ -55,8 +62,11 @@ async function sekmeJetonu() {
   const anahtar = await Promise.race([
     Promise.any(sekmeler.flatMap((s) => [sor(betikle, s), sor(mesajla, s)])).catch(() => null), new Promise((r) => setTimeout(() => r(null), 6000)),
   ]);
-  await chrome.storage.local.set({ keplerSekme: anahtar ? "" : !sekmeler.length ? "yok" : yanitVar ? "kapali" : "sessiz" });
   if (anahtar) await chrome.storage.session.set({ keplerAnahtar: anahtar });
+  const { keplerOlay } = await chrome.storage.local.get("keplerOlay");
+  const cikildi = keplerOlay?.acik === false;
+  if (cikildi && keplerOlay.zaman > basi) { await chrome.storage.session.remove("keplerAnahtar"); return null; } // sorulurken çıkış yapıldı
+  await chrome.storage.local.set({ keplerSekme: anahtar ? "" : !sekmeler.length ? (cikildi ? "kapali" : "yok") : yanitVar ? "kapali" : "sessiz" });
   return anahtar;
 }
 

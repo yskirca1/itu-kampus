@@ -125,7 +125,26 @@ edge://extensions
 
 </details>
 
-**Firefox ve Safari:** bu sürüm henüz çalışmıyor. Mac'te ya da Windows'ta Chrome, Brave veya Edge ile kurabilirsin.
+<details>
+<summary><b>Safari (Mac, deneme sürümü)</b></summary>
+<br>
+
+Safari'nin paketi ayrıdır, yukarıdaki ZIP onda çalışmaz. Safari 27.2'de denendi.
+
+**1.** **[itu-kampus-safari.zip dosyasını indir](https://github.com/yskirca1/itu-kampus/releases/latest/download/itu-kampus-safari.zip)**, çift tıklayıp aç.
+
+**2.** Çıkan klasördeki **KURULUM.html** dosyasını aç. Resimli adımlar orada, yaklaşık 3 dakika sürer.
+
+Bilmen gerekenler:
+- Safari kapanınca ya da 24 saat sonra eklentiyi siler, yeniden eklemen gerekir.
+- Safari'de bildirim gelmez.
+- Kepler için bir Kepler sekmesi açık kalmalı.
+
+Kalıcı kurulum istiyorsan Mac'te Chrome, Brave ya da Edge kullan.
+
+</details>
+
+**Firefox:** henüz çalışmıyor.
 
 ### 4. Paneli aç ve giriş yap
 Adres çubuğunun yanındaki turuncu bina simgesine bas. Görmüyorsan yapboz simgesine tıkla, listeden İTÜ Kampüs'ü seç.
@@ -138,6 +157,7 @@ Sol alttaki dört siteye sırayla giriş yap. Her biri İTÜ'nün kendi giriş s
 Yeni sürüm çıkınca panelin üstünde **Yeni sürüm** düğmesi belirir.
 
 - **Chrome ve Edge:** düğmeye, sonra **Güncelle**'ye bas. İlk seferde `itu-kampus` klasörünü seçmeni ister, gerisini kendi yapar.
+- **Safari:** yeni Safari ZIP'ini indir, eklentiyi yeni klasörden yeniden ekle.
 - **Brave:** ZIP'i indir, içindekileri eski klasörün üstüne çıkar, "değiştir" de. Paneli açınca kendini yeniler.
 
 Verilerin ve ayarların kalır. 1.9.0 ve öncesinde bu düğme yok, bir kez ZIP ile geçmen gerekir.

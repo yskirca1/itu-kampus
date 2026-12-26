@@ -18,6 +18,7 @@ const TUR_ADI = { duyuru: "duyuru", dosya: "dosya", not: "not", odev: "ödev", m
 const mesajAdresi = (id) => `${PANEL}#dersler/mesajlar/${encodeURIComponent(id)}`;
 
 let suren = null;
+export let taramaBasi = 0; // son taramanın başladığı an
 export const tara = () => (suren ??= calistir().finally(() => (suren = null)));
 
 async function offscreenAc() {
@@ -67,30 +68,49 @@ const sureli = (is, ad) => {
 };
 
 async function calistir() {
-  await chrome.storage.local.set({ taraniyor: Date.now() });
+  const basi = taramaBasi = Date.now();
+  let bitti = false;
+  // Uzun taramada servis çalışanı kapanmasın diye her adımda bir uzantı çağrısı yapılır. Panel de taramanın sürdüğünü bundan anlar.
+  const canli = () => bitti || chrome.storage.local.set({ taraniyor: Date.now() });
+  const nabiz = setInterval(canli, 5000);
   try {
-    // Uzun taramada servis çalışanı kapanmasın diye her adımda bir uzantı çağrısı yapılır.
-    const canli = () => chrome.storage.local.set({ taraniyor: Date.now() });
-    const { bilgiler = {} } = await chrome.storage.local.get("bilgiler");
+    await canli();
+    // Kepler'in oturumu aşağıda erken kaydedilir; "kapandı" bildirimi taramadan önceki duruma bakar.
+    const { bilgiler = {}, ...onceki } = await chrome.storage.local.get(["bilgiler", "oturumNinova", "oturumKepler", "oturumPortal"]);
     const [ninova, kepler, portal] = await Promise.all([
       sureli(ninovaOku(bilgiler, canli), "Ninova"),
-      sureli(obsYenile().catch(() => {}).then(() => obsTara(canli)), "Kepler"),
+      sureli(obsYenile().catch(() => {}).then(() => obsTara(canli)), "Kepler").then((k) => keplerErken(k, basi)),
       sureli(portalTara(canli), "Portal"),
     ]);
     if (SAFARI) await chrome.storage.local.set({ sureler });
-    await isle(ninova, kepler, portal);
+    await isle(ninova, await keplerGuncel(kepler, basi), portal, onceki);
   } catch (hata) {
     await chrome.storage.local.set({ hata: hata.message });
   } finally {
+    bitti = true;
+    clearInterval(nabiz);
     await chrome.storage.local.remove("taraniyor");
   }
 }
 
+// Safari: tarama sürerken Kepler'den çıkıldıysa ya da girildiyse taramanın bildiği eskidir (keplerOlay).
+async function keplerGuncel(kepler, basi) {
+  const { keplerOlay } = await chrome.storage.local.get("keplerOlay");
+  if (!(keplerOlay?.zaman > basi)) return kepler;
+  if (!keplerOlay.acik) return { giris: false };
+  return kepler.giris === false ? {} : kepler; // giriş yeni yapıldı: bu tarama bir şey söylemez, arkasından yenisi gelir
+}
+// Ninova yavaş olabilir; Kepler'in durumu onu beklemeden görünsün.
+async function keplerErken(kepler, basi) {
+  const k = await keplerGuncel(kepler, basi);
+  if (typeof k.giris === "boolean" && !k.hata) await chrome.storage.local.set({ oturumKepler: k.giris });
+  return k;
+}
+
 const KAYNAKLAR = [["Ninova", "oturumNinova"], ["Kepler", "oturumKepler"], ["Portal", "oturumPortal"]];
 
-async function isle(ninova, kepler, portal) {
-  const eski = await chrome.storage.local.get(
-    ["ogeler", "sayfalar", "dersler", "keplerDersleri", "degisiklikler", "oturumNinova", "oturumKepler", "oturumPortal", "portal", "kepler", "surum"]);
+async function isle(ninova, kepler, portal, onceki) {
+  const eski = { ...await chrome.storage.local.get(["ogeler", "sayfalar", "dersler", "keplerDersleri", "degisiklikler", "portal", "kepler", "surum"]), ...onceki };
   // Eski sürüm Ninova not adlarını betik metniyle kaydetmişti: not sayfaları sessizce baştan okunur.
   if (eski.surum !== SURUM) {
     const notSayfasi = (s) => s?.endsWith("/Notlar");
@@ -102,7 +122,7 @@ async function isle(ninova, kepler, portal) {
   for (const [i, sonuc] of [ninova, kepler, portal].entries()) {
     const [ad, anahtar] = KAYNAKLAR[i];
     if (sonuc.hata) hatalar.push(sonuc.hata);
-    else oturum[anahtar] = sonuc.giris;
+    else if (sonuc.giris !== undefined) oturum[anahtar] = sonuc.giris;
     // Hiç giriş yapılmamışsa kapanan bir oturum da yoktur.
     if (sonuc.giris === false && eski[anahtar] === true) {
       kapandi(ad);

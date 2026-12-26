@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İTÜ Kampüs, Safari kurulumu</title>
+<style>
+:root { color-scheme: light dark; --y: light-dark(#10282c, #e6efef); --z: light-dark(#eef3f3, #101a1c); --k: light-dark(#fff, #192629); --s: light-dark(#4d6468, #a3b8bb); --c: light-dark(#d3dede, #31444a); --v: #e4572e; --p: light-dark(#0f4550, #7fc4cf); }
+* { box-sizing: border-box; margin: 0; }
+body { font: 17px/1.5 system-ui, sans-serif; color: var(--y); background: var(--z); padding: 32px 16px 48px; }
+main { max-width: 760px; margin: auto; display: grid; gap: 18px; }
+header { display: flex; gap: 14px; align-items: center; }
+h1 { font-size: 27px; line-height: 1.2; } header p, .ad { color: var(--s); }
+section { background: var(--k); border-radius: 16px; padding: 22px; }
+h2 { font-size: 20px; margin-bottom: 4px; display: flex; gap: 10px; align-items: baseline; } h2 span { color: var(--p); min-width: 18px; }
+.res { margin-top: 18px; font-size: 14px; }
+.pen { border: 1px solid var(--c); border-radius: 12px; overflow: hidden; }
+.ust { display: flex; gap: 7px; align-items: center; padding: 10px 12px; } .ust i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); } .ust b { flex: 1; text-align: center; margin-right: 47px; }
+.sek { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 8px 10px; border-bottom: 1px solid var(--c); } .sek span { padding: 6px 9px; color: var(--s); border-radius: 8px; } .sek .sec { color: #fff; background: #0f4550; font-weight: 600; }
+.ic { padding: 24px 20px; display: grid; gap: 14px; justify-items: center; }
+.vur { outline: 3px solid var(--v); outline-offset: 4px; border-radius: 8px; }
+.kutu { display: flex; gap: 9px; align-items: center; } .kutu u { width: 19px; height: 19px; border-radius: 5px; background: #0f6fde; color: #fff; text-decoration: none; display: grid; place-items: center; font-size: 13px; flex: none; }
+.dug { display: inline-block; padding: 6px 12px; border-radius: 8px; background: light-dark(#e2e9e9, #33464c); } .yes { font-weight: 600; }
+.iki { display: flex; flex-wrap: wrap; gap: 28px; } .sol { align-self: start; padding: 4px 6px; }
+.liste { width: min(100%, 420px); } .liste div { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
+.tab, .cub { display: flex; gap: 14px; } .tab span { flex: 1; text-align: center; padding: 10px; border-radius: 9px; background: var(--z); }
+.simge { display: grid; place-items: center; width: 44px; height: 44px; background: var(--z); } .adres { flex: 1; display: grid; place-items: center; border-radius: 22px; background: var(--z); }
+.dos { display: flex; gap: 24px; justify-content: center; align-items: center; } .ad { text-align: center; margin-top: 12px; } .ok { font-size: 28px; color: var(--v); }
+.zip { width: 62px; height: 76px; border: 2px solid var(--c); border-radius: 8px; display: grid; place-items: center; font-weight: 700; } .kl { width: 88px; height: 64px; background: #4aa3e0; border-radius: 4px 8px 8px 8px; }
+ul { padding-left: 20px; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<main>
+<header><img src="icon.png" alt="" width="60" height="60"><div><h1>Safari'ye kurulum</h1><p>İTÜ Kampüs deneme sürümü, yaklaşık 3 dakika.</p></div></header>
+<section><h2><span>1</span>Klasörü hazırla</h2><p>ZIP'e çift tıkla. Çıkan <b>itu-kampus-safari</b> klasörü kurulum bitene kadar yerinde kalsın.</p><div class="res" aria-hidden="true"><div class="dos"><div class="zip">ZIP</div><span class="ok">→</span><div class="kl vur"></div></div><p class="ad">itu-kampus-safari</p></div></section>
+<section><h2><span>2</span>Geliştirici ayarını aç</h2><p>Üst menüden <b>Safari &gt; Settings</b>'i aç, <b>Advanced</b>'e geç. En alttaki kutuyu işaretle.</p><div class="res" aria-hidden="true"><div class="pen"><div class="ust"><i></i><i></i><i></i><b>Advanced</b></div><div class="sek"><span>General</span><span>Tabs</span><span>Websites</span><span>Profiles</span><span>Extensions</span><span class=sec>Advanced</span><span>Developer</span></div><div class="ic"><label class="vur kutu"><u>✓</u>Show features for web developers</label></div></div></div></section>
+<section><h2><span>3</span>Eklentiyi ekle</h2><p><b>Developer</b> sekmesinde <b>Add Temporary Extension</b>'a bas. Klasörü seçip <b>Select</b> de.</p><div class="res" aria-hidden="true"><div class="pen"><div class="ust"><i></i><i></i><i></i><b>Developer</b></div><div class="sek"><span>General</span><span>Tabs</span><span>Websites</span><span>Profiles</span><span>Extensions</span><span>Advanced</span><span class=sec>Developer</span></div><div class="ic"><div class="kutu"><u>✓</u>Allow unsigned extensions</div><span class="dug vur">Add Temporary Extension…</span></div></div></div></section>
+<section><h2><span>4</span>Eklentiyi aç</h2><p><b>Extensions</b> sekmesinde İTÜ Kampüs'ü işaretle, sonra <b>Edit Websites</b>'a bas. Private Browsing kutusunu boş bırak.</p><div class="res" aria-hidden="true"><div class="pen"><div class="ust"><i></i><i></i><i></i><b>Extensions</b></div><div class="sek"><span>General</span><span>Tabs</span><span>Websites</span><span>Profiles</span><span class=sec>Extensions</span><span>Advanced</span><span>Developer</span></div><div class="ic"><div class="iki"><div class="vur kutu sol"><u>✓</u><img src="icon48.png" alt="" width="24" height="24">İTÜ Kampüs</div><div><b>İTÜ Kampüs</b><br><br><span class="dug vur">Edit Websites…</span></div></div></div></div></div></section>
+<section><h2><span>5</span>İzin ver</h2><p>Altı İTÜ adresinin hepsinde <b>Ask</b> yerine <b>Allow</b> seç. Kaydet düğmesi yok, pencereyi kapatman yeter.</p><div class="res" aria-hidden="true"><div class="pen"><div class="ust"><i></i><i></i><i></i><b>Websites</b></div><div class="sek"><span>General</span><span>Tabs</span><span class=sec>Websites</span><span>Profiles</span><span>Extensions</span><span>Advanced</span><span>Developer</span></div><div class="ic"><div class="liste"><div>girisv3.itu.edu.tr<span class="dug yes">Allow</span></div><div>ninova.itu.edu.tr<span class="dug yes">Allow</span></div><div>obs.itu.edu.tr<span class="dug yes">Allow</span></div><div>portal.itu.edu.tr<span class="dug yes">Allow</span></div><div>webmail.itu.edu.tr<span class="dug yes">Allow</span></div><div>yardim.itu.edu.tr<span class="dug yes">Allow</span></div></div></div></div></div></section>
+<section><h2><span>6</span>Giriş yap</h2><p>Ninova, İTÜ Mail ve Kepler'e giriş yap. <b>Kepler sekmesi açık kalsın.</b> Bu siteler zaten açıksa sekmeleri yenile.</p><div class="res" aria-hidden="true"><div class="tab"><span>Ninova</span><span>İTÜ Mail</span><span class="vur">Kepler</span></div></div></section>
+<section><h2><span>7</span>Paneli aç</h2><p>Adres çubuğunun solundaki binaya bas.</p><div class="res" aria-hidden="true"><div class="cub"><span class="simge vur"><img src="icon48.png" alt="" width="26" height="26"></span><span class="adres">obs.itu.edu.tr</span></div></div></section>
+<section><h2>Bilmen gerekenler</h2><ul>
+<li>Safari kapanınca ya da 24 saat sonra eklenti silinir. 3. adımdan yeniden eklersin.</li>
+<li>Safari bildirim izni vermiyor. Yenilikleri panelde görürsün.</li>
+<li>Panelde Kepler kapalı görünürse Kepler sekmesini açıp panele dön.</li>
+</ul></section>
+</main>
+</body>
+</html>

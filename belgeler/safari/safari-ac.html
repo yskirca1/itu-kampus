@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>İTÜ Kampüs</title>
+  <script src="tema.js"></script>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; padding: 18px; width: 290px; box-sizing: border-box; font: 15px/1.5 system-ui, sans-serif; color: light-dark(#10282c, #e6efef); background: light-dark(#fff, #162124); }
+    p { margin: 0 0 14px; }
+    button { width: 100%; min-height: 44px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; color: #fff; background: #0f4550; }
+    .sekme { margin: 18vh auto 0; width: min(420px, 100%); font-size: 17px; }
+    .aciliyor > :not(#acilir) { display: none; } body:not(.aciliyor) > #acilir { display: none; } #acilir { margin: 0; }
+    #yine { margin-top: 8px; color: inherit; background: light-dark(#e6eeee, #24353a); }
+  </style>
+</head>
+<body hidden>
+  <p id="acilir">Panel açılıyor</p>
+  <p id="yazi">Panelin çalışması için Safari'nin İTÜ sitelerini okumasına izin ver.</p>
+  <button id="izin" type="button">İzin ver ve aç</button>
+  <button id="yine" type="button">İzinsiz aç</button>
+  <script src="safari-basla.js"></script>
+  <script src="safari-ac.js"></script>
+</body>
+</html>

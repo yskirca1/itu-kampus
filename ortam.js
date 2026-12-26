@@ -2,3 +2,15 @@
 export const SAFARI = location.protocol === "safari-web-extension:";
 // Safari'de Kepler açık bir Kepler sekmesinden okunur: giriş yapılmış olsa da sekme kapalıysa okunamaz.
 export const KEPLER_GIRIS = SAFARI ? "Kepler'i aç" : "Kepler'e giriş yap";
+
+// Safari eklenti sayfasındaki target="_blank" bağlantıyı panelin yerine açıyor; yeni sekmeyi orada panel kendisi açar.
+export const sekmeAc = (url) => (SAFARI ? chrome.tabs.create({ url, active: true }) : window.open(url, "_blank", "noreferrer"));
+export function baglantilariTut(belge) {
+  if (!SAFARI) return;
+  belge.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[target="_blank"], a[href^="http"]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || !/^https?:/.test(a.href)) return;
+    e.preventDefault();
+    sekmeAc(a.href);
+  });
+}

@@ -2,6 +2,7 @@
 import { h, ikon, dis, tost, yakinlik, yazSayi } from "./arac.js";
 import { kutulariAl, listele, oku, rehberAra, OturumKapali, GELEN_KUTUSU, WEBMAIL } from "./mail.js";
 import { formHazirla, gonder, ekYukle, ekSil } from "./gonder.js";
+import { baglantilariTut } from "./ortam.js";
 
 const ADLAR = { INBOX: ["Gelen kutusu", "gelen"], Drafts: ["Taslaklar", "yaz"], Sent: ["Gönderilenler", "gonder"], Trash: ["Çöp kutusu", "cop"] };
 const kutuAdi = (id) => ADLAR[id]?.[0] ?? durum.kutular.find((k) => k.id === id)?.ad ?? id;
@@ -157,6 +158,7 @@ function govdeCercevesi(govde) {
     const olc = () => (cerceve.style.height = `${cerceve.contentDocument.documentElement.scrollHeight + 2}px`);
     olc();
     new ResizeObserver(olc).observe(cerceve.contentDocument.body);
+    baglantilariTut(cerceve.contentDocument);
   });
   return cerceve;
 }

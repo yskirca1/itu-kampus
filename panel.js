@@ -10,7 +10,7 @@ import { yoklamaIcerigi } from "./yoklama.js";
 import { odevUyarisiCiz, odevlerGorunumu, odevAdresi } from "./odevler.js";
 import { panolarGorunumu, dersPanosu, mesajAdresi } from "./mesaj.js";
 import { taslakGorunumu, taslakYenile } from "./taslak.js";
-import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
+import { SAFARI, KEPLER_GIRIS, sekmeAc } from "./ortam.js";
 import { taraIste, safariDongusu } from "./tetik.js";
 import { guncellemeDenetle } from "./guncelle.js";
 import { geriBildirimAcik, geriBildirimAc } from "./geribildirim.js";
@@ -256,7 +256,7 @@ function aramaAc() {
   ].map((o) => ({ ...o, metin: kucuk(`${o.ad} ${o.alt}`) }));
   const sonuclar = h("ul", { role: "listbox", id: "aramaSonuc" });
   let secili = 0, bulunan = [];
-  const git = (o) => { o.once?.(); kutu.close(); if (o.ac) o.ac(); else if (o.href.startsWith("#")) { if (location.hash === o.href) ciz(); location.hash = o.href; } else window.open(o.href, "_blank", "noreferrer"); };
+  const git = (o) => { o.once?.(); kutu.close(); if (o.ac) o.ac(); else if (o.href.startsWith("#")) { if (location.hash === o.href) ciz(); location.hash = o.href; } else sekmeAc(o.href); };
   const isaretle = () => [...sonuclar.children].forEach((li, i) => { li.setAttribute("aria-selected", i === secili); if (i === secili) li.scrollIntoView({ block: "nearest" }); });
   const suz = (ara) => {
     const kelimeler = kucuk(ara).split(/\s+/).filter(Boolean);
@@ -324,9 +324,14 @@ function ciz() {
     ikon(simge ?? id), h("span", ad), id === "posta" && okunmamis > 0 && h("small", { "aria-label": `${okunmamis} okunmamış` }, okunmamis > 999 ? "999+" : String(okunmamis)))));
 }
 
-const taraniyorMu = (v) => !!v.taraniyor && Date.now() - v.taraniyor < 120000;
+// Süren tarama bu zamanı 5 saniyede bir tazeler; taramayı yapan sayfa kapandıysa işaret kendiliğinden geçersizleşir.
+const TARAMA_MS = 30000;
+const taraniyorMu = (v) => !!v.taraniyor && Date.now() - v.taraniyor < TARAMA_MS;
+let isaretSayaci;
 function durumCiz(v) {
   const okunuyor = taraniyorMu(v);
+  clearTimeout(isaretSayaci);
+  if (okunuyor) isaretSayaci = setTimeout(() => yukle(false), v.taraniyor + TARAMA_MS - Date.now() + 50);
   $("yenile").disabled = okunuyor;
   $("yenile").classList.toggle("doner", okunuyor);
   $("durum").textContent = okunuyor ? "Güncelleniyor" : v.sonKontrol ? `Güncellendi ${yakinlik(new Date(v.sonKontrol))}` : "";
