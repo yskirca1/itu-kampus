@@ -1,0 +1,26 @@
+// Sayfa çizilmeden önce çalışır ki açılışta renk değişip göz kırpmasın. Seçim yalnız bu tarayıcıda durur.
+(() => {
+  const kok = document.documentElement, RENK = /^#[0-9a-f]{6}$/i;
+  const parlaklik = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16) / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4))
+    .reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+  // Rengin üstünde hangisi daha iyi okunuyorsa o: beyaz ya da siyaha yakın.
+  const acikYazi = (r) => 1.05 / (parlaklik(r) + .05) >= (parlaklik(r) + .05) / .055;
+
+  globalThis.temaOku = () => {
+    let t = {};
+    try { t = JSON.parse(localStorage.getItem("tema")) ?? {}; } catch { /* bozuk kayıt: varsayılan tema */ }
+    return { gorunum: t.gorunum ?? "", renk: t.renk ?? "", ana: RENK.test(t.ana) ? t.ana : "#0d3f47", yan: RENK.test(t.yan) ? t.yan : "#e2431d" };
+  };
+  globalThis.temaUygula = () => {
+    const { gorunum, renk, ana, yan } = temaOku();
+    for (const [ad, deger] of [["tema", gorunum], ["renk", renk]]) if (deger) kok.dataset[ad] = deger; else delete kok.dataset[ad];
+    const ozel = renk === "ozel" ? {
+      "--anaRenk": ana, "--yanRenk": yan, "--koyuYazi": acikYazi(ana) ? "#ffffff" : "#0b0f0f", "--vurguYazi": acikYazi(yan) ? "#ffffff" : "#0b0f0f",
+      "--yon": acikYazi(ana) ? -1 : 1, "--isik": `oklch(from ${yan} ${acikYazi(ana) ? .76 : .48} c h)`,
+    } : {};
+    for (const ad of ["--anaRenk", "--yanRenk", "--koyuYazi", "--vurguYazi", "--yon", "--isik"]) if (ozel[ad] != null) kok.style.setProperty(ad, ozel[ad]); else kok.style.removeProperty(ad);
+  };
+  globalThis.temaKaydet = (degisen) => { localStorage.setItem("tema", JSON.stringify({ ...temaOku(), ...degisen })); temaUygula(); };
+  temaUygula();
+  addEventListener("storage", (e) => e.key === "tema" && temaUygula());
+})();

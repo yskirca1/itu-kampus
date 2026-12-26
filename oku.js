@@ -1,0 +1,227 @@
+import { gunBasi, gunEkle, gunFarki, haftaGunu } from "./arac.js";
+// Ninova ders alt sayfalarını okur. DOM gerektirir (servis çalışanında çalışmaz).
+import { NINOVA, girisSayfasiMi, dersleriAyikla } from "./ninova.js";
+import { notAyrintisi } from "./not.js";
+
+const temiz = (e) => (e?.textContent ?? "").replace(/\s+/g, " ").trim();
+
+function adres(href) {
+  const u = new URL(href, NINOVA);
+  return u.origin === NINOVA ? u.href : null;
+}
+
+export function duyurulariAyikla(doc) {
+  return [...doc.querySelectorAll("div.duyuruGoruntule")].flatMap((kart) => {
+    const a = kart.querySelector("h2 a[href]");
+    const url = a && adres(a.getAttribute("href"));
+    if (!url) return [];
+    const [tarih, yazar] = [...kart.querySelectorAll("span.tarih")].map(temiz);
+    return [{
+      id: url, tur: "duyuru", baslik: temiz(a), ayrinti: tarih, imza: temiz(a), url,
+      yazar, govde: metinAl(kart.querySelector("div.icerik")),
+    }];
+  });
+}
+
+// Liste sayfası metni yarıda keser; tamamı duyurunun kendi sayfasındadır.
+export async function duyuruMetni(url) {
+  const doc = await sayfaGetir(url);
+  const metin = metinAl(doc.querySelector("div.duyuruGoruntule div.icerik"));
+  if (!metin) throw new Error("Duyuru metni bulunamadı.");
+  return metin;
+}
+
+// Satır sonlarını koruyarak düz metin.
+export function metinAl(e) {
+  if (!e) return "";
+  const kopya = e.cloneNode(true);
+  kopya.querySelectorAll("script, style").forEach((x) => x.remove());
+  kopya.querySelectorAll("a[href^='http']").forEach((x) => {
+    if (!x.textContent.includes("http")) x.append(` (${x.href})`);
+  });
+  kopya.querySelectorAll("br").forEach((x) => x.replaceWith("\n"));
+  kopya.querySelectorAll("p, div, li, tr").forEach((x) => x.append("\n"));
+  return kopya.textContent.replace(/[ \t\u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 8000);
+}
+
+export function sinifBilgisiAyikla(doc) {
+  const al = (etiket) => {
+    for (const satir of doc.querySelectorAll("tr")) {
+      if (satir.querySelector("table") || temiz(satir.cells[0]) !== etiket || !satir.cells[1]) continue;
+      return metinAl(satir.cells[1]).split("\n").map((s) => s.trim()).filter(Boolean).join(", ");
+    }
+    return "";
+  };
+  return { hoca: al("Sınıf Eğitmenleri"), asistan: al("Sınıf Yardımcıları"), bitis: al("Bitiş Tarihi"), baslangic: al("Başlangıç Tarihi") };
+}
+
+export function dosyalariAyikla(doc) {
+  const dosyalar = [], klasorler = [];
+  for (const satir of doc.querySelector("table.data")?.rows ?? []) {
+    const a = satir.cells[0]?.querySelector("a[href]");
+    if (!a || satir.cells.length < 3) continue;
+    const url = adres(a.getAttribute("href"));
+    if (!url) continue;
+    const simge = satir.cells[0].querySelector("img")?.getAttribute("src") ?? "";
+    if (/folder|klasor/i.test(simge)) {
+      klasorler.push(url);
+      continue;
+    }
+    const boyut = temiz(satir.cells[1]), tarih = temiz(satir.cells[2]);
+    dosyalar.push({ id: url, tur: "dosya", baslik: temiz(a), ayrinti: tarih, imza: `${boyut}|${tarih}`, url });
+  }
+  return { dosyalar, klasorler };
+}
+
+// Not adının hücresinde, üstüne gelince açılan kutuyu kuran bir <script> de var:
+// ad ondan arındırılır, sınıf istatistikleri ondan okunur.
+function notAdi(hucre) {
+  const kopya = hucre.cloneNode(true);
+  kopya.querySelectorAll("script, style").forEach((e) => e.remove());
+  return temiz(kopya);
+}
+
+function istatistik(hucre) {
+  const betik = [...hucre.querySelectorAll("script")].map((s) => s.textContent).join(" ");
+  const al = (etiket) =>
+    betik.match(new RegExp(`<strong>${etiket}\\s*</strong><span>([^<]*)</span>`))?.[1].trim();
+  return {
+    yuzde: al("Not Yüzdesi"), ortalama: al("Ortalama"), sapma: al("Standart Sapma"),
+    sayi: al("Öğrenci Sayısı"), sira: al("Sıralamanız"),
+  };
+}
+
+export function notlariAyikla(doc, sayfa) {
+  const tablo = [...doc.querySelectorAll("table")].find((t) =>
+    [...t.querySelectorAll("th")].some((th) => temiz(th) === "Not")
+  );
+  const notlar = [], sayac = new Map();
+  for (const satir of tablo?.rows ?? []) {
+    const [adHucre, puanHucre, aciklamaHucre] = satir.querySelectorAll(":scope > td");
+    if (!puanHucre) continue;
+    const ad = notAdi(adHucre), puan = temiz(puanHucre);
+    // Henüz girilmemiş notlar "-" görünür. Ortalama her notla değiştiği için ayrıca bildirilmez.
+    if (!ad || !puan || puan === "-" || /^Ağırlıklı ortalama/i.test(ad)) continue;
+    const sira = (sayac.get(ad) ?? 0) + 1;
+    sayac.set(ad, sira);
+    const olcu = istatistik(adHucre);
+    notlar.push({
+      id: `${sayfa}#${ad}#${sira}`, tur: "not", baslik: ad, ayrinti: notAyrintisi(puan, olcu), olcu: { puan, ...olcu },
+      imza: `${puan}|${temiz(aciklamaHucre)}`, url: sayfa,
+    });
+  }
+  return notlar;
+}
+
+export class OturumKapali extends Error {}
+
+async function sayfaGetir(url) {
+  const yanit = await fetch(url, { credentials: "include" });
+  const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
+  if (girisSayfasiMi(yanit.url, doc)) throw new OturumKapali();
+  if (!yanit.ok) throw new Error(`Ninova ${yanit.status}`);
+  return doc;
+}
+
+// Haftalık yoklama tablosu: her günün sütununda ders saati başına 1 ya da 0 yazar.
+export function yoklamaAyikla(doc) {
+  const tablo = [...doc.querySelectorAll("table.data")].find((t) => /^(Hafta|Week)$/.test(temiz(t.rows[0]?.cells[0])));
+  if (!tablo) return { gunler: [], haftalar: [] };
+  const [bas, ...satirlar] = tablo.rows;
+  return {
+    gunler: [...bas.cells].slice(1).map(temiz),
+    haftalar: satirlar.map((s) => ({ no: parseInt(temiz(s.cells[0])), saatler: [...s.cells].slice(1).map((c) => temiz(c).split(" ").filter((x) => /^[01]$/.test(x)).map(Number)) })).filter((x) => x.no),
+  };
+}
+export const yoklamaGetir = async (dersUrl) => yoklamaAyikla(await sayfaGetir(`${dersUrl}/Yoklama`));
+
+// Dönemin 1. haftasının pazartesisine göre tarihler. Sınıfın süresi tablodaki haftalardan uzunsa arada tatil vardır;
+// hangi hafta olduğu bilinmediği için o kadar hafta geriden sayılır, girilmemiş ders erkenden "yok" görünmez.
+const GUN_ADLARI = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+function haftaBasi({ bas, bit }, haftaSayisi) {
+  const ilk = gunEkle(bas, -haftaGunu(bas));
+  return gunEkle(ilk, Math.max(0, Math.floor(gunFarki(ilk, bit) / 7) + 1 - haftaSayisi) * 7);
+}
+
+// Ninova "yok" ile "henüz girilmedi"yi ayırmaz, ikisi de 0'dır. Günü geçmiş dersteki 0 yok, gelecektekiler belirsiz sayılır.
+// Dönem tarihi verilmezse yalnız son "var"dan öncekiler yok sayılır. Hiç 1 yoksa ders için yoklama girilmemiş görünür.
+export function yoklamaOzeti({ gunler, haftalar }, donem, simdi = new Date()) {
+  const dersler = haftalar.flatMap((x) => x.saatler.map((saatler, gun) => ({ no: x.no, gun, saatler, gelinen: saatler.filter(Boolean).length }))).filter((x) => x.saatler.length);
+  const son = dersler.findLastIndex((x) => x.gelinen);
+  if (son < 0) return null;
+  const ilk = donem?.bas && donem.bit && haftaBasi(donem, haftalar.length), bugun = gunBasi(simdi);
+  const gecti = (x) => {
+    const g = GUN_ADLARI.indexOf(gunler[x.gun]);
+    return ilk && gunEkle(ilk, (x.no - 1) * 7 + (g < 0 ? 6 : g)) < bugun;
+  };
+  dersler.forEach((x, i) => (x.durum = x.gelinen === x.saatler.length ? "var" : x.gelinen ? "kismen" : i < son || gecti(x) ? "yok" : "belirsiz"));
+  const saat = (liste) => liste.reduce((t, x) => t + x.saatler.length, 0);
+  const gelinen = dersler.reduce((t, x) => t + x.gelinen, 0), hepsi = saat(dersler);
+  const belli = saat(dersler.filter((x) => x.durum !== "belirsiz")), yuzde = (n, t) => Math.round(n / t * 100);
+  // Hafta sonunda sıradaki hafta gösterilir.
+  const hafta = ilk ? Math.floor((gunFarki(ilk, bugun) + (haftaGunu(bugun) > 4 ? 2 : 0)) / 7) + 1 : null;
+  return { gunler, dersler, tarihli: !!ilk, hafta, varSaat: gelinen, yokSaat: belli - gelinen, belirsizSaat: hepsi - belli,
+    oran: yuzde(gelinen, belli), enAz: yuzde(gelinen, hepsi), enCok: yuzde(gelinen + hepsi - belli, hepsi) };
+}
+
+// Bildirim için yalnız kesinleşen haftalar öğe olur. Tarihe bakılmaz: hoca girmeden "yok" bildirimi gitmesin.
+export function yoklamaOgeleri(yoklama, sayfa) {
+  const o = yoklamaOzeti(yoklama);
+  return (o?.dersler ?? []).filter((x) => x.durum !== "belirsiz").map((x) => ({
+    id: `${sayfa}#${x.gun}#${x.no}`, tur: "yoklama", imza: x.saatler.join(""), url: sayfa, ayrinti: "",
+    baslik: `${x.no}. hafta${o.gunler.length > 1 ? `, ${o.gunler[x.gun]}` : ""}: ${x.durum === "var" ? "Var" : x.durum === "yok" ? "Yok" : `${x.gelinen} saat var, ${x.saatler.length - x.gelinen} saat yok`}`,
+  }));
+}
+
+async function dosyaAgaci(kok) {
+  const sira = [kok], gorulen = new Set(sira), sonuc = [];
+  while (sira.length) {
+    if (gorulen.size > 40) throw new Error("Çok fazla klasör");
+    const { dosyalar, klasorler } = dosyalariAyikla(await sayfaGetir(sira.shift()));
+    sonuc.push(...dosyalar);
+    for (const k of klasorler) if (!gorulen.has(k)) { gorulen.add(k); sira.push(k); }
+  }
+  return sonuc;
+}
+
+const BOLUMLER = {
+  Duyurular: async (url) => duyurulariAyikla(await sayfaGetir(url)),
+  SinifDosyalari: dosyaAgaci,
+  DersDosyalari: dosyaAgaci,
+  Notlar: async (url) => notlariAyikla(await sayfaGetir(url), url),
+  Yoklama: async (url, yoklama, ders) => yoklamaOgeleri(yoklama[ders] = yoklamaAyikla(await sayfaGetir(url)), url),
+};
+
+// bilinen: önceden okunmuş sınıf bilgileri. Hoca adı her turda yeniden istenmez.
+export async function tara(ilerleme = () => {}, bilinen = {}) {
+  try {
+    const dersler = dersleriAyikla(await sayfaGetir(`${NINOVA}/Kampus1`));
+    const ogeler = [], okunan = [], hatali = [], bilgiler = {}, yoklama = {};
+    for (const ders of dersler) {
+      // Aynı anda en fazla beş istek: Ninova'yı yormamak için dersler sırayla okunur.
+      await Promise.all(Object.entries(BOLUMLER).map(async ([bolum, oku]) => {
+        const sayfa = `${ders.url}/${bolum}`;
+        try {
+          for (const oge of await oku(sayfa, yoklama, ders.url)) ogeler.push({ ...oge, sayfa, ders: ders.url });
+          okunan.push(sayfa);
+        } catch (hata) {
+          if (hata instanceof OturumKapali) throw hata;
+          hatali.push(sayfa);
+        }
+        ilerleme();
+      }));
+      if (bilinen[ders.url]?.baslangic != null) bilgiler[ders.url] = bilinen[ders.url];
+      else {
+        try {
+          bilgiler[ders.url] = sinifBilgisiAyikla(await sayfaGetir(`${ders.url}/SinifBilgileri`));
+        } catch (hata) {
+          if (hata instanceof OturumKapali) throw hata; // diğer hatalarda sonraki tur yeniden dener
+        }
+      }
+    }
+    return { giris: true, dersler, ogeler, okunan, hatali, bilgiler, yoklama };
+  } catch (hata) {
+    if (hata instanceof OturumKapali) return { giris: false };
+    return { hata: hata.message };
+  }
+}

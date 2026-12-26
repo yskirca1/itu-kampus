@@ -1,0 +1,220 @@
+import { karsilastir } from "./fark.js";
+import { obsTara, obsYenile } from "./obs.js";
+import { birlestir } from "./birlestir.js";
+import { portalTara, PORTAL_SAYFA } from "./portal.js";
+import { mailTara } from "./mail.js";
+
+const ARALIK_DK = 15;
+// Webmail oturumu 10 dakika işlem olmazsa kapanıyor; daha sık bakmak onu açık tutar.
+const MAIL_DK = 5;
+const SURUM = 2; // kayıtlı not kimliklerinin biçimi
+const PANEL = chrome.runtime.getURL("panel.html");
+const TUR_ADI = { duyuru: "duyuru", dosya: "dosya", not: "not" };
+
+let suren = null;
+const tara = () => (suren ??= calistir().finally(() => (suren = null)));
+
+async function offscreenAc() {
+  if (await chrome.offscreen.hasDocument()) return;
+  await chrome.offscreen.createDocument({
+    url: "offscreen.html",
+    reasons: ["DOM_PARSER"],
+    justification: "Ninova sayfalarını ayrıştırmak",
+  });
+}
+
+// Tıklanınca açılacak adres kimliğin içinde durur; anahtar aynı adresli bildirimleri ayırır.
+const AYIRAC = "¦";
+// Aynı kimlikle ikinci kez atılan bildirimi Windows yeni saymayıp sessizce güncelleyebilir; kimlik her seferinde farklıdır.
+function bildir(hedef, baslik, metin, anahtar = "") {
+  return chrome.notifications.create([hedef, anahtar, crypto.randomUUID()].join(AYIRAC), { type: "basic", iconUrl: chrome.runtime.getURL("icon.png"), title: baslik, message: metin });
+}
+
+// Birlikte kapanan oturumlar tek bildirimde söylenir.
+const kapananlar = new Set();
+let kapananSayaci;
+function kapandi(ad) {
+  kapananlar.add(ad);
+  clearTimeout(kapananSayaci);
+  kapananSayaci = setTimeout(() => {
+    const adlar = [...kapananlar];
+    kapananlar.clear();
+    const liste = adlar.length > 1 ? `${adlar.slice(0, -1).join(", ")} ve ${adlar.at(-1)}` : adlar[0];
+    bildir(PANEL, `${liste} oturumu kapandı`, "Bildirimlerin sürmesi için panelden tekrar giriş yap.", "oturum");
+  }, 3000);
+}
+
+// Yanıt vermeyen bir site bütün taramayı sonsuza dek bekletmesin.
+const sureli = (is, ad) => {
+  let sayac;
+  return Promise.race([is, new Promise((r) => (sayac = setTimeout(() => r({ hata: `${ad} yanıt vermedi.` }), 150000)))]).finally(() => clearTimeout(sayac));
+};
+
+async function calistir() {
+  await chrome.storage.local.set({ taraniyor: Date.now() });
+  try {
+    await offscreenAc();
+    // Uzun taramada servis çalışanı kapanmasın diye her adımda bir uzantı çağrısı yapılır.
+    const canli = () => chrome.storage.local.set({ taraniyor: Date.now() });
+    const { bilgiler = {} } = await chrome.storage.local.get("bilgiler");
+    const [ninova, kepler, portal] = await Promise.all([
+      sureli(chrome.runtime.sendMessage({ hedef: "offscreen", bilgiler }), "Ninova"),
+      sureli(obsYenile().catch(() => {}).then(() => obsTara(canli)), "Kepler"),
+      sureli(portalTara(canli), "Portal"),
+    ]);
+    await isle(ninova, kepler, portal);
+  } catch (hata) {
+    await chrome.storage.local.set({ hata: hata.message });
+  } finally {
+    await chrome.storage.local.remove("taraniyor");
+  }
+}
+
+const KAYNAKLAR = [["Ninova", "oturumNinova"], ["Kepler", "oturumKepler"], ["Portal", "oturumPortal"]];
+
+async function isle(ninova, kepler, portal) {
+  const eski = await chrome.storage.local.get(
+    ["ogeler", "sayfalar", "dersler", "keplerDersleri", "degisiklikler", "oturumNinova", "oturumKepler", "oturumPortal", "portal", "kepler", "surum"]);
+  // Eski sürüm Ninova not adlarını betik metniyle kaydetmişti: not sayfaları sessizce baştan okunur.
+  if (eski.surum !== SURUM) {
+    const notSayfasi = (s) => s?.endsWith("/Notlar");
+    eski.sayfalar = eski.sayfalar?.filter((s) => !notSayfasi(s));
+    eski.ogeler = eski.ogeler && Object.fromEntries(Object.entries(eski.ogeler).filter(([, o]) => !notSayfasi(o.sayfa)));
+    eski.degisiklikler = eski.degisiklikler?.filter((d) => !notSayfasi(d.sayfa));
+  }
+  const oturum = {}, hatalar = [];
+  for (const [i, sonuc] of [ninova, kepler, portal].entries()) {
+    const [ad, anahtar] = KAYNAKLAR[i];
+    if (sonuc.hata) hatalar.push(sonuc.hata);
+    else oturum[anahtar] = sonuc.giris;
+    // Hiç giriş yapılmamışsa kapanan bir oturum da yoktur.
+    if (sonuc.giris === false && eski[anahtar] === true) {
+      kapandi(ad);
+    }
+    if (sonuc.hatali?.length) hatalar.push(`${ad}: ${sonuc.hatali.length} sayfa okunamadı.`);
+  }
+  if (portal.eksik) hatalar.push("Portalın bir kısmı okunamadı.");
+  await chrome.storage.local.set({ ...oturum, hata: hatalar.join(" · ") });
+  if ([ninova, kepler, portal].every((k) => k.giris !== true)) return chrome.action.setBadgeText({ text: "!" });
+
+  const tarama = birlestir(ninova, kepler, eski);
+  if (portal.giris === true && portal.bildirimler) {
+    tarama.ogeler.push(...portal.bildirimler);
+    tarama.okunan.push(PORTAL_SAYFA);
+  } else {
+    tarama.hatali.push(PORTAL_SAYFA);
+  }
+  if (portal.giris === true) {
+    // Okunamayan parça eski değeriyle kalır.
+    await chrome.storage.local.set({ portal: {
+      bakiye: portal.bakiye ?? eski.portal?.bakiye,
+      yemek: portal.yemek,
+      bildirimler: portal.bildirimler ?? eski.portal?.bildirimler ?? [],
+    } });
+  }
+  if (kepler.giris === true && kepler.ekler && kepler.dersler.length) {
+    await chrome.storage.local.set({ kepler: { ...kepler.ekler, program: kepler.ekler.program ?? eski.kepler?.program ?? [] } });
+  }
+  if (ninova.giris === true) {
+    const { yoklama } = await chrome.storage.local.get("yoklama");
+    await chrome.storage.local.set({ bilgiler: ninova.bilgiler, yoklama: { ...yoklama, ...ninova.yoklama } });
+  }
+  const { ogeler, sayfalar, degisen: hepsi } = karsilastir(
+    eski.ogeler && { ogeler: eski.ogeler, sayfalar: eski.sayfalar }, tarama);
+  // Ders duyuruları Ninova'dan zaten bildiriliyor; portal kopyaları ikinci kez bildirilmez.
+  const degisen = hepsi.filter((d) => !(d.tur === "portal" && ninova.giris === true && d.baslik.startsWith("Sınıf")));
+  const zaman = Date.now();
+  const degisiklikler = [...degisen.map((d) => ({ ...d, zaman })), ...(eski.degisiklikler ?? [])].slice(0, 100);
+
+  await chrome.storage.local.set({
+    ogeler, sayfalar, degisiklikler, sonKontrol: zaman,
+    // Ninova okunamadıysa eski notlar hâlâ kayıtlı; taşıma bir sonraki başarılı okumaya kalır.
+    surum: ninova.giris === true ? SURUM : eski.surum ?? 1,
+    dersler: tarama.dersler, keplerDersleri: tarama.keplerDersleri,
+  });
+
+  const adlar = new Map(tarama.dersler.map((d) => [d.url, d.kod || d.ad]));
+  if (degisen.length > 4) bildir(PANEL, "İTÜ Kampüs", `${degisen.length} yeni değişiklik var.`);
+  else for (const d of degisen) {
+    if (d.tur === "portal") {
+      bildir(d.url, `Portal: ${d.baslik}`, d.ayrinti, d.id);
+      continue;
+    }
+    if (d.tur === "harf" || d.tur === "final") {
+      bildir(d.id, `${d.tur === "harf" ? "Harf notu" : "Final"} ${d.durum}: ${d.baslik}`, d.ayrinti, d.id);
+      continue;
+    }
+    if (d.tur === "yoklama") {
+      bildir(`${PANEL}#ders/${encodeURIComponent(d.ders)}/yoklama`, `${adlar.get(d.ders)}: yoklama ${d.durum === "yeni" ? "girildi" : d.durum}`, d.baslik, d.id);
+      continue;
+    }
+    bildir(d.url, `${adlar.get(d.ders)}: ${TUR_ADI[d.tur]} ${d.durum}`,
+      d.tur === "not" ? `${d.baslik}: ${d.ayrinti}` : d.baslik, d.id);
+  }
+  const { gorulme = 0 } = await chrome.storage.local.get("gorulme");
+  const okunmamis = degisiklikler.filter((d) => d.zaman > gorulme).length;
+  const kapali = Object.values(oturum).includes(false);
+  await chrome.action.setBadgeText({ text: kapali ? "!" : okunmamis ? String(okunmamis) : "" });
+}
+
+let surenMail = null;
+const mail = () => (surenMail ??= mailIsle().finally(() => (surenMail = null)));
+
+async function mailIsle() {
+  const sonuc = await mailTara();
+  const eski = await chrome.storage.local.get(["mail", "oturumMail", "oturumNinova"]);
+  if (sonuc.hata) return chrome.storage.local.set({ mailHata: sonuc.hata });
+  if (!sonuc.giris) {
+    if (eski.oturumMail === true) {
+      await suren; // siteler de okunuyorsa hepsi tek bildirimde toplanır
+      kapandi("İTÜ Mail");
+    }
+    return chrome.storage.local.set({ oturumMail: false, mailHata: "" });
+  }
+  const sonUid = eski.mail?.sonUid;
+  // Ninova'nın gönderdiği mailler Ninova'dan zaten bildiriliyor.
+  const yeni = sonUid === undefined ? [] : sonuc.mailler.filter((m) =>
+    m.uid > sonUid && !m.okundu && !(eski.oturumNinova === true && /ninova/i.test(`${m.gonderen} ${m.adres}`)));
+  await chrome.storage.local.set({
+    oturumMail: true, mailHata: "",
+    mail: {
+      sonUid: Math.max(sonUid ?? 0, ...sonuc.mailler.map((m) => m.uid)),
+      okunmamis: sonuc.okunmamis ?? eski.mail?.okunmamis,
+      mailler: sonuc.mailler.slice(0, 15),
+    },
+  });
+  if (yeni.length > 3) bildir(`${PANEL}#posta`, "İTÜ Mail", `${yeni.length} yeni mail var.`);
+  else for (const m of yeni) bildir(`${PANEL}#posta/${m.uid}`, m.gonderen || "Yeni mail", m.konu);
+}
+
+async function alarmKur() {
+  if (!(await chrome.alarms.get("tara"))) chrome.alarms.create("tara", { periodInMinutes: ARALIK_DK });
+  if (!(await chrome.alarms.get("mail"))) chrome.alarms.create("mail", { periodInMinutes: MAIL_DK });
+}
+
+chrome.runtime.onInstalled.addListener(async () => {
+  alarmKur(); tara(); mail();
+  // Panel yeni sürüm için eklentiyi yeniden başlattıysa kapanan sekmesi geri açılır.
+  const { yenidenAc } = await chrome.storage.local.get("yenidenAc");
+  if (Date.now() - yenidenAc < 60000) chrome.tabs.create({ url: PANEL });
+});
+chrome.runtime.onStartup.addListener(() => { alarmKur(); tara(); mail(); });
+chrome.alarms.onAlarm.addListener((alarm) => (alarm.name === "mail" ? mail() : tara()));
+chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: PANEL }));
+chrome.notifications.onClicked.addListener((id) => {
+  chrome.tabs.create({ url: id.split(AYIRAC)[0] });
+  chrome.notifications.clear(id);
+});
+chrome.runtime.onMessage.addListener((mesaj, _gonderen, yanitla) => {
+  if (mesaj.hedef !== "arka") return;
+  if (mesaj.tip === "dene") {
+    (async () => {
+      if (await chrome.notifications.getPermissionLevel() !== "granted") throw new Error("Bildirim izni kapalı.");
+      await bildir(PANEL, "Deneme bildirimi", "Bunu görüyorsan bildirimler çalışıyor.");
+    })().then(() => yanitla({ tamam: true }), (hata) => yanitla({ hata: hata.message }));
+    return true;
+  }
+  Promise.all([tara(), mail()]).then(() => yanitla(true));
+  return true;
+});
+alarmKur();

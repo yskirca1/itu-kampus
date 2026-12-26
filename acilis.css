@@ -1,0 +1,25 @@
+/* Açılış ekranı: renkler temadan bağımsız, Kepler laciverti üstüne Ninova turuncusu. */
+#acilis { position: fixed; inset: 0; z-index: 50; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 24px; background: #002d62; color: #fff; text-align: center; overflow: hidden; }
+#acilis.biter { opacity: 0; transition: opacity .4s; }
+#acilis p { color: #c3d3e6; }
+#acilis button { margin-top: 18px; min-height: 44px; padding: 0 18px; border-radius: 10px; color: #fff; font-weight: 600; background: rgb(255 255 255 / .1); }
+#acilis button:hover { background: rgb(255 255 255 / .18); } #acilis :focus-visible { outline-color: #fff; }
+.acilisCizim { width: min(620px, 100%); } .acilisCizim svg { display: block; width: 100%; max-height: 62vh; overflow: visible; }
+.acilisCizim svg { text-anchor: middle; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+.acilisCizim :is(.aDon, .aYer, .aParca, .aButun, .aKes, .aRuzgar, .aHalka, .aLogo) { transform-origin: 0 0; animation: 6.5s linear var(--g, 0s) infinite both; }
+.aDon { animation-name: aDon !important; } .aYer { animation-name: aYer !important; } .aParca { animation-name: aParca !important; }
+.aParca.ust { --px: 0px; --py: -13px; } .aParca.alt { --px: 0px; --py: 13px; } .aParca.sag { --px: 17px; --py: 0px; } .aParca.sol { --px: -17px; --py: 0px; }
+.aButun { animation-name: aButun !important; } @keyframes aButun { 0%, 25% { visibility: visible; } 25.1%, 100% { visibility: hidden; } }
+.aKes { fill: none; stroke: #ffd2ad; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 100 200; animation-name: aKes !important; } .aKes.iki { animation-name: aKesIki !important; }
+.aRuzgar { fill: none; stroke: #f47b20; stroke-width: 5; stroke-linecap: round; animation-name: aRuzgar !important; }
+.aHalka { fill: none; stroke: #f47b20; stroke-width: 6; animation-name: aHalka !important; } .aLogo { animation-name: aLogo !important; }
+@keyframes aYer { 0% { transform: translate(var(--x), var(--y)) scale(.7); opacity: 0; } 6% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; animation-timing-function: linear; }
+  34% { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; animation-timing-function: cubic-bezier(.6, .05, .85, .5); } 57% { opacity: 1; } 60%, 100% { transform: translate(0, 0) scale(0); opacity: 0; } }
+@keyframes aDon { 0%, 33% { transform: rotate(0); animation-timing-function: cubic-bezier(.55, 0, .9, .6); } 60%, 100% { transform: rotate(600deg); } }
+@keyframes aParca { 0%, 25% { transform: none; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 31%, 100% { transform: translate(var(--px), var(--py)); } }
+@keyframes aKes { 0%, 14% { stroke-dashoffset: 101; opacity: 0; } 14.1% { opacity: 1; } 18%, 25% { stroke-dashoffset: 0; opacity: 1; } 29%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes aKesIki { 0%, 20% { stroke-dashoffset: 101; opacity: 0; } 20.1% { opacity: 1; } 24%, 25% { stroke-dashoffset: 0; opacity: 1; } 29%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes aRuzgar { 0%, 34% { transform: rotate(-60deg) scale(1.15); opacity: 0; } 42% { opacity: .75; } 56% { opacity: .75; } 61%, 100% { transform: rotate(660deg) scale(.05); opacity: 0; } }
+@keyframes aHalka { 0%, 59% { transform: scale(.05); opacity: 0; } 60% { opacity: .9; animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 71%, 100% { transform: scale(2); opacity: 0; } }
+@keyframes aLogo { 0%, 58% { transform: rotate(-200deg) scale(0); opacity: 1; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 66% { transform: rotate(0) scale(1.08); } 70%, 92% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .acilisCizim svg * { animation: none !important; } .acilisCizim :is(.aDon, .aRuzgar, .aHalka) { display: none; } }

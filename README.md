@@ -1,0 +1,148 @@
+<img src="logo.svg" width="160" alt="">
+
+# İTÜ Kampüs
+
+Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, dosya, not ve yoklama girilince bildirim gönderir.
+
+> **Verilerin sende kalır.** İTÜ Kampüs'ün sunucusu yok. Şifreni istemez. Notların, maillerin ve ayarların yalnız senin tarayıcında durur; eklenti sadece İTÜ'nün kendi siteleriyle konuşur. Ayrıntısı: [GIZLILIK.md](GIZLILIK.md)
+
+<img src="belgeler/bugun.png" width="800" alt="Bugün ekranı, örnek verilerle">
+<img src="belgeler/dersler.png" width="800" alt="Ders yoklaması, örnek verilerle">
+
+Öğrenci yapımıdır. İTÜ'nün resmi uygulaması değildir, İTÜ ile bağlantısı yoktur.
+
+## Neler var
+- **Bugün:** haftalık program, sıradaki ders, ilk finale kalan gün, yenilikler
+- **Takvim:** ders programı ve finaller
+- **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
+- **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
+- **Mail:** okuma, yazma, yanıtlama, dosya ekleme
+- **Kampüs:** yemekhane, kart bakiyesi, portal bildirimleri
+- **Yardım:** İTÜ Yardım talebi açma ve izleme
+- Açık ve koyu görünüm, hazır renkler, kendi renklerini seçme
+
+## Kurulum
+Bilgisayarda çalışır: Windows, Mac ve Linux. Yaklaşık iki dakika sürer.
+
+### 1. İndir
+**[itu-kampus.zip dosyasını indir](https://github.com/yskirca1/itu-kampus/releases/latest/download/itu-kampus.zip)**
+
+### 2. ZIP'i aç
+Windows'ta dosyaya sağ tıkla, **Tümünü ayıkla** de. Mac'te dosyaya çift tıkla.
+
+<img src="belgeler/zip.png" width="640" alt="ZIP dosyasını ayıklama">
+
+Çıkan klasörü **Belgeler** gibi kalıcı bir yere taşı. Silersen eklenti de çalışmaz.
+
+### 3. Tarayıcını seç
+Kullandığın tarayıcının adına tıkla:
+
+<details>
+<summary><b>Google Chrome</b></summary>
+<br>
+
+**1.** Bunu kopyala, adres çubuğuna yapıştır, Enter'a bas:
+
+```
+chrome://extensions
+```
+
+**2.** Sağ üstten **Geliştirici modu**'nu aç.
+
+<img src="belgeler/chrome-1.png" width="720" alt="Google Chrome: Geliştirici modu düğmesi">
+
+**3.** Çıkan **Paketlenmemiş öğe yükle** düğmesine bas.
+
+<img src="belgeler/chrome-2.png" width="720" alt="Google Chrome: Paketlenmemiş öğe yükle düğmesi">
+
+**4.** Ayıkladığın **itu-kampus** klasörünü seç. Klasörün içine girme, kendisini seç.
+
+<img src="belgeler/sec.png" width="560" alt="itu-kampus klasörünü seçme">
+
+**5.** İTÜ Kampüs listede göründüyse kuruldu.
+
+<img src="belgeler/chrome-3.png" width="720" alt="Google Chrome: İTÜ Kampüs kuruldu">
+
+</details>
+
+<details>
+<summary><b>Brave</b></summary>
+<br>
+
+**1.** Bunu kopyala, adres çubuğuna yapıştır, Enter'a bas:
+
+```
+brave://extensions
+```
+
+**2.** Sağ üstten **Geliştirici modu**'nu aç.
+
+<img src="belgeler/brave-1.png" width="720" alt="Brave: Geliştirici modu düğmesi">
+
+**3.** Çıkan **Paketlenmemiş öğe yükle** düğmesine bas.
+
+<img src="belgeler/brave-2.png" width="720" alt="Brave: Paketlenmemiş öğe yükle düğmesi">
+
+**4.** Ayıkladığın **itu-kampus** klasörünü seç. Klasörün içine girme, kendisini seç.
+
+<img src="belgeler/sec.png" width="560" alt="itu-kampus klasörünü seçme">
+
+**5.** İTÜ Kampüs listede göründüyse kuruldu.
+
+<img src="belgeler/brave-3.png" width="720" alt="Brave: İTÜ Kampüs kuruldu">
+
+</details>
+
+<details>
+<summary><b>Microsoft Edge</b></summary>
+<br>
+
+**1.** Bunu kopyala, adres çubuğuna yapıştır, Enter'a bas:
+
+```
+edge://extensions
+```
+
+**2.** Sol alttan **Geliştirici modu**'nu aç.
+
+<img src="belgeler/edge-1.png" width="720" alt="Microsoft Edge: Geliştirici modu düğmesi">
+
+**3.** Çıkan **Açılmışı yükle** düğmesine bas.
+
+<img src="belgeler/edge-2.png" width="720" alt="Microsoft Edge: Açılmışı yükle düğmesi">
+
+**4.** Ayıkladığın **itu-kampus** klasörünü seç. Klasörün içine girme, kendisini seç.
+
+<img src="belgeler/sec.png" width="560" alt="itu-kampus klasörünü seçme">
+
+**5.** İTÜ Kampüs listede göründüyse kuruldu.
+
+<img src="belgeler/edge-3.png" width="720" alt="Microsoft Edge: İTÜ Kampüs kuruldu">
+
+</details>
+
+### 4. Paneli aç ve giriş yap
+Adres çubuğunun yanındaki turuncu bina simgesine bas. Görmüyorsan yapboz simgesine tıkla, listeden İTÜ Kampüs'ü seç.
+
+Sol alttaki dört siteye sırayla giriş yap. Her biri İTÜ'nün kendi giriş sayfasını açar, şifreni oraya yazarsın. Sonra sağ üstteki yenile düğmesine bas.
+
+<img src="belgeler/giris.png" width="720" alt="Panelin sol altındaki giriş bağlantıları">
+
+## Yeni sürüme geçme
+Yeni ZIP'i indir, içindekileri eski klasörün üstüne çıkar, "değiştir" de. Paneli açınca kendini yeniler. Verilerin ve ayarların kalır.
+
+## Sorun olursa
+- **"Bildirim dosyası eksik" ya da "manifest" hatası:** yanlış klasörü seçmişsindir. İçinde `manifest.json` olan klasörü seç.
+- **Tarayıcı "geliştirici modundaki uzantılar" uyarısı veriyor:** mağaza dışından kurulan her eklentide çıkar.
+- **Bildirim gelmiyor:** Kampüs > Bildirimler'den deneme gönder. Gelmezse Windows'ta "Rahatsız etme" açık olabilir.
+- **Telefon:** şimdilik yok, eklenti yalnız bilgisayarda çalışır.
+
+## Bilmen gerekenler
+- Bildirimler yalnız tarayıcı açıkken gelir.
+- İTÜ sitelerinden birinin oturumu kapanırsa o bölüm yeniden giriş yapana kadar güncellenmez.
+- Ninova "yok" ile "yoklama henüz girilmedi"yi ayırmaz. Günü geçmiş derste 0 yazıyorsa panel onu yok sayar; hoca geç girerse düzelir.
+- İTÜ sitelerini değiştirirse bazı bölümler bozulabilir.
+- Açılışta görünen Ninova, Kepler ve İTÜ Yardım logoları İstanbul Teknik Üniversitesi'ne aittir; bu projenin lisansına dahil değildir.
+
+## Lisans
+Kod [MIT lisansıyla](LICENSE) açık kaynaktır. `logolar/` klasöründeki İTÜ logoları bu lisansın dışındadır.

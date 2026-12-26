@@ -1,0 +1,193 @@
+// Kepler (ÖBS) dönem içi notları. Sayfanın kendi kullandığı JSON adreslerini okur.
+import { notAyrintisi } from "./not.js";
+import { OturumKapali } from "./mail.js";
+
+export const OBS = "https://obs.itu.edu.tr";
+export const OBS_NOTLAR = `${OBS}/ogrenci/NotBilgileri/DonemIciNotlari`;
+
+export const OBS_HARF = `${OBS}/ogrenci/NotBilgileri/DonemSonuNotlari`;
+export const OBS_FINAL = `${OBS}/ogrenci/Takvim/FinalTakvimi`;
+
+export const tarihSaat = (t) => new Date(t).toLocaleString("tr-TR", {
+  day: "numeric", month: "long", weekday: "short", hour: "2-digit", minute: "2-digit",
+});
+
+const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+
+// Kepler'in oturumu girişten 6 saat sonra biter, sayfa okumak onu uzatmaz. İTÜ'nün ortak girişi açıksa bu adres
+// şifre sormadan yeni 6 saat verir. Şifre gerekiyorsa yalnız giriş sayfası döner, bir şey değişmez.
+const YENILE_MS = 30 * 60000;
+export async function obsYenile() {
+  const { keplerYenileme = 0 } = await chrome.storage.local.get("keplerYenileme");
+  if (Date.now() - keplerYenileme < YENILE_MS) return;
+  const yanit = await fetch(`${OBS}/login/auth/login?ReturnUrl=%2Fogrenci%2F`, { credentials: "include" });
+  if (yanit.ok && new URL(yanit.url).origin === OBS) await chrome.storage.local.set({ keplerYenileme: Date.now() });
+}
+
+// Süre dolmuşsa ilk istek oturumu yeniler ama jeton yerine ana sayfaya düşer; jeton ikinci istekte gelir.
+const jeton = async () => (await jetonIste()) ?? jetonIste();
+
+async function jetonIste() {
+  const yanit = await fetch(`${OBS}/ogrenci/auth/jwt`, { credentials: "include" });
+  const metin = (await yanit.text()).trim().replace(/^"|"$/g, "");
+  if (yanit.ok && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(metin)) return metin;
+  if (yanit.status >= 500) throw new Error(`Kepler ${yanit.status}`);
+  return null; // giriş sayfasına yönlendirildi: oturum kapalı
+}
+
+async function getir(anahtar, yol) {
+  const yanit = await fetch(`${OBS}/api/ogrenci/${yol}`, { credentials: "include", headers: { Authorization: `Bearer ${anahtar}` } });
+  if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
+  return yanit.json();
+}
+
+// ---- Karne: panel açıkken istenir ----
+async function oturumlu() {
+  const anahtar = await jeton();
+  if (!anahtar) throw new OturumKapali();
+  return (yol) => getir(anahtar, yol);
+}
+
+// Kayıtlı ders olan dönemler, en yenisi başta.
+export async function donemleriAl() {
+  const al = await oturumlu();
+  const { ogrenciDonemListesi: hepsi } = await al("DonemListesi/");
+  const listeler = await Promise.all(hepsi.map((d) => al(`sinif/KayitliSinifListesi/${d.akademikDonemId}`)));
+  return hepsi.map((d, i) => ({
+    id: d.akademikDonemId, ad: d.akademikDonemAdi.replace(" - ", " ").replace(" Dönemi", ""),
+    dersler: (listeler[i].kayitSinifResultList ?? []).map((s) => ({ no: s.sinifId, crn: String(s.crn), kod: `${s.bransKodu} ${s.dersKodu}`, ad: s.dersAdiTR })),
+  })).filter((d) => d.dersler.length).sort((a, b) => b.id - a.id);
+}
+
+export async function donemNotlari(donem) {
+  const al = await oturumlu();
+  const [harf, ...notlar] = await Promise.all([
+    al(`Sinif/SinifHarfNotuListesi/${donem.id}`), ...donem.dersler.map((d) => al(`Sinif/SinifDonemIciNotListesi/${d.no}`)),
+  ]);
+  const harfler = new Map((harf.sinifHarfNotuResultList ?? []).map((x) => [String(x.crn), x.harfNotu]));
+  // Sınıfın harf dağılımı yalnız harf notu açıklanan derslerde vardır; okunamazsa karne yine gösterilir.
+  const dagilimlar = await Promise.all(donem.dersler.map(async (d) => {
+    if (!harfler.get(d.crn)) return null;
+    try {
+      const { sinifNotDagilimList: l } = await al(`Sinif/SinifNotDagilimi/${donem.id}/${d.crn}`);
+      return l?.some((x) => x.sayi) ? l.map((x) => ({ harf: x.harfNotu, sayi: x.sayi })) : null;
+    } catch { return null; }
+  }));
+  return donem.dersler.map((d, i) => ({
+    ...d, harf: harfler.get(d.crn) || "", dagilim: dagilimlar[i],
+    notlar: (notlar[i].sinifDonemIciNotListesi ?? []).filter((n) => n.not != null && n.not !== "").map((n) => ({
+      ad: n.degerlendirmeOlcutuAdi.trim(), puan: n.not, yuzde: n.degerlendirmeKatkisi, ortalama: n.ortalama,
+      sapma: n.standartSapma, sira: n.sinifSirasi, sayi: n.ogrenciSayisi,
+    })),
+  }));
+}
+
+export async function obsTara(ilerleme = () => {}) {
+  try {
+    const anahtar = await jeton();
+    if (!anahtar) return { giris: false };
+    const al = (yol) => getir(anahtar, yol);
+
+    const { ogrenciDonemListesi: donemler } = await al("DonemListesi/");
+    // En yeni iki dolu dönem: yeni dönemin kaydı açıldığında eskisinin notları hâlâ giriliyor olabilir.
+    const siniflar = [], dolular = [];
+    for (const d of [...donemler].sort((a, b) => b.akademikDonemId - a.akademikDonemId)) {
+      const { kayitSinifResultList: liste } = await al(`sinif/KayitliSinifListesi/${d.akademikDonemId}`);
+      ilerleme();
+      if (!liste?.length) continue;
+      siniflar.push(...liste);
+      dolular.push({ id: d.akademikDonemId, liste });
+      if (dolular.length === 2) break;
+    }
+
+    const ogeler = [], okunan = [], hatali = [];
+    for (const s of siniflar) {
+      const sayfa = `obs:${s.sinifId}`;
+      try {
+        const { sinifDonemIciNotListesi: notlar } = await al(`Sinif/SinifDonemIciNotListesi/${s.sinifId}`);
+        for (const n of notlar ?? []) {
+          if (n.not == null || n.not === "") continue;
+          const olcu = {
+            yuzde: n.degerlendirmeKatkisi, ortalama: n.ortalama, sapma: n.standartSapma,
+            sira: n.sinifSirasi, sayi: n.ogrenciSayisi,
+          };
+          ogeler.push({
+            id: `${OBS_NOTLAR}#${s.sinifId}#${n.sinifBasariDegerlendirmeOlcutuId}`,
+            tur: "not", kaynak: "Kepler", baslik: n.degerlendirmeOlcutuAdi,
+            ayrinti: notAyrintisi(n.not, olcu), olcu: { puan: n.not, ...olcu },
+            imza: String(n.not), url: OBS_NOTLAR, sayfa, ders: sayfa,
+          });
+        }
+        okunan.push(sayfa);
+      } catch {
+        hatali.push(sayfa);
+      }
+      ilerleme();
+    }
+    // Harf notları ve final takvimi: bildirim için öğe, panel için liste.
+    const harfler = [], finaller = [];
+    const bolum = async (sayfa, yol, ekle) => {
+      try {
+        ekle(await al(yol));
+        okunan.push(sayfa);
+      } catch {
+        hatali.push(sayfa);
+      }
+      ilerleme();
+    };
+    for (const { id } of dolular) {
+      const sayfa = `obs:harf:${id}`;
+      await bolum(sayfa, `Sinif/SinifHarfNotuListesi/${id}`, (v) => {
+        for (const h of v.sinifHarfNotuResultList ?? []) {
+          if (!h.harfNotu) continue;
+          const satir = { crn: h.crn, kod: h.dersKodu, ad: h.dersAdiTR, harf: h.harfNotu };
+          harfler.push(satir);
+          ogeler.push({
+            id: `${OBS_HARF}#${id}#${h.crn}`, tur: "harf", kaynak: "Kepler", baslik: `${satir.kod} ${satir.ad}`,
+            ayrinti: satir.harf, imza: satir.harf, url: OBS_HARF, sayfa, ders: sayfa,
+          });
+        }
+      });
+    }
+    if (dolular.length) {
+      const { id } = dolular[0];
+      const sayfa = `obs:final:${id}`;
+      await bolum(sayfa, `Takvim/FinalTakvimi?donemId=${id}`, (v) => {
+        for (const f of v.finalBilgiList ?? []) {
+          const yer = [...new Set((f.finalMekanList ?? []).map((m) =>
+            m.binaAdi === m.derslikKodu ? m.binaAdi : `${m.binaAdi} ${m.derslikKodu}`))].join(", ");
+          const satir = { crn: f.crn, kod: f.dersKodu, ad: f.dersAdiTR, baslangic: f.baslangicTarihi, bitis: f.bitisTarihi, yer };
+          finaller.push(satir);
+          ogeler.push({
+            id: `${OBS_FINAL}#${id}#${f.crn}`, tur: "final", kaynak: "Kepler", baslik: `${satir.kod} ${satir.ad}`,
+            ayrinti: `${tarihSaat(satir.baslangic)} · ${yer}`, imza: `${satir.baslangic}|${yer}`,
+            url: OBS_FINAL, sayfa, ders: sayfa,
+          });
+        }
+      });
+    }
+    let program;
+    if (dolular.length) {
+      try {
+        const { kayitSinifResultList: takvim } = await al(`Takvim/DersTakvimi/${dolular[0].id}`);
+        program = (takvim ?? []).map((s) => ({
+          url: `obs:${s.id}`, crn: s.crn, kod: `${s.bransKodu} ${s.dersKodu}`, ad: s.dersAdiTR,
+          donemBitis: s.donemBitisTarihi,
+          dilimler: (s.sinifYerZaman ?? []).map((z) => ({
+            gun: GUNLER.indexOf(z.gunAdiTR), bas: z.baslangicSaati, bit: z.bitisSaati,
+            yer: [z.binaAdi, z.mekanKapiTabelasi].filter(Boolean).join(" "), kampus: z.kampusAdi || "",
+          })).filter((z) => z.gun >= 0 && z.bit > z.bas),
+        }));
+      } catch { /* program eski hâliyle kalır */ }
+      ilerleme();
+    }
+
+    const dersler = siniflar.map((s) => ({
+      url: `obs:${s.sinifId}`, crn: s.crn, ad: s.dersAdiTR,
+      kod: `${s.bransKodu} ${s.dersKodu}`, sube: `CRN: ${s.crn}`, donem: s.akademikDonemAdi,
+    }));
+    return { giris: true, dersler, ogeler, okunan, hatali, ekler: { program, finaller, harfler } };
+  } catch (hata) {
+    return { hata: hata.message };
+  }
+}
