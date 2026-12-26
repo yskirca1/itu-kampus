@@ -1,12 +1,12 @@
 # Verilerin nerede?
 
-**Senin tarayıcında.** İTÜ Kampüs'ün sunucusu, kullanıcı hesabı, reklamı ya da kullanım takibi yok. Geliştirici senin hiçbir bilgini görmez.
+**Senin tarayıcında.** İTÜ Kampüs'ün sunucusu, kullanıcı hesabı, reklamı ya da kullanım takibi yok. Kendin geri bildirim göndermedikçe geliştirici senin hiçbir bilgini görmez.
 
 ## Nasıl çalışıyor?
 Girişi İTÜ'nün kendi sayfasında yaparsın. Eklenti, tarayıcında açık olan o oturumla sayfaları senin yerine okur ve tek ekranda gösterir. Şifreni istemez, görmez, saklamaz.
 
 ## Nerelere bağlanıyor?
-Yalnız şu İTÜ adreslerine:
+Bilgilerin için yalnız şu İTÜ adreslerine:
 
 - `ninova.itu.edu.tr`
 - `obs.itu.edu.tr` (Kepler)
@@ -15,20 +15,24 @@ Yalnız şu İTÜ adreslerine:
 - `yardim.itu.edu.tr`
 - `girisv3.itu.edu.tr` (İTÜ giriş sayfası)
 
+Bir de yeni sürüm çıkmış mı diye 6 saatte bir GitHub'a (`raw.githubusercontent.com`) bakar. Bu istekte senden hiçbir bilgi ya da çerez gitmez; her siteye bağlanırken olduğu gibi GitHub yalnız IP adresini görür. **Güncelle**'ye basarsan yeni dosyalar da oradan iner ve yalnız senin seçtiğin eklenti klasörüne yazılır.
+
 Bir bağlantıya tıklarsan o site her zamanki gibi yeni sekmede açılır. Maillerin içindeki dış resimler yüklenmez; böylece gönderen, maili açtığını resimden anlayamaz.
 
 ## Tarayıcında ne saklanıyor?
-Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın, ders, duyuru, ödev, dosya ve mesaj panosu başlıklarının listeleri, uzaktan ders oturumları, notlar, yoklama, program, finaller, kart bakiyesi, portal bildirimleri, gelen kutusundaki son maillerin göndereni ve konusu, yarım kalan mail taslağın ve ayarların.
+Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın, ders, duyuru, ödev, dosya ve mesaj panosu başlıklarının listeleri, uzaktan ders oturumları, notlar, yoklama, program, finaller, kart bakiyesi, portal bildirimleri, gelen kutusundaki son maillerin göndereni ve konusu, yarım kalan mail taslağın, ders programı taslakların, geçmiş derslerin ve harf notların, bölümünün adı ve ayarların.
 
 Bunlar ayrıca şifrelenmez. Bilgisayarında aynı tarayıcı profilini kullanan biri paneli açarsa görebilir. Ortak bilgisayara kurma.
 
 ## Ne zaman bir şey gönderiliyor?
 Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya, yüklediğin ödev, mesaj panosuna yazdığın ileti ve açtığın yardım talebi. Bunlar da doğrudan İTÜ'nün sistemine gider.
 
+**Geri bildirim** kutusu isteğe bağlıdır ve İTÜ'ye değil, geliştiricinin Google tablosuna (`script.google.com`) gider. Giden şeyler: verdiğin puanlar, yazdığın metin, türü, eklentinin sürümü, aynı gönderim iki kez yazılmasın diye rastgele bir numara ve adın. Adın kutuda hazır gelir; **İsmimi gizle**'yi seçersen gönderilmez. Şikayetler isimle gönderilir. Ders, not ya da mail bilgin gitmez.
+
 ## Nasıl silerim?
 Eklentiyi tarayıcıdan kaldır. Sakladığı her şey onunla birlikte silinir.
 
 ## Buna inanmak zorunda değilsin
-- [manifest.json](manifest.json) içindeki `host_permissions` satırına bak: yalnız İTÜ adresleri var.
+- [manifest.json](manifest.json) içindeki `host_permissions` satırına bak: yalnız İTÜ adresleri var. Eklenti başka bir sitedeki oturumuna erişemez.
 - Panel açıkken F12 > Ağ (Network) sekmesinde isteklerin nereye gittiğini kendin izle.
 - Kodun tamamı bu depoda.

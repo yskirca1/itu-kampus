@@ -3,6 +3,7 @@ import { obsTara, obsYenile } from "./obs.js";
 import { birlestir } from "./birlestir.js";
 import { portalTara, PORTAL_SAYFA } from "./portal.js";
 import { mailTara } from "./mail.js";
+import { yoklamaKur, yoklamaOgeleri } from "./oku.js";
 import { yananOdevler, kalanSure, teslimMetni } from "./odev.js";
 
 const ARALIK_DK = 15;
@@ -100,6 +101,7 @@ async function isle(ninova, kepler, portal) {
   await chrome.storage.local.set({ ...oturum, hata: hatalar.join(" · ") });
   if ([ninova, kepler, portal].every((k) => k.giris !== true)) return chrome.action.setBadgeText({ text: "!" });
 
+  await yoklamalariBirlestir(ninova, kepler, eski);
   const tarama = birlestir(ninova, kepler, eski);
   if (portal.giris === true && portal.bildirimler) {
     tarama.ogeler.push(...portal.bildirimler);
@@ -163,6 +165,25 @@ async function isle(ninova, kepler, portal) {
   const okunmamis = degisiklikler.filter((d) => d.zaman > gorulme).length;
   const kapali = Object.values(oturum).includes(false);
   await chrome.action.setBadgeText({ text: kapali ? "!" : okunmamis ? String(okunmamis) : "" });
+}
+
+// Yoklama bildirimleri Kepler'deki girilmiş haftalardan çıkar. Kepler kapalıysa son bilineni kullanılır.
+async function yoklamalariBirlestir(ninova, kepler, eski) {
+  const { keplerYoklama: onceki = {} } = await chrome.storage.local.get("keplerYoklama");
+  let simdi = onceki;
+  if (kepler.giris === true && kepler.yoklama) {
+    const okunamayan = new Set(kepler.hatali ?? []);
+    simdi = { ...Object.fromEntries(Object.entries(onceki).filter(([, x]) => okunamayan.has(`obs:yoklama:${x.no}`))), ...kepler.yoklama };
+    if (Object.keys(simdi).length) await chrome.storage.local.set({ keplerYoklama: simdi });
+  }
+  if (ninova.giris !== true) return;
+  for (const ders of ninova.dersler) {
+    const crn = ders.sube?.match(/CRN:\s*(\d+)/)?.[1], y = ninova.yoklama[ders.url], sayfa = `${ders.url}/Yoklama`;
+    if (!y || !simdi[crn]) continue;
+    ninova.ogeler = [...ninova.ogeler.filter((o) => o.sayfa !== sayfa), ...yoklamaOgeleri(yoklamaKur(y, simdi[crn]), sayfa).map((o) => ({ ...o, sayfa, ders: ders.url }))];
+    // Kepler'e ilk geçişte eskiden girilmiş haftalar yeni sayılmaz.
+    if (!onceki[crn]) eski.sayfalar = eski.sayfalar?.filter((s) => s !== sayfa);
+  }
 }
 
 // Açılan uzaktan ders oturumu bir kez bildirilir, sürdükçe ana ekranda durur.

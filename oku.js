@@ -180,24 +180,51 @@ function haftaBasi({ bas, bit }, haftaSayisi) {
   return gunEkle(ilk, Math.max(0, Math.floor(gunFarki(ilk, bit) / 7) + 1 - haftaSayisi) * 7);
 }
 
+// Ninova'nın haftalık tablosu ile Kepler'in yalnız girilmiş saatleri gösteren listesini birleştirir.
+// Kepler bilgisi yoksa (hiç giriş yapılmamışsa) Ninova'nın tablosu olduğu gibi kalır, "girilen" yazılmaz.
+const GUN_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const gunNo = (ad) => Math.max(GUN_ADLARI.indexOf(ad), GUN_EN.indexOf(ad));
+export function yoklamaKur(ninova, kepler) {
+  if (!kepler) return ninova ?? null;
+  const gunler = [...(ninova?.gunler ?? [])], sutun = gunler.map(gunNo), haftalar = new Map();
+  for (const x of ninova?.haftalar ?? []) haftalar.set(x.no, x.saatler.map((s) => [...s]));
+  const girilen = {};
+  for (const [anahtar, saatler] of Object.entries(kepler.saatler)) {
+    const [no, gun] = anahtar.split("#").map(Number);
+    if (!sutun.includes(gun)) { sutun.push(gun); gunler.push(GUN_ADLARI[gun]); }
+    if (!haftalar.has(no)) haftalar.set(no, []);
+    const hafta = haftalar.get(no), ayni = sutun.flatMap((g, i) => (g === gun ? [i] : []));
+    for (const i of ayni) {
+      const eski = hafta[i] ?? [];
+      // İki kaynaktan biri eski kalmış olabilir: birinde "var" yazıyorsa vardır.
+      if (ayni.length === 1) hafta[i] = saatler.map((s, k) => (s || eski[k] ? 1 : 0));
+      girilen[`${no}#${i}`] = true;
+    }
+  }
+  const liste = [...haftalar].sort(([a], [b]) => a - b).map(([no, saatler]) => ({ no, saatler: gunler.map((_, i) => saatler[i] ?? []) }));
+  // Günü "Tanımsız" yazan boş sütunlar atılmaz, saatleri olmadığı için görünmezler.
+  return { gunler, haftalar: liste, girilen, genel: kepler.genel };
+}
+
+// Kepler'deki kayıt varsa girilmemiş saatler kesin bellidir. Yoksa Ninova'ya kalınır:
 // Ninova "yok" ile "henüz girilmedi"yi ayırmaz, ikisi de 0'dır. Günü geçmiş dersteki 0 yok, gelecektekiler belirsiz sayılır.
 // Dönem tarihi verilmezse yalnız son "var"dan öncekiler yok sayılır. Hiç 1 yoksa ders için yoklama girilmemiş görünür.
-export function yoklamaOzeti({ gunler, haftalar }, donem, simdi = new Date()) {
+export function yoklamaOzeti({ gunler, haftalar, girilen, genel }, donem, simdi = new Date()) {
   const dersler = haftalar.flatMap((x) => x.saatler.map((saatler, gun) => ({ no: x.no, gun, saatler, gelinen: saatler.filter(Boolean).length }))).filter((x) => x.saatler.length);
   const son = dersler.findLastIndex((x) => x.gelinen);
-  if (son < 0) return null;
+  if (son < 0 && !Object.keys(girilen ?? {}).length) return null;
   const ilk = donem?.bas && donem.bit && haftaBasi(donem, haftalar.length), bugun = gunBasi(simdi);
   const gecti = (x) => {
     const g = GUN_ADLARI.indexOf(gunler[x.gun]);
     return ilk && gunEkle(ilk, (x.no - 1) * 7 + (g < 0 ? 6 : g)) < bugun;
   };
-  dersler.forEach((x, i) => (x.durum = x.gelinen === x.saatler.length ? "var" : x.gelinen ? "kismen" : i < son || gecti(x) ? "yok" : "belirsiz"));
+  dersler.forEach((x, i) => (x.durum = x.gelinen === x.saatler.length ? "var" : x.gelinen ? "kismen" : (girilen ? girilen[`${x.no}#${x.gun}`] : i < son || gecti(x)) ? "yok" : "belirsiz"));
   const saat = (liste) => liste.reduce((t, x) => t + x.saatler.length, 0);
   const gelinen = dersler.reduce((t, x) => t + x.gelinen, 0), hepsi = saat(dersler);
   const belli = saat(dersler.filter((x) => x.durum !== "belirsiz")), yuzde = (n, t) => Math.round(n / t * 100);
   // Hafta sonunda sıradaki hafta gösterilir.
   const hafta = ilk ? Math.floor((gunFarki(ilk, bugun) + (haftaGunu(bugun) > 4 ? 2 : 0)) / 7) + 1 : null;
-  return { gunler, dersler, tarihli: !!ilk, hafta, varSaat: gelinen, yokSaat: belli - gelinen, belirsizSaat: hepsi - belli,
+  return { gunler, dersler, kesin: !!girilen, genel, tarihli: !!ilk, hafta, varSaat: gelinen, yokSaat: belli - gelinen, belirsizSaat: hepsi - belli,
     oran: yuzde(gelinen, belli), enAz: yuzde(gelinen, hepsi), enCok: yuzde(gelinen + hepsi - belli, hepsi) };
 }
 

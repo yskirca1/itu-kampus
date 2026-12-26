@@ -4,7 +4,7 @@ import { pencere } from "./kampus.js";
 import { NINOVA } from "./ninova.js";
 import { OturumKapali } from "./oku.js";
 import { odevListesi, aciliyet, yananOdevler, kalanSure, teslimMetni } from "./odev.js";
-import { odevOku, odevGonder, dosyaHatasi, EN_BUYUK } from "./odevgonder.js";
+import { odevOku, odevGonder, yuklediklerimiIndir, dosyaHatasi, EN_BUYUK } from "./odevgonder.js";
 
 export const odevAdresi = (o) => `#odevler/${encodeURIComponent(o.id)}`;
 const boyut = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} MB`);
@@ -88,12 +88,29 @@ function odevSayfasi(o, ders) {
       const u = /\.([a-z0-9]{1,5})$/i.exec(d.ad)?.[1]?.toLowerCase() ?? "link";
       return h("li", h("a", { href: d.url, target: "_blank" }, h("i.uzanti", { "data-u": u }, u), h("b", d.ad), h("small", d.boyut)));
     }))) : "",
+    a.indir ? h("section", h("h3", "Yüklediğin dosyalar"), indirme(o)) : "",
     h("section", h("h3", "İstenen dosyalar"), a.yukleme ? yuklemeFormu(o, a.yukleme.alanlar) : [
       h("ul.odevIstenen", a.istenenler.map((x) => h("li", h("b", x.ad || "Dosya"), h("small", x.uzantilar.join(", ") || "Biçim belirtilmemiş")))),
       h("p.bosluk", acikMi() ? "Ninova'da yükleme şu an açık değil." : "Teslim süresi doldu, Ninova artık dosya kabul etmiyor.")]));
   yukle();
   return h("div.odevSayfa", { stil: { "--ton": ders?.ton ?? 200 } }, h("a.geri", { href: "#odevler" }, ikon("sol"), "Ödevler"),
     h("header", h("h2", o.baslik), h("p", [ders?.ad, o.bitis && teslimMetni(o.bitis), o.bitis && kalanSure(o.bitis)].filter(Boolean).join(", ")), dis(o.id, "Ninova'da aç", ikon("dis"))), govde);
+}
+
+function indirme(o) {
+  const hata = h("p.odevHata", { role: "alert" });
+  const dugme = h("button.ikincil", { type: "button", onclick: async () => {
+    dugme.disabled = true; hata.textContent = "";
+    try {
+      const adres = URL.createObjectURL(await yuklediklerimiIndir(o.id));
+      h("a", { href: adres, download: `${o.baslik.replace(/[\\/:*?"<>|]+/g, " ").trim() || "odev"}.zip` }).click();
+      setTimeout(() => URL.revokeObjectURL(adres), 60000);
+    } catch (e) {
+      hata.textContent = kapaliMi(e) ? "Ninova oturumun kapalı. Giriş yapıp yeniden bas." : e.message;
+    }
+    dugme.disabled = false;
+  } }, ikon("indir"), "ZIP olarak indir");
+  return [h("div.dugmeler", dugme), hata];
 }
 
 function yuklemeFormu(o, ilkAlanlar) {

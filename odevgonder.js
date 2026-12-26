@@ -1,5 +1,5 @@
 // Ninova'daki ödevin kendi sayfasını okur ve dosya yükler.
-import { NINOVA } from "./ninova.js";
+import { NINOVA, girisSayfasiMi } from "./ninova.js";
 import { sayfaGetir, metinAl, OturumKapali } from "./oku.js";
 
 export const EN_BUYUK = 50 * 1048576; // Ninova'nın bir gönderimdeki toplam sınırı
@@ -8,7 +8,9 @@ const uzantilar = (hucre) => temiz(hucre).split(";").map((u) => u.trim().replace
 
 export function ayrintiAyikla(doc) {
   const etiket = [...doc.querySelectorAll(".title_field")].find((e) => /^Ödev Açıklaması/.test(temiz(e)));
+  const indir = [...doc.querySelectorAll('a[id$="lbOdevDosyalar"]')].map((a) => /__doPostBack\('([^']+)'/.exec(a.getAttribute("href") ?? "")?.[1])[0];
   return {
+    indir: !!indir,
     aciklama: metinAl(etiket && [...doc.querySelectorAll(".data_field")].find((e) => etiket.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)),
     kaynaklar: [...doc.querySelectorAll('[id$="gvDosyalar"] tr')].flatMap((tr) => {
       const a = tr.cells[0]?.querySelector("a[href]"), url = a && new URL(a.getAttribute("href"), NINOVA);
@@ -33,6 +35,23 @@ const yuklemeSayfasi = async (url) => yuklemeAyikla(await sayfaGetir(`${url}/Ode
 export async function odevOku(url, acik) {
   const [doc, yukleme] = await Promise.all([sayfaGetir(url), acik ? yuklemeSayfasi(url) : null]);
   return { ...ayrintiAyikla(doc), yukleme };
+}
+
+// Öğrencinin yüklediği dosyalar. Ninova bunları sayfadaki düğmeyle, tek ZIP olarak verir.
+export async function yuklediklerimiIndir(url) {
+  const doc = await sayfaGetir(url), form = doc.querySelector("form#aspnetForm");
+  const hedef = /__doPostBack\('([^']+)'/.exec(doc.querySelector('a[id$="lbOdevDosyalar"]')?.getAttribute("href") ?? "")?.[1];
+  if (!form || !hedef) throw new Error("Ninova'da bu ödeve yüklenmiş dosya görünmüyor.");
+  const govde = new URLSearchParams([...form.querySelectorAll('input[type="hidden"][name]')].map((e) => [e.name, e.value]));
+  govde.set("__EVENTTARGET", hedef);
+  govde.set("__EVENTARGUMENT", "");
+  const yanit = await fetch(url, { method: "POST", credentials: "include", body: govde });
+  if (/^text\//i.test(yanit.headers.get("Content-Type") ?? "")) { // dosya yerine sayfa döndü
+    if (girisSayfasiMi(yanit.url, new DOMParser().parseFromString(await yanit.text(), "text/html"))) throw new OturumKapali();
+    throw new Error("Ninova dosyayı vermedi. Ninova'dan indirmeyi dene.");
+  }
+  if (!yanit.ok) throw new Error(`Ninova ${yanit.status}`);
+  return yanit.blob();
 }
 
 export function dosyaHatasi(dosya, izinli) {

@@ -17,10 +17,12 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
 - **Ödevler:** açıklaması, istenen dosya biçimi, panelden yükleme. Bir hafta kalınca sarı, son gün kırmızı yanar
 - **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
+- **Program taslağı:** yeni dönemin derslerinden haftalık plan, çakışma ve önşart uyarıları
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
 - **Mail:** okuma, yazma, yanıtlama, dosya ekleme
 - **Kampüs:** yemekhane, kart bakiyesi, portal bildirimleri
 - **Yardım:** İTÜ Yardım talebi açma ve izleme
+- **Geri bildirim:** özelliklere puan verme, öneri ve şikayet yazma; istersen isimsiz
 - Açık ve koyu görünüm, hazır renkler, kendi renklerini seçme
 
 ## Kurulum
@@ -133,7 +135,12 @@ Sol alttaki dört siteye sırayla giriş yap. Her biri İTÜ'nün kendi giriş s
 <img src="belgeler/giris.png" width="720" alt="Panelin sol altındaki giriş bağlantıları">
 
 ## Yeni sürüme geçme
-Yeni ZIP'i indir, içindekileri eski klasörün üstüne çıkar, "değiştir" de. Paneli açınca kendini yeniler. Verilerin ve ayarların kalır.
+Yeni sürüm çıkınca panelin üstünde **Yeni sürüm** düğmesi belirir.
+
+- **Chrome ve Edge:** düğmeye, sonra **Güncelle**'ye bas. İlk seferde `itu-kampus` klasörünü seçmeni ister, gerisini kendi yapar.
+- **Brave:** ZIP'i indir, içindekileri eski klasörün üstüne çıkar, "değiştir" de. Paneli açınca kendini yeniler.
+
+Verilerin ve ayarların kalır. 1.9.0 ve öncesinde bu düğme yok, bir kez ZIP ile geçmen gerekir.
 
 ## Sorun olursa
 - **"Bildirim dosyası eksik" ya da "manifest" hatası:** yanlış klasörü seçmişsindir. İçinde `manifest.json` olan klasörü seç.
@@ -144,7 +151,7 @@ Yeni ZIP'i indir, içindekileri eski klasörün üstüne çıkar, "değiştir" d
 ## Bilmen gerekenler
 - Bildirimler yalnız tarayıcı açıkken gelir.
 - İTÜ sitelerinden birinin oturumu kapanırsa o bölüm yeniden giriş yapana kadar güncellenmez.
-- Ninova "yok" ile "yoklama henüz girilmedi"yi ayırmaz. Günü geçmiş derste 0 yazıyorsa panel onu yok sayar; hoca geç girerse düzelir.
+- Yoklamada hangi haftaların girildiği Kepler'den gelir. Kepler'e hiç giriş yapmadıysan panel Ninova'ya bakar; Ninova "yok" ile "henüz girilmedi"yi ayırmadığı için günü geçmiş 0'lar yok sayılır.
 - İTÜ sitelerini değiştirirse bazı bölümler bozulabilir.
 - Açılışta görünen Ninova, Kepler ve İTÜ Yardım logoları İstanbul Teknik Üniversitesi'ne aittir; bu projenin lisansına dahil değildir.
 

@@ -59,6 +59,22 @@ export async function donemleriAl() {
   })).filter((d) => d.dersler.length).sort((a, b) => b.id - a.id);
 }
 
+// Önşart denetimi için bütün dönemlerin dersleri ve harfleri. Yalnız en son kayıtlı dönemde harfi olmayan ders sürüyor sayılır.
+export async function gecmisAl() {
+  const al = await oturumlu();
+  const [{ ogrenciDonemListesi: donemler }, programlar] = await Promise.all([al("DonemListesi/"), al("OgrenciProgamListesi/").catch(() => null)]);
+  const hepsi = await Promise.all(donemler.map(async ({ akademikDonemId: donem }) => {
+    const [harf, kayit] = await Promise.all([al(`Sinif/SinifHarfNotuListesi/${donem}`), al(`sinif/KayitliSinifListesi/${donem}`)]);
+    const harfler = new Map((harf.sinifHarfNotuResultList ?? []).filter((x) => x.harfNotu).map((x) => [`${x.bransKodu} ${x.dersNo}`, x.harfNotu.trim()]));
+    return { donem, harfler, kayitli: (kayit.kayitSinifResultList ?? []).map((s) => `${s.bransKodu} ${s.dersKodu}`) };
+  }));
+  const son = Math.max(...hepsi.filter((x) => x.kayitli.length).map((x) => x.donem));
+  return {
+    program: programlar?.ogrenciProgramBilgiListesi?.[0]?.programAdi?.replace(/\s+/g, " ").trim() ?? "",
+    dersler: hepsi.flatMap(({ donem, harfler, kayitli }) => [...[...harfler].map(([kod, harf]) => ({ kod, harf, donem })), ...(donem === son ? kayitli.filter((k) => !harfler.has(k)).map((kod) => ({ kod, harf: "", donem, suruyor: true })) : [])]),
+  };
+}
+
 export async function donemNotlari(donem) {
   const al = await oturumlu();
   const [harf, ...notlar] = await Promise.all([
@@ -80,6 +96,20 @@ export async function donemNotlari(donem) {
       sapma: n.standartSapma, sira: n.sinifSirasi, sayi: n.ogrenciSayisi,
     })),
   }));
+}
+
+// Kepler yalnız hocanın girdiği haftaları listeler. saatler: "hafta#gün" -> [1, 0, …], gün 0 pazartesidir.
+function yoklamaCevir({ sinifOgrenciYoklama: y }) {
+  const saatler = {};
+  for (const x of y?.yoklamaHaftaListe ?? []) for (const z of x.yoklamaSinifZamanListe ?? []) {
+    const liste = [...(z.yoklamaSaatListesi ?? [])].sort((a, b) => a.saat - b.saat).map((s) => (s.katildiMi ? 1 : 0));
+    if (liste.length) saatler[`${x.hafta}#${(z.gunId + 6) % 7}`] = liste;
+  }
+  return { saatler, genel: parseFloat(String(y?.genelKatilim ?? "").replace("%", "")) || null };
+}
+export async function keplerYoklamaAl(no) {
+  const al = await oturumlu();
+  return { no, ...yoklamaCevir(await al(`Sinif/SinifOgrenciYoklama/${no}`)) };
 }
 
 export async function obsTara(ilerleme = () => {}) {
@@ -124,6 +154,12 @@ export async function obsTara(ilerleme = () => {}) {
       }
       ilerleme();
     }
+    // Okunamayan ders burada yer almaz, eski yoklaması kalır.
+    const yoklama = {};
+    await Promise.all((dolular[0]?.liste ?? []).map(async (s) => {
+      try { yoklama[s.crn] = { no: s.sinifId, ...yoklamaCevir(await al(`Sinif/SinifOgrenciYoklama/${s.sinifId}`)) }; } catch { hatali.push(`obs:yoklama:${s.sinifId}`); }
+      ilerleme();
+    }));
     // Harf notları ve final takvimi: bildirim için öğe, panel için liste.
     const harfler = [], finaller = [];
     const bolum = async (sayfa, yol, ekle) => {
@@ -186,7 +222,7 @@ export async function obsTara(ilerleme = () => {}) {
       url: `obs:${s.sinifId}`, crn: s.crn, ad: s.dersAdiTR,
       kod: `${s.bransKodu} ${s.dersKodu}`, sube: `CRN: ${s.crn}`, donem: s.akademikDonemAdi,
     }));
-    return { giris: true, dersler, ogeler, okunan, hatali, ekler: { program, finaller, harfler } };
+    return { giris: true, dersler, ogeler, okunan, hatali, yoklama, ekler: { program, finaller, harfler } };
   } catch (hata) {
     return { hata: hata.message };
   }

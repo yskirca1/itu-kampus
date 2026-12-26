@@ -21,7 +21,7 @@ export function seritle(liste) {
   return sirali;
 }
 
-function izgara(gunler, olaylar, ac, { ilk, son }, isik = "") {
+export function izgara(gunler, olaylar, ac, { ilk, son }, isik = "") {
   const simdi = new Date(), simdiDk = simdi.getHours() * 60 + simdi.getMinutes();
   const saatler = Array.from({ length: (son - ilk) / 60 + 1 }, (_, i) => ilk + i * 60);
   return h(`div.izgara${isik}`, { stil: { "--gun": gunler.length, "--saatler": (son - ilk) / 60 } },
@@ -32,7 +32,7 @@ function izgara(gunler, olaylar, ac, { ilk, son }, isik = "") {
         h("header", h("b", g.ad), g.alt && h("span", g.alt)),
         h("div.sutun",
           g.bugun && simdiDk >= ilk && simdiDk <= son && h("i.simdi", { stil: { "--y": (simdiDk - ilk) / 60 } }),
-          bugunku.map((o) => h(`button.olay.${o.tur}${o.gecti ? ".gecti" : ""}`, {
+          bugunku.map((o) => h(`button.olay.${o.tur}${o.gecti ? ".gecti" : ""}${o.sinif ?? ""}`, {
             type: "button", onclick: () => ac(o),
             stil: {
               "--ton": o.ders.ton, "--y": (o.bas - ilk) / 60, "--boy": (o.bit - o.bas) / 60,

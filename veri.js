@@ -1,6 +1,6 @@
 // Depodaki ham kayıtlardan arayüzün kullandığı tek modeli kurar.
 import { trTarih, sayi, gunEkle, haftaGunu, gunBasi } from "./arac.js";
-import { yoklamaOzeti } from "./oku.js";
+import { yoklamaOzeti, yoklamaKur } from "./oku.js";
 
 const TONLAR = [255, 30, 155, 310, 75, 200, 350, 115, 280, 50, 175, 330];
 // Siteler CRN'yi kimi yerde sayı, kimi yerde metin verir; hep metin olarak karşılaştırılır.
@@ -55,7 +55,7 @@ export function modelKur(v) {
     d.mesajlar.sort(yeni);
     d.notlar = notlariBirlestir(d.notlar);
     d.ortalama = notOrtalamasi(d.notlar);
-    const yoklama = v.yoklama?.[d.url];
+    const yoklama = yoklamaKur(v.yoklama?.[d.url], v.keplerYoklama?.[d.crn]);
     d.yoklama = yoklama ? yoklamaOzeti(yoklama, { bas: d.dersBasi, bit: d.dersSonu }) : null;
     d.sonHareket = [d.duyurular[0], d.dosyalar[0]].filter((x) => x?.tarih).sort(yeni)[0];
   }

@@ -80,8 +80,8 @@ export const hizliSimgeler = () => h("div.hizli",
   h("button", { type: "button", stil: { "--ton": 50 }, onclick: (e) => yemekAc(e.currentTarget) }, ikon("yemek"), h("span", "Yemekhane")),
   h("button", { type: "button", stil: { "--ton": 200 }, onclick: (e) => kartAc(e.currentTarget) }, ikon("kart"), h("span", model.v.portal?.bakiye != null ? `₺${model.v.portal.bakiye}` : "Kart")));
 
-export function kampusGorunumu() {
+export function kampusGorunumu(ek) {
   return h("div.kampus",
-    h("div.simgeler", { stil: { "--ton": 30 } }, PENCERELER.map(([ad, simge, ac]) => h("button", { type: "button", onclick: (e) => ac(e.currentTarget) }, h("i", ikon(simge)), ad))),
+    h("div.simgeler", { stil: { "--ton": 30 } }, [...PENCERELER, ...(ek ? [ek] : [])].map(([ad, simge, ac]) => h("button", { type: "button", onclick: (e) => ac(e.currentTarget) }, h("i", ikon(simge)), ad))),
     Object.entries(ISLEMLER).map(([ad, liste]) => h("section", h("h2", ad), h("div.simgeler", { stil: { "--ton": TON[ad] } }, liste.map(([metin, url, simge]) => dis(url, h("i", ikon(simge)), metin))))));
 }
