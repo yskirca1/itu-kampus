@@ -38,10 +38,22 @@ export async function portalTara(ilerleme = () => {}) {
     const yemek = (ogun) => ogunAl(ogun, new Date());
 
     // Biri okunamazsa diğerleri yine gösterilir.
-    const [bakiye, ogle, aksam, bildirim] = await Promise.allSettled([
+    const [bakiye, ogle, aksam, bildirim, tumu] = await Promise.allSettled([
       al("GetBalance"), yemek("itu-ogle-yemegi-genel"), yemek("itu-aksam-yemegi-genel"), al("GetNotification?all=false"),
+      al("GetNotification?all=true"),
     ]);
     const deger = (s) => (s.status === "fulfilled" ? s.value : undefined);
+    const oge = (b) => ({
+      id: `${PORTAL_ANA}#${b.ObjectId}`, tur: "portal", kaynak: "Portal", baslik: b.Title,
+      ayrinti: b.SummaryText, imza: b.Title, url: PORTAL_ANA, sayfa: PORTAL_SAYFA,
+      // Portal bildirime ayrı bir adres vermez; metninde bağlantı varsa "aç" onu açar.
+      baglanti: /https?:\/\/[^\s"'<>]+[^\s"'<>.,;:!?)]/.exec(b.ContentText ?? "")?.[0], olusma: tarihCoz(b.CreateDate),
+    });
+    // "31.12.2026 20:23:52"
+    function tarihCoz(s) {
+      const m = /(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}):(\d{2}))?/.exec(s ?? "");
+      return m ? +new Date(m[3], m[2] - 1, m[1], m[4] ?? 0, m[5] ?? 0) : 0;
+    }
 
     const bildirimler = deger(bildirim)?.NotificationInformationList;
     return {
@@ -49,10 +61,9 @@ export async function portalTara(ilerleme = () => {}) {
       eksik: [bakiye, ogle, aksam, bildirim].filter((s) => s.status === "rejected").length,
       bakiye: deger(bakiye)?.BalanceInformation?.Balance,
       yemek: { tarih: gunYaz(new Date()), ogle: deger(ogle) ?? [], aksam: deger(aksam) ?? [] },
-      bildirimler: bildirimler?.map((b) => ({
-        id: `${PORTAL_ANA}#${b.ObjectId}`, tur: "portal", kaynak: "Portal", baslik: b.Title,
-        ayrinti: b.SummaryText, imza: b.Title, url: PORTAL_ANA, sayfa: PORTAL_SAYFA,
-      })),
+      bildirimler: bildirimler?.map(oge),
+      // Okunmuşlar dahil liste yalnız bildirim kutusuna girer; yenilik sayılmaz, masaüstü bildirimi üretmez.
+      gecmis: deger(tumu)?.NotificationInformationList?.map(oge),
     };
   } catch (hata) {
     return { hata: `Portal: ${hata.message}` };

@@ -1,8 +1,9 @@
-// Kepler'den okunan öğrenci ekranları: mezuniyet, staj, akademik takvim ve danışman.
+// Kepler'den okunan öğrenci ekranları: mezuniyet, akademik durum, staj ve pencereler.
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
-import { h, ikon, dis, bicim, gunBasi, gunFarki, yazSayi } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl, akademikTakvimTurleri, akademikTakvimDonemleri, akademikTakvimAl } from "./obs.js";
-import { OturumKapali } from "./mail.js";
+import { h, ikon, dis, bicim, yazSayi } from "./arac.js";
+import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl } from "./obs.js";
+import { OturumKapali, rehberAra, GELEN_KUTUSU } from "./mail.js";
+import { yazmaAc } from "./posta.js";
 import { portalStajAl, portalTablolariAl, PORTAL_STAJ, PORTAL_ANA, PORTAL_BURS, PORTAL_OTOPARK } from "./portal.js";
 import { kalanlar } from "./mezuniyet.js";
 import { gecmisKur, kok as dersKoku, gectiMi } from "./onsart.js";
@@ -134,7 +135,28 @@ async function doldur(kutu, is) {
 export function danismanAc(kaynak) {
   const ic = h("div");
   pencere(kaynak, "kisi", "Danışman", ic);
-  doldur(ic, async () => { const l = await danismanAl(); return l.length ? [h("ul.portalListe", l.map((d) => h("li", h("b", d.ad), h("p", [d.tur, d.birim].filter(Boolean).join(", ")))))] : [h("p.bosluk", "Kepler'de danışman bilgin yok.")]; });
+  doldur(ic, async () => { const l = await danismanAl(); return l.length ? [h("ul.portalListe", l.map((d) => { const mail = h("div.hocaMail"); mailBul(d.ad, mail); return h("li", h("b", d.ad), h("p", [d.tur, d.birim].filter(Boolean).join(", ")), mail); }))] : [h("p.bosluk", "Kepler'de danışman bilgin yok.")]; });
+}
+
+// Rehberde arama Mail bölümündeki alıcı aramasıyla aynıdır. Adın bütün sözcükleri tutmayan kişi gösterilmez.
+const sade = (s) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+async function rehberdeBul(ad) {
+  const sozcukler = sade(ad).split(" ").filter(Boolean), uyan = (l) => l.filter((k) => /@(\w+\.)?itu\.edu\.tr$/i.test(k.adres) && sozcukler.every((s) => sade(k.ad).split(/\s+/).includes(s)));
+  let l = uyan(await rehberAra(ad));
+  if (!l.length) l = uyan(await rehberAra(ad.split(" ").at(-1)));
+  return l.filter((k, i) => l.findIndex((x) => x.adres.toLowerCase() === k.adres.toLowerCase()) === i);
+}
+async function mailBul(ad, kutu) {
+  kutu.replaceChildren(h("small", "Mail adresi aranıyor…"));
+  try {
+    const l = await rehberdeBul(ad);
+    kutu.replaceChildren(...(l.length ? l.map((k) => h("button.ikincil", { type: "button", "aria-label": `${k.adres} adresine mail yaz`, onclick: async (e) => {
+      e.currentTarget.closest("dialog")?.close();
+      yazmaAc({ alici: { adres: k.adres, kime: `"${k.ad.replace(/["\\]/g, "")}" <${k.adres}>`, ad: (await chrome.storage.local.get("ad")).ad ?? "" } });
+    } }, ikon("yaz"), k.adres)) : [h("small", "Rehberde mail adresi bulunamadı.")]));
+  } catch (hata) {
+    kutu.replaceChildren(h("small", ...(hata instanceof OturumKapali ? ["Mail adresi için ", dis(GELEN_KUTUSU, "webmail'e giriş yap"), "."] : [`Mail adresi aranamadı: ${hata.message}`])));
+  }
 }
 
 export function borcAc(kaynak) {
@@ -170,7 +192,6 @@ function belgeAc(kaynak, baslik, belgeler, not) {
 export const transkriptAc = (kaynak) => belgeAc(kaynak, "Transkript", [["TranskriptOnizleme", "Türkçe", "transkript.pdf"], ["TranskriptIngilizceOnizleme", "İngilizce", "transcript.pdf"]], "Bu bir önizlemedir. Resmî belgeyi Öğrenci İşleri ya da e-Devlet verir.");
 export const mikroKrediAc = (kaynak) => belgeAc(kaynak, "Mikrokredi", [["MikroKrediOnizleme", "", "mikrokredi.pdf"]], "Bu, Kepler'in önizlemesidir.");
 
-const ITU_TAKVIM = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/TR/akademik-takvim/";
 export function kayitGecmisiAc(kaynak) {
   const ic = h("div");
   pencere(kaynak, "yaz", "Kayıt geçmişi", ic);
@@ -199,39 +220,3 @@ function portalPenceresi(kaynak, simge, baslik, adres, bolumler, bos, not) {
 }
 export const bursAc = (kaynak) => portalPenceresi(kaynak, "para", "Burs", PORTAL_BURS, ["Başvuruların"], "Kayıtlı burs başvurun yok.", "Yeni başvuru Portal'dan yapılır.");
 export const otoparkAc = (kaynak) => portalPenceresi(kaynak, "araba", "Otopark", PORTAL_OTOPARK, ["Aktif abonelikler", "Geçmiş abonelikler"], "Otopark aboneliğin görünmüyor.", "Abonelik almak ve iptal etmek için Portal'ı kullan.");
-
-export function akademikTakvimAc(kaynak) {
-  const liste = h("div", { "aria-live": "polite" });
-  const tur = h("select", { "aria-label": "Takvim türü" }), donem = h("select", { "aria-label": "Dönem" }), secim = h("div.secimler.formAlan", { hidden: true }, tur, donem);
-  const secenek = (s, l) => s.replaceChildren(...l.map((x) => h("option", { value: x.id }, x.ad)));
-  let no = 0;
-  const olaylar = () => { const benim = ++no; doldur(liste, async () => {
-    const l = await akademikTakvimAl(donem.value);
-    if (benim !== no) return [...liste.childNodes];
-    const bugun = gunBasi(new Date()), sirada = l.findIndex((o) => o.bit >= +bugun);
-    queueMicrotask(() => liste.querySelector(".sirada")?.scrollIntoView({ block: "center" }));
-    return l.length ? [h("ul.portalListe.akademik", l.map((o, i) => {
-      const kala = gunFarki(bugun, new Date(o.bas)), ayni = gunFarki(new Date(o.bas), new Date(o.bit)) === 0;
-      return h(`li${o.bit < +bugun ? ".gecti" : i === sirada ? ".sirada" : ""}`, h("b", o.ad), h("p", ayni ? tarih(o.bas) : `${tarih(o.bas)} – ${tarih(o.bit)}`, o.bit >= +bugun && h("strong", kala > 0 ? `${kala} gün kaldı` : "Şu an")));
-    }))] : [h("p.bosluk", "Kepler bu dönemin takvimini boş veriyor. İTÜ takvimi kendi sayfasında yayınlıyor."), h("div.dugmeler", h("a.ana", { href: ITU_TAKVIM, target: "_blank", rel: "noreferrer" }, "İTÜ akademik takvimi", ikon("dis")))];
-  }); };
-  // En yeni dönemin takvimi boş olabilir: önce bugünü içeren, yoksa takvimi yayınlanmış en yeni dönem açılır.
-  const donemler = async () => {
-    const l = await akademikTakvimDonemleri(tur.value), simdi = +gunBasi(new Date());
-    const dolu = (await Promise.all(l.slice(0, 5).map(async (x) => ({ id: x.id, olay: await akademikTakvimAl(x.id).catch(() => []) })))).filter((x) => x.olay.length);
-    const icinde = dolu.filter((x) => Math.min(...x.olay.map((o) => o.bas)) <= simdi && Math.max(...x.olay.map((o) => o.bit)) >= simdi);
-    secenek(donem, l);
-    const secilen = (icinde.at(-1) ?? dolu[0])?.id;
-    if (secilen != null) donem.value = secilen;
-    secim.hidden = false; olaylar();
-  };
-  tur.addEventListener("change", () => doldur(liste, async () => { await donemler(); return [...liste.childNodes]; }));
-  donem.addEventListener("change", olaylar);
-  pencere(kaynak, "takvim", "Akademik takvim", secim, liste);
-  const basla = async () => {
-    liste.replaceChildren(iskelet());
-    try { const t = await akademikTakvimTurleri(); secenek(tur, t); const ls = t.find((x) => /^lisans(?!üstü)/i.test(x.ad)); if (ls) tur.value = ls.id; await donemler(); }
-    catch (hata) { liste.replaceChildren(uyari(hata, basla)); }
-  };
-  basla();
-}

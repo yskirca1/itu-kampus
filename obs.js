@@ -154,18 +154,6 @@ export async function grupDersleriAl(grup) {
   const al = await oturumlu();
   return (tamamMi(await al(`GrupDersBilgi/${grup}`)).grupDersBilgiList ?? []).map((d) => ({ kod: String(d.dersKodu ?? "").replace(/\s+/g, " ").trim(), ad: d.dersAdi ?? "", kredi: d.kredisi }));
 }
-export async function akademikTakvimTurleri() {
-  const al = await oturumlu();
-  return (tamamMi(await al("Takvim/AkademikTakvimTipiListesi")).akademikTakvimTipiList ?? []).map((t) => ({ id: t.takvimTipiId, ad: Object.entries(t).find(([k, v]) => /TR$|adi$/i.test(k) && typeof v === "string")?.[1] ?? `Takvim ${t.takvimTipiId}` }));
-}
-export async function akademikTakvimDonemleri(tur) {
-  const al = await oturumlu();
-  return (tamamMi(await al(`Takvim/DonemListesi/${tur}`)).ogrenciDonemListesi ?? []).map((d) => ({ id: d.akademikDonemId, ad: d.akademikDonemAdi ?? d.akademikDonemAdiTR ?? String(d.akademikDonemId) }));
-}
-export async function akademikTakvimAl(donem) {
-  const al = await oturumlu();
-  return (tamamMi(await al(`Takvim/AkademikTakvimDetay/${donem}`)).akademikTakvimDetayList ?? []).map((o) => ({ ad: String(o.baslik ?? "").trim(), bas: +new Date(o.baslangicTarihi), bit: +new Date(o.bitisTarihi ?? o.baslangicTarihi) })).filter((o) => o.ad && o.bas > 0).sort((a, b) => a.bas - b.bas);
-}
 export async function stajAl() {
   const al = await oturumlu();
   return (tamamMi(await al("StajBilgi")).ogrenciStajBilgiList ?? []).map((s) => ({ tur: s.stajTipi ?? "", gun: s.tamamlananGunSayisi, gerek: s.gerekliGunSayisi, bas: +new Date(s.baslangicTarihi), bit: +new Date(s.bitisTarihi), yer: s.stajYeri ?? "" }));

@@ -1,5 +1,5 @@
 // Kısayollar: [ad, hedef, simge]. Hedef adres ise İTÜ'nün kendi sayfasında, # ile başlıyorsa panelde, işlevse pencerede açılır.
-import { akademikTakvimAc, danismanAc, borcAc, transkriptAc, mikroKrediAc, kayitGecmisiAc, bursAc, otoparkAc } from "./ogrenci.js";
+import { danismanAc, borcAc, transkriptAc, mikroKrediAc, kayitGecmisiAc, bursAc, otoparkAc } from "./ogrenci.js";
 
 const P = "https://portal.itu.edu.tr/apps";
 const O = "https://obs.itu.edu.tr/ogrenci";
@@ -8,7 +8,7 @@ export const ISLEMLER = {
   "Öğrenci işleri": [
     ["Ders kayıt", `${O}/DersKayitIslemleri/DersKayit`, "yaz"],
     ["Kayıt geçmişi", (k) => kayitGecmisiAc(k), "liste"],
-    ["Akademik takvim", (k) => akademikTakvimAc(k), "takvim"],
+    ["Akademik takvim", "#takvim/akademik", "takvim"],
     ["Akademik durum", "#mezuniyet/durum", "not"],
     ["Transkript", (k) => transkriptAc(k), "dosya"],
     ["Mikrokredi", (k) => mikroKrediAc(k), "dosya"],

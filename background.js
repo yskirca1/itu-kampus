@@ -1,3 +1,4 @@
+import { kutuBirlestir } from "./bildirim.js";
 import { karsilastir } from "./fark.js";
 import { obsTara, obsYenile } from "./obs.js";
 import { birlestir } from "./birlestir.js";
@@ -162,6 +163,8 @@ async function isle(ninova, kepler, portal, onceki) {
   const degisen = hepsi.filter((d) => !(d.tur === "portal" && ninova.giris === true && d.baslik.startsWith("Sınıf")));
   const zaman = Date.now();
   const degisiklikler = [...degisen.map((d) => ({ ...d, zaman })), ...(eski.degisiklikler ?? [])].slice(0, 100);
+  const { bildirimKutusu, bildirimSilinen } = await chrome.storage.local.get(["bildirimKutusu", "bildirimSilinen"]);
+  await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir(bildirimKutusu, bildirimSilinen, [...degisen.map((d) => ({ ...d, zaman })), ...(portal.gecmis ?? []), ...(portal.bildirimler ?? [])]) });
 
   await chrome.storage.local.set({
     ogeler, sayfalar, degisiklikler, sonKontrol: zaman,

@@ -1,4 +1,4 @@
-// Yemekhane, kart ve bildirim pencereleri ile kampüs simgeleri.
+// Yemekhane ve kart pencereleri ile kampüs simgeleri.
 import { h, ikon, dis, buyut, bicim, gunBasi, gunEkle, gunFarki, tost } from "./arac.js";
 import { menuAl, PORTAL_ANA } from "./portal.js";
 import { OturumKapali } from "./mail.js";
@@ -62,21 +62,16 @@ export function kartAc(kaynak) {
     h("div.simgeler", dis(KART, h("i", ikon("ek2")), "Para yükle"), dis(HAREKET, h("i", ikon("liste")), "Hareketler"), dis(KIMLIK, h("i", ikon("kisi")), "Kimlik kartım")));
 }
 
-function bildirimAc(kaynak) {
-  const liste = model.v.portal?.bildirimler ?? [];
-  const dene = async (e) => {
-    if (SAFARI) return tost(`Safari eklentilere bildirim izni vermiyor. ${model.v.arkaGorur ? "Yenilikler panel kapalıyken de simgede sayı olarak görünür." : "Yenilikler şimdilik yalnız panel açıkken kontrol ediliyor."} Son okuma: ${Object.entries(model.v.sureler ?? {}).map(([ad, sn]) => `${ad} ${sn} sn`).join(", ")}.`);
-    const dugme = e.currentTarget;
-    dugme.disabled = true;
-    const yanit = await Promise.race([chrome.runtime.sendMessage({ hedef: "arka", tip: "dene" }).catch(() => null), new Promise((r) => setTimeout(r, 5000))]);
-    dugme.disabled = false;
-    tost(yanit?.tamam ? "Gönderildi. Ekranda çıkmadıysa Windows'ta Rahatsız etme açık olabilir." : yanit?.hata ?? "Eklentinin arka planı yanıt vermedi. brave://extensions sayfasından yeniden yükle.");
-  };
-  pencere(kaynak, "zil", "Bildirimler", liste.length ? h("ul.portalListe", liste.map((b) => h("li", h("b", b.baslik), h("p", b.ayrinti)))) : h("p.bosluk", "Bildirim yok."),
-    h("div.dugmeler", h("button.ikincil", { type: "button", onclick: dene }, "Deneme bildirimi gönder")));
-}
+export const bildirimDene = async (e) => {
+  if (SAFARI) return tost(`Safari eklentilere bildirim izni vermiyor. ${model.v.arkaGorur ? "Yenilikler panel kapalıyken de simgede sayı olarak görünür." : "Yenilikler şimdilik yalnız panel açıkken kontrol ediliyor."} Son okuma: ${Object.entries(model.v.sureler ?? {}).map(([ad, sn]) => `${ad} ${sn} sn`).join(", ")}.`);
+  const dugme = e.currentTarget;
+  dugme.disabled = true;
+  const yanit = await Promise.race([chrome.runtime.sendMessage({ hedef: "arka", tip: "dene" }).catch(() => null), new Promise((r) => setTimeout(r, 5000))]);
+  dugme.disabled = false;
+  tost(yanit?.tamam ? "Gönderildi. Ekranda çıkmadıysa Windows'ta Rahatsız etme açık olabilir." : yanit?.hata ?? "Eklentinin arka planı yanıt vermedi. brave://extensions sayfasından yeniden yükle.");
+};
 
-export const PENCERELER = [["Yemekhane", "yemek", yemekAc], ["Kart", "kart", kartAc], ["Bildirimler", "zil", bildirimAc]];
+export const PENCERELER = [["Yemekhane", "yemek", yemekAc], ["Kart", "kart", kartAc]];
 const TON = { "Panelde": 200, "Öğrenci işleri": 255, "Hizmetler": 155 };
 
 // Bugün ekranının iki büyük simgesi

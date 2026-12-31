@@ -85,6 +85,21 @@ async function gecmisYukle() {
   oneriHesapla();
 }
 
+// Eksik zorunlu dersin önşartı: "var" tamam, "suruyor" bu dönemki dersine bağlı, "yok" henüz alınamaz. Şartı olmayan ders listelenmez.
+async function onsartDurumu(r) {
+  try {
+    const l = await branslar(d.seviye);
+    for (const kod of r.kodlar) {
+      const id = l.find((b) => b.kod === kod.split(" ")[0])?.id;
+      const metin = id && (await onsartlar(id)).get(kod)?.metin, agac = metin ? onsartCozumle(metin) : null;
+      if (!agac) continue;
+      const durum = degerlendir(agac, gecmis);
+      return { kod, ad: r.ad, durum, gereken: durum === "var" ? "" : gerekenler(agac, gecmis, durum === "suruyor" ? "suruyor" : "yok") };
+    }
+  } catch { /* şart okunamadıysa ders yorumlanmaz */ }
+  return null;
+}
+
 // ---- Öneriler: Kepler'in mezuniyet hesabında eksik olan ve bu programda açılmış dersler ----
 async function mezunYukle() {
   try {
@@ -112,7 +127,14 @@ async function oneriHesapla() {
   const kalinan = [...gecmis].filter(([k, g]) => !plandaki.has(k) && g.harf && !gectiMi(g.harf) && /^(FF|VF|BZ)$/.test(g.harf)).map(([, g]) => ({ kodlar: [g.kod], ad: "", oncelik: 0, neden: `${g.harf} ile kalmıştın, planında zorunlu değil` }));
   const zorunlu = [...kalan.filter((r) => !r.secmeli && !r.suruyor && r.oncelik < 3 && r.kodlar.length), ...kalinan].sort((a, b) => a.oncelik - b.oncelik);
   const yeni = programYeniMi(donem, sonDonem);
-  const sonuc = { yeni, dersler: [], gruplar: kalan.filter((r) => r.secmeli && !r.suruyor && r.oncelik < 3), kapali: [], okunamadi: false, sayi: zorunlu.length };
+  const adlar = new Map(mezun.flatMap((p) => p.satirlar.flatMap((r) => butunKodlar(r).map((k) => [dersKoku(k), r.ad]))));
+  // Plan dışındaki derslerin adı Kepler'in ders programından gelir.
+  const { kepler } = await chrome.storage.local.get("kepler");
+  for (const p of kepler?.program ?? []) if (!adlar.has(dersKoku(p.kod))) adlar.set(dersKoku(p.kod), p.ad);
+  const suren = [...gecmis].filter(([, g]) => g.suruyor).map(([k, g]) => ({ kod: g.kod, ad: adlar.get(k) ?? "" }));
+  const bagli = (await Promise.all(kalan.filter((r) => !r.secmeli && !r.suruyor && r.kodlar.length).map(onsartDurumu))).filter(Boolean);
+  if (no !== oneriNo) return;
+  const sonuc = { suren, bagli, yeni, dersler: [], gruplar: kalan.filter((r) => r.secmeli && !r.suruyor && r.oncelik < 3), kapali: [], okunamadi: false, sayi: zorunlu.length };
   if (yeni === true) {
     const bulunan = await Promise.all(zorunlu.map(async (r) => { try { return { ...r, subeler: await kodSubeleri(butunKodlar(r)) }; } catch { sonuc.okunamadi = true; return { ...r, subeler: null }; } }));
     if (no !== oneriNo) return;
@@ -297,7 +319,7 @@ function sonucCiz() {
 function dersKutusu(kod, l, acikGelsin, neden = "") {
   const secilen = plan(), anahtar = neden ? `o:${kod}` : kod, k = kosullar.get(kod), alinamaz = k?.uyari?.[0] === "hata", g = gecmis?.get(dersKoku(kod));
   const e = h("details", { open: acikDers.has(anahtar) || acikGelsin, ontoggle: () => acikDers[e.open ? "add" : "delete"](anahtar) },
-    h("summary", h("b", kod), h("span", l[0].ad, neden && h("small.neden", neden)), alinamaz ? h("small.hata", "Önşart eksik") : g?.harf && gectiMi(g.harf) ? h("small", `Geçtin, ${g.harf}`) : h("small", `${l.length} şube`), ikon("asagi")),
+    h("summary", h("b", kod), h("span", l[0].ad, neden && h("small.neden", neden)), alinamaz ? h("small.hata", "Önşart eksik") : g?.suruyor ? h("small", "Şu an alıyorsun") : g?.harf && gectiMi(g.harf) ? h("small", `Geçtin, ${g.harf}`) : h("small", `${l.length} şube`), ikon("asagi")),
     k?.uyari && sorunListesi([k.uyari]),
     h("ul", l.map((s) => {
       const var_ = secilen.some((x) => x.crn === s.crn), notlar = sorunlar(s, secilen).filter((x) => x !== k?.uyari);
@@ -309,13 +331,17 @@ function dersKutusu(kod, l, acikGelsin, neden = "") {
 
 function oneriCiz() {
   if (!d || !kok?.hasChildNodes()) return;
-  if (!oneri || (!oneri.sayi && !oneri.gruplar.length)) return oneriKutu.replaceChildren();
+  if (!oneri || (!oneri.sayi && !oneri.gruplar.length && !oneri.suren.length)) return oneriKutu.replaceChildren();
+  const ustBolum = [
+    oneri.suren.length > 0 && h("div.suAn", h("h2", "Şu an bu dersleri alıyorsun"), h("ul", oneri.suren.map((x) => h("li", h("b", x.kod), h("span", x.ad))))),
+    oneri.bagli.length > 0 && h("div.suAn", h("h2", "Bağlantılı dersler"), h("ul", oneri.bagli.map((x) => h(`li.${x.durum}`, h("b", x.kod), h("span", x.ad, h("small", x.durum === "var" ? "Önşartın tamam." : x.durum === "suruyor" ? `Şu an aldığın derse bağlı: ${x.gereken} gerekiyor, sağlayamazsan alamazsın.` : `Bunu henüz seçemezsin: ${x.gereken} gerekiyor. Yine de plana ekleyebilirsin.`)))))),
+  ].filter(Boolean);
   const baslik = h("h2", "Sana önerilenler"), mezunBag = h("a", { href: "#mezuniyet" }, "Mezuniyet");
-  if (oneri.yeni !== true) return oneriKutu.replaceChildren(baslik, h("p.taslakNot", oneri.yeni === false ? `Kepler hâlâ ${donem} programını gösteriyor. Yeni dönem yayınlanınca eksik derslerinden açılanlar burada çıkar. Kalan derslerin: ` : "Programın hangi döneme ait olduğu anlaşılamadı, bu yüzden ders önerilmiyor. Kalan derslerin: ", mezunBag, "."));
+  if (oneri.yeni !== true) return oneriKutu.replaceChildren(...ustBolum, baslik, h("p.taslakNot", oneri.yeni === false ? `Kepler hâlâ ${donem} programını gösteriyor. Yeni dönem yayınlanınca eksik derslerinden açılanlar burada çıkar. Kalan derslerin: ` : "Programın hangi döneme ait olduğu anlaşılamadı, bu yüzden ders önerilmiyor. Kalan derslerin: ", mezunBag, "."));
   const planda = new Set(plan().map((s) => dersKoku(s.kod))), alinamaz = (l) => l.every((s) => kosullar.get(s.kod)?.uyari?.[0] === "hata");
   const kutular = (r) => [...Map.groupBy(r.subeler, (s) => s.kod)].map(([kod, l]) => dersKutusu(kod, l, false, [r.neden, !r.kodlar.some((k) => dersKoku(k) === dersKoku(kod)) && `${r.kodlar[0]} yerine`, r.program].filter(Boolean).join(", ")));
   const bekleyen = oneri.dersler.filter((r) => !butunKodlar(r).some((k) => planda.has(dersKoku(k)))), uygun = bekleyen.filter((r) => !alinamaz(r.subeler)), onsartsiz = bekleyen.filter((r) => alinamaz(r.subeler));
-  oneriKutu.replaceChildren(baslik,
+  oneriKutu.replaceChildren(...ustBolum, baslik,
     ...uygun.flatMap(kutular),
     ...oneri.gruplar.map(grupKutusu),
     ...(uygun.length || oneri.gruplar.length ? [] : [h("p.taslakNot", bekleyen.length ? "Eksik derslerinin önşartı henüz tamam değil." : oneri.dersler.length ? "Önerilen derslerin hepsi planında." : "Eksik zorunlu derslerinden bu dönem açılan yok.")]),

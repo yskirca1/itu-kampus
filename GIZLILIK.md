@@ -14,6 +14,7 @@ Bilgilerin için yalnız şu İTÜ adreslerine:
 - `webmail.itu.edu.tr`
 - `yardim.itu.edu.tr`
 - `girisv3.itu.edu.tr` (İTÜ giriş sayfası)
+- `takvim.sis.itu.edu.tr` (herkese açık akademik takvim; çerez ve bilgi gönderilmez)
 
 Bir de yeni sürüm çıkmış mı diye 6 saatte bir GitHub'a (`raw.githubusercontent.com`) bakar. Bu istekte senden hiçbir bilgi ya da çerez gitmez; her siteye bağlanırken olduğu gibi GitHub yalnız IP adresini görür. **Güncelle**'ye basarsan yeni dosyalar da oradan iner ve yalnız senin seçtiğin eklenti klasörüne yazılır.
 
@@ -22,7 +23,7 @@ Bir bağlantıya tıklarsan o site her zamanki gibi yeni sekmede açılır. Mail
 **GitHub'da yıldız ver** yalnız bir bağlantıdır: basıp basmadığın bir daha sorulmasın diye bu tarayıcıda tutulur, bir yere gönderilmez. **Kahve ısmarla** da yalnız böyle bir bağlantıdır: Kreosus sitesini açar. Eklenti oraya hiçbir bilgini göndermez, ödeme bilgilerini görmez.
 
 ## Tarayıcında ne saklanıyor?
-Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın, ders, duyuru, ödev, dosya ve mesaj panosu başlıklarının listeleri, uzaktan ders oturumları, notlar, yoklama, program, finaller, kart bakiyesi, portal bildirimleri, gelen kutusundaki son maillerin göndereni ve konusu, yarım kalan mail taslağın, ders programı taslakların, geçmiş derslerin ve harf notların, mezuniyet durumun, dönem ortalamaların ve staj kayıtların, bölümünün adı ve ayarların. Transkriptin, mikrokredi belgen, borç bilgin, ders kayıt geçmişin, burs başvuruların, otopark aboneliğin, danışmanın ve akademik takvim saklanmaz; açtığında Kepler ya da Portal'dan okunur.
+Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın, ders, duyuru, ödev, dosya ve mesaj panosu başlıklarının listeleri, uzaktan ders oturumları, notlar, yoklama, program, finaller, kart bakiyesi, portal bildirimleri ve silene kadar duran bildirim listen, gelen kutusundaki son maillerin göndereni ve konusu, yarım kalan mail taslağın, ders programı taslakların, geçmiş derslerin ve harf notların, mezuniyet durumun, dönem ortalamaların ve staj kayıtların, bölümünün adı ve ayarların. Transkriptin, mikrokredi belgen, borç bilgin, ders kayıt geçmişin, burs başvuruların, otopark aboneliğin, danışmanın ve akademik takvim saklanmaz; açtığında Kepler ya da Portal'dan okunur.
 
 Bunlar ayrıca şifrelenmez. Bilgisayarında aynı tarayıcı profilini kullanan biri paneli açarsa görebilir. Ortak bilgisayara kurma.
 

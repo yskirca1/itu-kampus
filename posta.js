@@ -260,13 +260,18 @@ function kisiAlani(id, etiket, degisti) {
 let pencere = null;
 const BASLIK = { yanit: "Yanıtla", hepsi: "Tümünü yanıtla", ilet: "İlet" };
 
-async function yazmaAc({ uid, kutu, tur } = {}) {
+// alici: { kime, ad } ile açılırsa o kişiye hazır bir taslak kurulur; hiçbir şey kendiliğinden gönderilmez.
+async function yazmaAc({ uid, kutu, tur, alici } = {}) {
   if (pencere) {
     pencere.el.classList.remove("kucuk");
     if (pencere.dolu() && !confirm("Yazdığın mail duruyor. Onu bırakıp yenisini açmak istiyor musun?")) return pencere.odak();
     pencere.kapat();
   }
-  const { mailTaslak } = uid ? {} : await chrome.storage.local.get("mailTaslak");
+  let { mailTaslak } = uid ? {} : await chrome.storage.local.get("mailTaslak"), selam = false;
+  if (alici && !mailTaslak?.kime?.includes(alici.adres) && (!mailTaslak || confirm("Yarım kalan bir mail taslağın var. Onu silip bu kişiye yeni mail açılsın mı?"))) {
+    selam = true;
+    mailTaslak = { kime: alici.kime, metin: `Sayın Hocam,\n\n\n\nSaygılarımla,\n${alici.ad}` };
+  }
   let alanlar = null, taslakSure, bitti = false, degisti = false;
 
   const kaydet = () => {
@@ -391,6 +396,8 @@ async function yazmaAc({ uid, kutu, tur } = {}) {
     if (doldur && pencere === kendim) {
       const t = uid ? { kime: alanlar._to, cc: alanlar._cc, bcc: alanlar._bcc, konu: alanlar._subject, metin: `\n\n${(alanlar._message ?? "").trimStart()}` }
         : { metin: alanlar._message, ...mailTaslak };
+      // Webmail'de imzan varsa ad yerine o kullanılır.
+      if (selam && alanlar._message?.trim()) t.metin = `Sayın Hocam,\n\n\n\n${alanlar._message.trimStart()}`;
       kime.yaz(t.kime);
       alanAc(cc, ccAc, t.cc);
       alanAc(bcc, bccAc, t.bcc);
@@ -399,7 +406,8 @@ async function yazmaAc({ uid, kutu, tur } = {}) {
       clearTimeout(taslakSure);
       degisti = !uid && !!mailTaslak;
       kendim.odak();
-      metin.setSelectionRange(0, 0);
+      const yer = selam ? "Sayın Hocam,\n\n".length : 0;
+      metin.setSelectionRange(yer, yer);
     }
     gonderDugme.disabled = false;
   }
