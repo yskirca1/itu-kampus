@@ -1,7 +1,8 @@
 // Ders programı taslağı: şubeleri okur, planlara ekletir, çakışma ve önşartları söyler.
 import { KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, saat, tost } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl } from "./obs.js";
+import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, denkDersler, ACIK_ISTEK } from "./obs.js";
+import { kalanlar, programYeniMi, butunKodlar } from "./mezuniyet.js";
 import { OturumKapali } from "./mail.js";
 import { izgara, sinirlar } from "./takvim.js";
 import { pencere } from "./kampus.js";
@@ -13,7 +14,7 @@ const TONLAR = [255, 30, 155, 310, 75, 200, 350, 115, 280, 50, 175, 330];
 const PLANLAR = ["A", "B", "C"];
 const kucuk = (s) => s.toLocaleLowerCase("tr");
 const sayfaAl = async (yol) => {
-  const yanit = await fetch(`${ACIK}/${yol}`, { credentials: "include" });
+  const yanit = await fetch(`${ACIK}/${yol}`, ACIK_ISTEK);
   if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
   return yanit;
 };
@@ -31,13 +32,10 @@ const donemAdi = (s) => birKez(`d${s}`, async () => (await (await sayfaAl(`DersP
 const subeler = (s, id) => birKez(`p${s}${id}`, async () => programiAyikla(await belge(`DersProgram/DersProgramSearch?programSeviyeTipiAnahtari=${s}&dersBransKoduId=${id}`)).filter((x) => !/Sınav|Exam/.test(x.yontem)).map((x) => ({ ...x, seviye: s, brans: id })));
 const onsartlar = (id) => birKez(`o${id}`, async () => onsartlariAyikla(await belge(`GenelTanimlamalar/OnsartAra?DersBransKoduId=${id}`)));
 const programKodu = (no, ad) => birKez(`k${no}`, async () => new Map([...(await belge(`GenelTanimlamalar/ProgramKodlariList?programSeviyeTipiId=${no}`)).querySelectorAll("tr")].filter((r) => r.cells.length > 1).map((r) => [r.cells[1].textContent.replace(/\s+/g, " ").trim(), r.cells[0].textContent.trim()]))).then((m) => m.get(ad));
-const denkler = (kod) => birKez(`e${kod}`, async () => {
-  const [brans, no] = kod.split(" "), doc = await belge(`DersBilgi/DersBilgiSearch?bransKodu=${encodeURIComponent(brans)}&dersNo=${encodeURIComponent(no)}`);
-  const tablo = [...doc.querySelectorAll("table")].find((t) => /^Ders Denklikleri$/.test(t.rows[0]?.textContent.trim() ?? "") && t.rows.length > 1);
-  return [...(tablo?.rows[1].textContent.matchAll(/\b[A-ZÇĞİÖŞÜ]{2,4} \d{3,4}[A-Z]*/g) ?? [])].map((m) => dersKoku(m[0]));
-});
+const denkler = (kod) => birKez(`e${kod}`, () => denkDersler(kod));
 
 // ---- Durum ----
+let mezun = null, sonDonem = "", oneri = null, oneriNo = 0; // oneri: { yeni, dersler, gruplar, kapali, okunamadi }
 let kok, d, gecmis = null, gecmisDurum = "okunuyor", bransListesi = [], donem = "", liste = null, listeHata = "", ara = "", gunSuz = new Set(), cakisanGizle = false, bolumKodu;
 const acikDers = new Set(), kosullar = new Map(); // ders kodu -> önşart sonucu
 const plan = () => d.planlar[d.aktif];
@@ -50,25 +48,27 @@ export function taslakGorunumu() {
 addEventListener("focus", () => { if (gecmisDurum === "kapali" && kok?.isConnected) gecmisYukle(); });
 
 async function baslat() {
-  const v = await chrome.storage.local.get(["taslak", "gecmis"]);
+  const v = await chrome.storage.local.get(["taslak", "gecmis", "mezuniyet"]);
+  mezun = v.mezuniyet?.programlar ?? null;
   d = { aktif: "A", seviye: "LS", brans: null, ...v.taslak };
   d.planlar = { A: [], B: [], C: [], ...v.taslak?.planlar };
   if (v.gecmis) gecmisKoy(v.gecmis);
   iskeletCiz();
-  gecmisYukle();
+  gecmisYukle(); mezunYukle();
   seviyeYukle();
 }
 export async function taslakYenile() {
   if (!d) return;
   bellek.clear(); kosullar.clear();
-  gecmisYukle(); seviyeYukle();
+  gecmisYukle(); mezunYukle(); seviyeYukle();
 }
 
 function gecmisKoy(g) {
   gecmis = gecmisKur(g.dersler);
+  sonDonem = g.sonDonem ?? "";
   gecmisDurum = "tamam";
   const no = SEVIYELER.find(([s]) => s === d.seviye)[2];
-  programKodu(no, g.program).then((k) => { bolumKodu = k; ciz(); }, () => {});
+  programKodu(no, g.program).then((k) => { if (k === bolumKodu) return; bolumKodu = k; ciz(); oneriHesapla(); }, () => {});
   kosullar.clear();
 }
 async function gecmisYukle() {
@@ -81,6 +81,46 @@ async function gecmisYukle() {
   }
   await kosullariHesapla();
   ciz();
+  oneriHesapla();
+}
+
+// ---- Öneriler: Kepler'in mezuniyet hesabında eksik olan ve bu programda açılmış dersler ----
+async function mezunYukle() {
+  try {
+    mezun = await mezuniyetAl();
+    const { mezuniyet } = await chrome.storage.local.get("mezuniyet");
+    chrome.storage.local.set({ mezuniyet: { dersler: null, ...mezuniyet, programlar: mezun } });
+  } catch { /* eski hâli ya da öneri yok; oturum uyarısı üstte zaten yazar */ }
+  oneriHesapla();
+}
+// Türkçe ve İngilizce şubeler aynı derstir. Bölümün alamadığı şubeler önerilmez.
+async function kodSubeleri(kodlar) {
+  const seviye = d.seviye, istenen = new Set(kodlar.map(dersKoku)), l = await branslar(seviye);
+  const idler = [...new Set(kodlar.map((k) => l.find((b) => b.kod === k.split(" ")[0])?.id).filter(Boolean))];
+  const hepsi = (await Promise.all(idler.map(async (id) => (await Promise.all([subeler(seviye, id), onsartlar(id).catch(() => null)]))[0]))).flat().filter((s) => istenen.has(dersKoku(s.kod)));
+  return hepsi.filter((s) => !bolumKodu || !s.programlar.length || s.programlar.includes(bolumKodu));
+}
+async function oneriHesapla() {
+  const no = ++oneriNo;
+  if (!mezun?.length || !gecmis || !donem || !sonDonem) { oneri = null; return oneriCiz(); }
+  // Çift anadalda iki programda da eksik olan ders bir kez önerilir.
+  const gorulen = new Set(), kalan = mezun.flatMap((p) => kalanlar(p.satirlar, gecmis).map((r) => ({ ...r, program: mezun.length > 1 ? p.ad : "" })))
+    .filter((r) => { const k = r.secmeli ? `g${r.grup}#${r.donem}#${r.sira}` : r.kodlar.map(dersKoku).sort().join(); return k && !gorulen.has(k) && gorulen.add(k); });
+  // Kalınan ama planda zorunlu olmayan dersler (çoğu seçmeli) de söylenir.
+  const plandaki = new Set(mezun.flatMap((p) => p.satirlar.flatMap((r) => butunKodlar(r).map(dersKoku))));
+  const kalinan = [...gecmis].filter(([k, g]) => !plandaki.has(k) && g.harf && !gectiMi(g.harf) && /^(FF|VF|BZ)$/.test(g.harf)).map(([, g]) => ({ kodlar: [g.kod], ad: "", oncelik: 0, neden: `${g.harf} ile kalmıştın, planında zorunlu değil` }));
+  const zorunlu = [...kalan.filter((r) => !r.secmeli && !r.suruyor && r.oncelik < 3 && r.kodlar.length), ...kalinan].sort((a, b) => a.oncelik - b.oncelik);
+  const yeni = programYeniMi(donem, sonDonem);
+  const sonuc = { yeni, dersler: [], gruplar: kalan.filter((r) => r.secmeli && r.oncelik < 3), kapali: [], okunamadi: false, sayi: zorunlu.length };
+  if (yeni === true) {
+    const bulunan = await Promise.all(zorunlu.map(async (r) => { try { return { ...r, subeler: await kodSubeleri(butunKodlar(r)) }; } catch { sonuc.okunamadi = true; return { ...r, subeler: null }; } }));
+    if (no !== oneriNo) return;
+    sonuc.dersler = bulunan.filter((r) => r.subeler?.length); sonuc.kapali = bulunan.filter((r) => r.subeler && !r.subeler.length);
+    await kosullariHesapla(sonuc.dersler.flatMap((r) => r.subeler));
+    if (no !== oneriNo) return;
+  }
+  oneri = sonuc;
+  oneriCiz();
 }
 
 async function seviyeYukle() {
@@ -93,6 +133,7 @@ async function seviyeYukle() {
     if (!b.some((x) => x.id === d.brans)) d.brans = null;
   } catch (hata) { listeHata = `Ders kodları okunamadı: ${hata.message}`; }
   iskeletCiz();
+  oneriHesapla();
   await Promise.all([bransYukle(), planTazele()]);
 }
 
@@ -129,8 +170,8 @@ async function planTazele() {
 }
 
 // Ders kodu başına önşart sonucu. Şubeden şubeye değişmez.
-async function kosullariHesapla() {
-  const gerekli = [...(liste ?? []), ...(d ? plan() : [])].filter((s) => s.onsartli || s.kredili);
+async function kosullariHesapla(ek = []) {
+  const gerekli = [...(liste ?? []), ...(d ? plan() : []), ...(oneri?.dersler ?? []).flatMap((r) => r.subeler), ...ek].filter((s) => s.onsartli || s.kredili);
   await Promise.all([...new Map(gerekli.map((s) => [s.kod, s])).values()].filter((s) => !kosullar.has(s.kod)).map(async (s) => {
     let kayit;
     try { kayit = (await onsartlar(s.brans)).get(s.kod); } catch { return; }
@@ -187,7 +228,7 @@ function sorunlar(s, digerleri) {
 const sorunListesi = (l) => l.length > 0 && h("ul.sorunlar", l.map(([tur, metin]) => h(`li.${tur}`, metin)));
 
 // ---- Ekran ----
-const planKutu = h("div"), sonucKutu = h("div.subeler", { "aria-live": "polite" }), ustNot = h("div");
+const oneriKutu = h("div.subeler.oneri", { "aria-live": "polite" }), planKutu = h("div"), sonucKutu = h("div.subeler", { "aria-live": "polite" }), ustNot = h("div");
 function iskeletCiz() {
   const seviye = h("select", { "aria-label": "Eğitim düzeyi", onchange: (e) => { d.seviye = e.target.value; d.brans = null; kaydet(); seviyeYukle(); } }, SEVIYELER.map(([id, ad]) => h("option", { value: id }, ad)));
   seviye.value = d.seviye;
@@ -196,7 +237,7 @@ function iskeletCiz() {
   const girdi = h("input", { type: "search", placeholder: "Ders, hoca ya da CRN", "aria-label": "Derslerde ara", value: ara, oninput: (e) => { ara = e.target.value; sonucCiz(); } });
   const gun = (i) => h("button", { type: "button", "aria-pressed": String(gunSuz.has(i)), "aria-label": GUN_ADI[i], onclick: (e) => { gunSuz[gunSuz.has(i) ? "delete" : "add"](i); e.currentTarget.setAttribute("aria-pressed", String(gunSuz.has(i))); sonucCiz(); } }, GUN_ADI[i].slice(0, 3));
   const gizle = h("input", { type: "checkbox", checked: cakisanGizle, onchange: (e) => { cakisanGizle = e.target.checked; sonucCiz(); } });
-  kok.replaceChildren(ustNot, h("div.taslakAlan", planKutu, h("section.dersSec", h("h2", "Ders ekle"), h("div.secimler.formAlan", seviye, brans), h("label.suz", ikon("ara"), girdi),
+  kok.replaceChildren(ustNot, h("div.taslakAlan", planKutu, h("section.dersSec", oneriKutu, h("h2", "Ders ekle"), h("div.secimler.formAlan", seviye, brans), h("label.suz", ikon("ara"), girdi),
     h("div.gunSuz", { role: "group", "aria-label": "Yalnız seçilen günlerdeki dersler" }, [0, 1, 2, 3, 4].map(gun)), h("label.onay", gizle, "Çakışanları gizle"), sonucKutu)));
   ciz();
 }
@@ -205,7 +246,7 @@ function ciz() {
   if (!d || !kok.hasChildNodes()) return;
   ustNot.replaceChildren(h("p.taslakUst", donem && h("b", donem), h("span", gecmisDurum === "tamam" ? "Yeni dönemin dersleri Kepler'de yayınlanınca burada görünür." :
     gecmisDurum === "kapali" ? ["Önşartları notlarınla karşılaştırmak için ", dis(OBS_NOTLAR, KEPLER_GIRIS), "."] : gecmisDurum === "hata" ? "Geçmiş notların okunamadı, önşartlar yalnız yazıyla gösterilir." : "Geçmiş notların okunuyor.")));
-  planCiz(); sonucCiz();
+  planCiz(); oneriCiz(); sonucCiz();
 }
 
 function planCiz() {
@@ -248,16 +289,53 @@ function sonucCiz() {
     .filter((s) => !gunSuz.size || (s.dilimler.length > 0 && s.dilimler.every((z) => gunSuz.has(z.gun))))
     .filter((s) => !cakisanGizle || !secilen.some((o) => o.crn !== s.crn && cakisanlar(s, o).length));
   const gruplar = Map.groupBy(uygun, (s) => s.kod);
-  sonucKutu.replaceChildren(...(gruplar.size ? [...gruplar].map(([kod, l]) => {
-    const k = kosullar.get(kod), alinamaz = k?.uyari?.[0] === "hata", g = gecmis?.get(dersKoku(kod));
-    const e = h("details", { open: acikDers.has(kod) || kelimeler.length > 0 && gruplar.size <= 3, ontoggle: () => acikDers[e.open ? "add" : "delete"](kod) },
-      h("summary", h("b", kod), h("span", l[0].ad), alinamaz ? h("small.hata", "Önşart eksik") : g?.harf && gectiMi(g.harf) ? h("small", `Geçtin, ${g.harf}`) : h("small", `${l.length} şube`), ikon("asagi")),
-      k?.uyari && sorunListesi([k.uyari]),
-      h("ul", l.map((s) => {
-        const var_ = secilen.some((x) => x.crn === s.crn), notlar = sorunlar(s, secilen).filter((x) => x !== k?.uyari);
-        return h("li.sube", h("div", h("b", s.dilimler.length ? s.dilimler.map(zaman).join(", ") : "Saati belli değil"), h("span", s.hoca || "Hoca yazmıyor"), h("small", [`CRN ${s.crn}`, ...new Set(s.dilimler.map((z) => z.yer).filter(Boolean)), /Sanal|Online/.test(s.yontem) && "Çevrimiçi", `${s.yazilan}/${s.kontenjan} kişi`].filter(Boolean).join(", ")), sorunListesi(notlar)),
-          h(`button.${var_ ? "ikincil" : "ana"}`, { type: "button", "aria-label": `${s.kod} CRN ${s.crn} ${var_ ? "çıkar" : "ekle"}`, onclick: () => (var_ ? cikar(s) : ekle(s)) }, var_ ? "Çıkar" : "Ekle"));
-      })));
-    return e;
-  }) : [h("p.bosluk", liste.length ? "Bu süzgece uyan ders yok." : "Bu kodda açılmış ders yok.")]));
+  sonucKutu.replaceChildren(...(gruplar.size ? [...gruplar].map(([kod, l]) => dersKutusu(kod, l, kelimeler.length > 0 && gruplar.size <= 3)) : [h("p.bosluk", liste.length ? "Bu süzgece uyan ders yok." : "Bu kodda açılmış ders yok.")]));
+}
+
+// Bir dersin şubeleri. neden: öneriyse niye önerildiği.
+function dersKutusu(kod, l, acikGelsin, neden = "") {
+  const secilen = plan(), anahtar = neden ? `o:${kod}` : kod, k = kosullar.get(kod), alinamaz = k?.uyari?.[0] === "hata", g = gecmis?.get(dersKoku(kod));
+  const e = h("details", { open: acikDers.has(anahtar) || acikGelsin, ontoggle: () => acikDers[e.open ? "add" : "delete"](anahtar) },
+    h("summary", h("b", kod), h("span", l[0].ad, neden && h("small.neden", neden)), alinamaz ? h("small.hata", "Önşart eksik") : g?.harf && gectiMi(g.harf) ? h("small", `Geçtin, ${g.harf}`) : h("small", `${l.length} şube`), ikon("asagi")),
+    k?.uyari && sorunListesi([k.uyari]),
+    h("ul", l.map((s) => {
+      const var_ = secilen.some((x) => x.crn === s.crn), notlar = sorunlar(s, secilen).filter((x) => x !== k?.uyari);
+      return h("li.sube", h("div", h("b", s.dilimler.length ? s.dilimler.map(zaman).join(", ") : "Saati belli değil"), h("span", s.hoca || "Hoca yazmıyor"), h("small", [`CRN ${s.crn}`, ...new Set(s.dilimler.map((z) => z.yer).filter(Boolean)), /Sanal|Online/.test(s.yontem) && "Çevrimiçi", `${s.yazilan}/${s.kontenjan} kişi`].filter(Boolean).join(", ")), sorunListesi(notlar)),
+        h(`button.${var_ ? "ikincil" : "ana"}`, { type: "button", "aria-label": `${s.kod} CRN ${s.crn} ${var_ ? "çıkar" : "ekle"}`, onclick: () => (var_ ? cikar(s) : ekle(s)) }, var_ ? "Çıkar" : "Ekle"));
+    })));
+  return e;
+}
+
+function oneriCiz() {
+  if (!d || !kok?.hasChildNodes()) return;
+  if (!oneri || (!oneri.sayi && !oneri.gruplar.length)) return oneriKutu.replaceChildren();
+  const baslik = h("h2", "Sana önerilenler"), mezunBag = h("a", { href: "#notlar/mezuniyet" }, "Mezuniyet");
+  if (oneri.yeni !== true) return oneriKutu.replaceChildren(baslik, h("p.taslakNot", oneri.yeni === false ? `Kepler hâlâ ${donem} programını gösteriyor. Yeni dönem yayınlanınca eksik derslerinden açılanlar burada çıkar. Kalan derslerin: ` : "Programın hangi döneme ait olduğu anlaşılamadı, bu yüzden ders önerilmiyor. Kalan derslerin: ", mezunBag, "."));
+  const planda = new Set(plan().map((s) => dersKoku(s.kod))), alinamaz = (l) => l.every((s) => kosullar.get(s.kod)?.uyari?.[0] === "hata");
+  const kutular = (r) => [...Map.groupBy(r.subeler, (s) => s.kod)].map(([kod, l]) => dersKutusu(kod, l, false, [r.neden, !r.kodlar.some((k) => dersKoku(k) === dersKoku(kod)) && `${r.kodlar[0]} yerine`, r.program].filter(Boolean).join(", ")));
+  const bekleyen = oneri.dersler.filter((r) => !butunKodlar(r).some((k) => planda.has(dersKoku(k)))), uygun = bekleyen.filter((r) => !alinamaz(r.subeler)), onsartsiz = bekleyen.filter((r) => alinamaz(r.subeler));
+  oneriKutu.replaceChildren(baslik,
+    ...uygun.flatMap(kutular),
+    ...oneri.gruplar.map(grupKutusu),
+    ...(uygun.length || oneri.gruplar.length ? [] : [h("p.taslakNot", bekleyen.length ? "Eksik derslerinin önşartı henüz tamam değil." : oneri.dersler.length ? "Önerilen derslerin hepsi planında." : "Eksik zorunlu derslerinden bu dönem açılan yok.")]),
+    h("p.taslakNot", [onsartsiz.length && `Önşartın eksik olduğu için önerilmeyenler: ${onsartsiz.map((r) => r.kodlar[0]).join(", ")}.`, oneri.kapali.length && `Bu dönem bölümüne açılmayanlar: ${oneri.kapali.map((r) => r.kodlar[0]).join(", ")}.`, oneri.okunamadi && "Bazı dersler okunamadı, Yenile ile yeniden dene."].filter(Boolean).join(" "), " Bütün listeyi ", mezunBag, " ekranında görürsün. Kesin seçim için danışmanına danış."));
+}
+
+// Seçmeli grubun açılan dersleri ancak açılınca okunur: grup onlarca koda yayılabilir.
+function grupKutusu(r) {
+  const anahtar = `g:${r.grup}#${r.donem}#${r.sira}`, ic = h("div", h("div.iskelet", h("i"), h("i")));
+  const yukle = async () => {
+    try {
+      const dersler = (await birKez(`g${r.grup}`, () => grupDersleriAl(r.grup))).filter((x) => { const g = gecmis?.get(dersKoku(x.kod)); return !g?.suruyor && !gectiMi(g?.harf); });
+      const l = dersler.length ? await kodSubeleri(dersler.map((x) => x.kod)) : [];
+      await kosullariHesapla(l);
+      const acilan = [...Map.groupBy(l, (s) => s.kod)].filter(([kod]) => kosullar.get(kod)?.uyari?.[0] !== "hata");
+      const kaldi = (kod) => { const g = gecmis?.get(dersKoku(kod)); return g?.harf ? `${g.harf} ile kalmıştın` : "Seçmeli"; };
+      acilan.sort(([a], [b]) => (kaldi(b) !== "Seçmeli") - (kaldi(a) !== "Seçmeli") || a.localeCompare(b, "tr"));
+      ic.replaceChildren(...(acilan.length ? acilan.map(([kod, s]) => dersKutusu(kod, s, false, kaldi(kod))) : [h("p.bosluk", "Bu gruptan açılan ve alabileceğin ders yok.")]));
+    } catch (hata) { ic.replaceChildren(h("p.bosluk", `Grup okunamadı: ${hata.message}`)); }
+  };
+  const e = h("details.grup", { open: acikDers.has(anahtar), ontoggle: () => { acikDers[e.open ? "add" : "delete"](anahtar); if (e.open) yukle(); } },
+    h("summary", h("b", "Seçmeli"), h("span", r.ad, h("small.neden", [r.neden, r.program].filter(Boolean).join(", "))), h("small", "Dersleri gör"), ikon("asagi")), ic);
+  return e;
 }

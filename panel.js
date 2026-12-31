@@ -18,6 +18,7 @@ import { YILDIZ, yildizDenetle, yildizBasildi } from "./yildiz.js";
 import { duyuruMetni } from "./oku.js";
 import { NINOVA } from "./ninova.js";
 import { OBS_NOTLAR } from "./obs.js";
+import { mezuniyetGorunumu, stajGorunumu, ogrenciYenile } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
 import { acilisAc, acilisBitir, acilisVar } from "./acilis.js";
@@ -147,6 +148,13 @@ function takvimGorunumu(sekme) {
     taslak ? taslakGorunumu() : final ? finalTakvimi(model, ayrintiAc) : dersProgrami(model, ayrintiAc));
 }
 
+// ---- Notlar ----
+function notlarGorunumu(sekme) {
+  const icerik = { mezuniyet: mezuniyetGorunumu, staj: stajGorunumu }[sekme];
+  return h("div", h("nav.sekmeler", { "aria-label": "Notlar" }, [["", "Dönem notları", !icerik], ["/mezuniyet", "Mezuniyet", sekme === "mezuniyet"], ["/staj", "Staj", sekme === "staj"]].map(([yol, ad, secili]) =>
+    h("a", { href: `#notlar${yol}`, "aria-current": secili ? "page" : null }, ad))), icerik ? icerik() : karneGorunumu(model));
+}
+
 // ---- Dersler ----
 const GORUNUMLER = [["liste", "Liste", "liste"], ["kucuk", "Küçük döşemeler", "kucukler"], ["buyuk", "Büyük döşemeler", "kampus"]];
 let dersBicimi = "liste";
@@ -249,7 +257,7 @@ function aramaAc() {
     ...PENCERELER.map(([ad, simge, ac]) => ({ ad, alt: "Kampüs", simge, ac })),
     ...model.dersler.map((d) => ({ ad: d.ad, alt: [d.kod, d.hoca].filter(Boolean).join(", "), simge: "ders", href: dersAdresi(d) })),
     { ad: "Mesaj panoları", alt: "Dersler", simge: "mesaj", href: "#dersler/mesajlar" },
-    ...Object.values(ISLEMLER).flat().map(([ad, url, simge]) => ({ ad, alt: "İTÜ sayfası", simge, href: url })),
+    ...Object.values(ISLEMLER).flat().map(([ad, hedef, simge]) => (typeof hedef === "function" ? { ad, alt: "Kampüs", simge, ac: hedef } : { ad, alt: hedef.startsWith("#") ? "Notlar" : "İTÜ sayfası", simge, href: hedef })),
     ...model.dersler.flatMap((d) => [
       ...d.duyurular.map((o) => ({ ad: o.baslik, alt: `${d.kod}, duyuru`, simge: "duyuru", href: dersAdresi(d, "duyurular"), once: () => acikDuyurular.add(o.id) })),
       ...d.mesajlar.map((o) => ({ ad: o.baslik, alt: `${d.kod}, mesaj panosu`, simge: "mesaj", href: mesajAdresi(o) })),
@@ -312,7 +320,7 @@ function ciz() {
   const gorunumler = {
     bugun: () => [bicim(new Date(), { day: "numeric", month: "long", weekday: "long" }), bugunGorunumu()],
     takvim: () => ["Takvim", takvimGorunumu(parca)], dersler: () => ["Dersler", derslerGorunumu(parca, b && decodeURIComponent(b))], ders: () => ["Dersler", dersGorunumu(parca, b)],
-    odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => ["Notlar", karneGorunumu(model)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()],
+    odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => [{ mezuniyet: "Mezuniyet", staj: "Staj" }[parca] ?? "Notlar", notlarGorunumu(parca)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()],
   };
   const [baslik, icerik] = (gorunumler[yol] ?? gorunumler.bugun)();
   $("baslik").textContent = baslik;
@@ -383,7 +391,7 @@ $("yenile").append(ikon("yenile"));
 $("tema").append(ikon("palet"));
 $("tema").addEventListener("click", (e) => model && temaAc(e.currentTarget));
 $("araDugme").addEventListener("click", aramaAc);
-$("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); });
+$("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") { const s = location.hash.split("/")[1]; if (s) ogrenciYenile(s); else karneYenile(); } if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); });
 addEventListener("hashchange", () => model && ciz());
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (model) aramaAc(); }

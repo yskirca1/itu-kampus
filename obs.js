@@ -2,6 +2,8 @@
 import { notAyrintisi } from "./not.js";
 import { OturumKapali } from "./mail.js";
 import { SAFARI } from "./ortam.js";
+import { mezuniyetKur } from "./mezuniyet.js";
+import { kok as dersKoku } from "./onsart.js";
 
 export const OBS = "https://obs.itu.edu.tr";
 export const OBS_NOTLAR = `${OBS}/ogrenci/NotBilgileri/DonemIciNotlari`;
@@ -114,9 +116,57 @@ export async function gecmisAl() {
   }));
   const son = Math.max(...hepsi.filter((x) => x.kayitli.length).map((x) => x.donem));
   return {
+    sonDonem: donemler.find((d) => d.akademikDonemId === son)?.akademikDonemAdi ?? "",
     program: programlar?.ogrenciProgramBilgiListesi?.[0]?.programAdi?.replace(/\s+/g, " ").trim() ?? "",
     dersler: hepsi.flatMap(({ donem, harfler, kayitli }) => [...[...harfler].map(([kod, harf]) => ({ kod, harf, donem })), ...(donem === son ? kayitli.filter((k) => !harfler.has(k)).map((kod) => ({ kod, harf: "", donem, suruyor: true })) : [])]),
   };
+}
+
+// Kepler'in kendi mezuniyet hesabı. Çift anadal ve yandalda birden çok program olur; biri okunamazsa diğeri yine gösterilir.
+const tamamMi = (c) => { if (c?.statusCode) throw new Error(c.resultMessage || "Kepler bu bilgiyi vermedi."); return c; };
+// Herkese açık sayfalar çerezsiz ve Türkçe istenir: Kepler'in ya da tarayıcının dili İngilizceyse bile bölüm, dönem ve başlık adları tutar.
+export const ACIK_ISTEK = { credentials: "omit", headers: { "Accept-Language": "tr-TR,tr;q=0.9" } };
+// Ders bilgisi sayfasındaki "Ders Denklikleri".
+export async function denkDersler(kod) {
+  const [brans, no] = kod.split(" "), yanit = await fetch(`${OBS}/public/DersBilgi/DersBilgiSearch?bransKodu=${encodeURIComponent(brans)}&dersNo=${encodeURIComponent(no)}`, ACIK_ISTEK);
+  if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
+  const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
+  const tablo = [...doc.querySelectorAll("table")].find((t) => /^Ders Denklikleri$|Equivalen/i.test(t.rows[0]?.textContent.trim() ?? "") && t.rows.length > 1);
+  return [...new Set([...(tablo?.rows[1].textContent.matchAll(/\b[A-ZÇĞİÖŞÜ]{2,4} \d{3,4}[A-Z]*/g) ?? [])].map((m) => dersKoku(m[0])))];
+}
+export async function mezuniyetAl() {
+  const al = await oturumlu();
+  const programlar = tamamMi(await al("OgrenciProgamListesi/")).ogrenciProgramBilgiListesi ?? [];
+  const sonuc = await Promise.allSettled(programlar.map(async (p) => ({ id: p.ogrenciProgramId, ad: (p.programAdi ?? "").replace(/\s+/g, " ").trim(), ...mezuniyetKur(tamamMi(await al(`MezuniyetimeNeKaldi/${p.ogrenciProgramId}`)).mezuniyetimeNeKaldiBilgi) })));
+  const okunan = sonuc.filter((s) => s.status === "fulfilled").map((s) => s.value).filter((p) => p.satirlar.length);
+  // Denkliği okunamayan ders yalnız kendi koduyla değerlendirilir.
+  await Promise.all(okunan.flatMap((p) => p.satirlar).filter((r) => !r.tamam && r.kodlar.length).map(async (r) => { r.denk = await denkDersler(dersKoku(r.kodlar[0])).catch(() => []); }));
+  if (!okunan.length) throw sonuc.find((s) => s.status === "rejected")?.reason ?? new Error("Kepler'de mezuniyet bilgin görünmüyor.");
+  return okunan;
+}
+export async function grupDersleriAl(grup) {
+  const al = await oturumlu();
+  return (tamamMi(await al(`GrupDersBilgi/${grup}`)).grupDersBilgiList ?? []).map((d) => ({ kod: String(d.dersKodu ?? "").replace(/\s+/g, " ").trim(), ad: d.dersAdi ?? "", kredi: d.kredisi }));
+}
+export async function akademikTakvimTurleri() {
+  const al = await oturumlu();
+  return (tamamMi(await al("Takvim/AkademikTakvimTipiListesi")).akademikTakvimTipiList ?? []).map((t) => ({ id: t.takvimTipiId, ad: Object.entries(t).find(([k, v]) => /TR$|adi$/i.test(k) && typeof v === "string")?.[1] ?? `Takvim ${t.takvimTipiId}` }));
+}
+export async function akademikTakvimDonemleri(tur) {
+  const al = await oturumlu();
+  return (tamamMi(await al(`Takvim/DonemListesi/${tur}`)).ogrenciDonemListesi ?? []).map((d) => ({ id: d.akademikDonemId, ad: d.akademikDonemAdi ?? d.akademikDonemAdiTR ?? String(d.akademikDonemId) }));
+}
+export async function akademikTakvimAl(donem) {
+  const al = await oturumlu();
+  return (tamamMi(await al(`Takvim/AkademikTakvimDetay/${donem}`)).akademikTakvimDetayList ?? []).map((o) => ({ ad: String(o.baslik ?? "").trim(), bas: +new Date(o.baslangicTarihi), bit: +new Date(o.bitisTarihi ?? o.baslangicTarihi) })).filter((o) => o.ad && o.bas > 0).sort((a, b) => a.bas - b.bas);
+}
+export async function stajAl() {
+  const al = await oturumlu();
+  return (tamamMi(await al("StajBilgi")).ogrenciStajBilgiList ?? []).map((s) => ({ tur: s.stajTipi ?? "", gun: s.tamamlananGunSayisi, gerek: s.gerekliGunSayisi, bas: +new Date(s.baslangicTarihi), bit: +new Date(s.bitisTarihi), yer: s.stajYeri ?? "" }));
+}
+export async function danismanAl() {
+  const al = await oturumlu();
+  return (tamamMi(await al("DanismanBilgi")).ogrenciDanismanBilgiList ?? []).map((d) => ({ ad: `${d.adi ?? ""} ${d.soyadi ?? ""}`.replace(/\s+/g, " ").trim(), tur: d.danismanTipiTR ?? "", birim: d.akademikBirimAdiTR ?? "" }));
 }
 
 export async function donemNotlari(donem) {

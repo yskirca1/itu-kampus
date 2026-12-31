@@ -58,3 +58,31 @@ export async function portalTara(ilerleme = () => {}) {
     return { hata: `Portal: ${hata.message}` };
   }
 }
+
+// ---- Staj ----
+export const PORTAL_STAJ = `${PORTAL}/apps/ogrenci/staj-islemleri/staj-bilgileri.aspx`;
+// Türkçe yazının altındaki İngilizcesi (labelEN) atılır.
+function trMetin(e) {
+  const k = e?.cloneNode(true);
+  k?.querySelectorAll(".labelEN, script, style").forEach((x) => x.remove());
+  return (k?.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+export function stajlariAyikla(doc) {
+  return [...doc.querySelectorAll(".panel")].filter((p) => /Stajı Genel Bilgileri/.test(p.querySelector(".panel-title")?.textContent ?? "")).map((p) => {
+    const satirlar = [...p.querySelectorAll("table tr")], alan = new Map(satirlar.filter((r) => r.cells.length === 2).map((r) => [trMetin(r.cells[0]), trMetin(r.cells[1])]));
+    const al = (ad) => [...alan].find(([k]) => k.startsWith(ad))?.[1] ?? "";
+    return {
+      firma: al("Firma Adı"), tur: al("Staj Türü"), kapsam: al("Staj Kapsamı"), gun: Number(al("Gün Sayısı")) || 0, tarih: al("Başlangıç Tarihi"), durum: al("Staj Durumu"), gecerli: al("Geçerlilik"), aciklama: al("Açıklama"),
+      belgeler: satirlar.filter((r) => r.cells.length === 4 && r.querySelector(".green-label, .red-label")).map((r) => {
+        const ham = trMetin(r.cells[1]), tarih = /\d{2}\.\d{2}\.\d{4}/.exec(ham)?.[0] ?? "";
+        return { ad: ham.replace(/\s*\d{2}\.\d{2}\.\d{4}.*$/, ""), tarih, tamam: !!r.querySelector(".green-label"), istege: /talep edildiği|istenirse|isteğe bağlı/i.test(trMetin(r.cells[3])) };
+      }),
+    };
+  });
+}
+export async function portalStajAl() {
+  const yanit = await fetch(PORTAL_STAJ, { credentials: "include" }), son = new URL(yanit.url);
+  if (son.origin !== PORTAL || /login/i.test(son.pathname)) throw new OturumKapali();
+  if (!yanit.ok) throw new Error(`Portal ${yanit.status}`);
+  return stajlariAyikla(new DOMParser().parseFromString(await yanit.text(), "text/html"));
+}
