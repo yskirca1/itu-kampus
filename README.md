@@ -19,6 +19,7 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
 - **Program taslağı:** yeni dönemin derslerinden haftalık plan, çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler
 - **Mezuniyet ve staj:** Kepler'in hesabıyla kalan derslerin, kredilerin ve sayılan staj günlerin
+- **Akademik durum:** dönem dönem kredi ve ortalamaların, transkript, borç ve danışman
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
 - **Mail:** okuma, yazma, yanıtlama, dosya ekleme
 - **Kampüs:** yemekhane, kart bakiyesi, portal bildirimleri

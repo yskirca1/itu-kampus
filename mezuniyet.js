@@ -48,11 +48,21 @@ export function yariyil(satirlar, gecmis) {
   return son;
 }
 
+// Bu dönem alınan dersler eksik seçmelilere dağıtılır; bir ders yalnız bir yere sayılır. Az seçeneği kalan grup önce seçer.
+function secmeliEsle(satirlar, gecmis) {
+  const alinan = [...(gecmis ?? [])].filter(([, d]) => d.suruyor);
+  const eksik = satirlar.filter((r) => !r.tamam), dolu = new Set(eksik.filter((r) => r.grup == null).map((r) => suren(r, gecmis)).filter(Boolean).map((g) => kok(g.kod)));
+  const aday = eksik.filter((r) => r.grup != null).map((r) => { const g = new Set((r.grupKodlar ?? []).map(kok)); return [r, alinan.filter(([k, d]) => !dolu.has(k) && [k, ...(d.denk ?? [])].some((x) => g.has(x))).map(([k]) => k)]; }).sort((a, b) => a[1].length - b[1].length);
+  const sonuc = new Map();
+  for (const [r, l] of aday) { const k = l.find((x) => !dolu.has(x)); if (k) { dolu.add(k); sonuc.set(r, gecmis.get(k)); } }
+  return sonuc;
+}
+
 // Kalanlar, önem sırasıyla. oncelik: 0 kalınan ders, 1 geride kalan zorunlu, 2 sıradaki yarıyıl, 3 daha sonrası.
 export function kalanlar(satirlar, gecmis) {
-  const simdi = yariyil(satirlar, gecmis);
+  const simdi = yariyil(satirlar, gecmis), secilen = secmeliEsle(satirlar, gecmis);
   return satirlar.filter((r) => !r.tamam).map((r) => {
-    const s = r.grup == null && suren(r, gecmis), kayit = r.kodlar.map((k) => gecmis?.get(kok(k))).find(Boolean), harf = r.harf || kayit?.harf || kayit?.oncekiHarf || "";
+    const s = r.grup == null ? suren(r, gecmis) : secilen.get(r), kayit = r.kodlar.map((k) => gecmis?.get(kok(k))).find(Boolean), harf = r.harf || kayit?.harf || kayit?.oncekiHarf || "";
     const secmeli = r.grup != null, kaldi = !secmeli && !!harf && !gectiMi(harf);
     const oncelik = kaldi ? 0 : r.donem <= simdi ? 1 : r.donem === simdi + 1 ? 2 : 3;
     return { ...r, secmeli, suruyor: !!s, surenKod: s && !r.kodlar.some((k) => kok(k) === kok(s.kod)) ? s.kod : "", kaldi, harf, oncelik,

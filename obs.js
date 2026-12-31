@@ -115,10 +115,13 @@ export async function gecmisAl() {
     return { donem, harfler, kayitli: (kayit.kayitSinifResultList ?? []).map((s) => `${s.bransKodu} ${s.dersKodu}`) };
   }));
   const son = Math.max(...hepsi.filter((x) => x.kayitli.length).map((x) => x.donem));
+  const dersler = hepsi.flatMap(({ donem, harfler, kayitli }) => [...[...harfler].map(([kod, harf]) => ({ kod, harf, donem })), ...(donem === son ? kayitli.filter((k) => !harfler.has(k)).map((kod) => ({ kod, harf: "", donem, suruyor: true })) : [])]);
+  // Bu dönemki ders seçmeli grubunda denk koduyla yazılı olabilir.
+  await Promise.all(dersler.filter((d) => d.suruyor).map(async (d) => { d.denk = await denkDersler(dersKoku(d.kod)).catch(() => []); }));
   return {
     sonDonem: donemler.find((d) => d.akademikDonemId === son)?.akademikDonemAdi ?? "",
     program: programlar?.ogrenciProgramBilgiListesi?.[0]?.programAdi?.replace(/\s+/g, " ").trim() ?? "",
-    dersler: hepsi.flatMap(({ donem, harfler, kayitli }) => [...[...harfler].map(([kod, harf]) => ({ kod, harf, donem })), ...(donem === son ? kayitli.filter((k) => !harfler.has(k)).map((kod) => ({ kod, harf: "", donem, suruyor: true })) : [])]),
+    dersler,
   };
 }
 
@@ -139,6 +142,9 @@ export async function mezuniyetAl() {
   const programlar = tamamMi(await al("OgrenciProgamListesi/")).ogrenciProgramBilgiListesi ?? [];
   const sonuc = await Promise.allSettled(programlar.map(async (p) => ({ id: p.ogrenciProgramId, ad: (p.programAdi ?? "").replace(/\s+/g, " ").trim(), ...mezuniyetKur(tamamMi(await al(`MezuniyetimeNeKaldi/${p.ogrenciProgramId}`)).mezuniyetimeNeKaldiBilgi) })));
   const okunan = sonuc.filter((s) => s.status === "fulfilled").map((s) => s.value).filter((p) => p.satirlar.length);
+  // Eksik seçmeli grupların dersleri: bu dönem alınan seçmeliler kalan sayılmasın diye.
+  const eksikGrup = okunan.flatMap((p) => p.satirlar).filter((r) => !r.tamam && r.grup != null), grupKodlari = new Map(await Promise.all([...new Set(eksikGrup.map((r) => r.grup))].map(async (g) => [g, await grupDersleriAl(g).then((l) => l.map((d) => d.kod), () => [])])));
+  for (const r of eksikGrup) r.grupKodlar = grupKodlari.get(r.grup);
   // Denkliği okunamayan ders yalnız kendi koduyla değerlendirilir.
   await Promise.all(okunan.flatMap((p) => p.satirlar).filter((r) => !r.tamam && r.kodlar.length).map(async (r) => { r.denk = await denkDersler(dersKoku(r.kodlar[0])).catch(() => []); }));
   if (!okunan.length) throw sonuc.find((s) => s.status === "rejected")?.reason ?? new Error("Kepler'de mezuniyet bilgin görünmüyor.");
@@ -321,4 +327,38 @@ export async function obsTara(ilerleme = () => {}) {
     if (hata instanceof OturumKapali) return { giris: false };
     return { hata: hata.message };
   }
+}
+
+// Dönem dönem kredi ve ortalamalar. Program adı ile ders kaydı durumunu ayrı bir uç verir.
+export async function akademikDurumAl() {
+  const al = await oturumlu(), duz = (s) => String(s ?? "").replace(/\s+/g, " ").trim(), sayi = (n) => (n == null || n === "" || !Number.isFinite(Number(n)) ? null : Number(n));
+  const [durum, kayit] = await Promise.all([al("KayitDurumu").then(tamamMi), al("DersKayitDurumu").then(tamamMi).catch(() => null)]);
+  const kayitlar = kayit?.dersKayitDurumuList ?? [];
+  const l = (durum.kayitDurumuList ?? []).map((p, i, hepsi) => {
+    const k = kayitlar.find((x) => duz(x.akademikProgramAdi) && duz(x.akademikProgramAdi) === duz(p.akademikProgramAdi)) ?? (hepsi.length === kayitlar.length ? kayitlar[i] : null);
+    const donemler = new Map();
+    for (const d of p.kayitDurumuDonemList ?? []) donemler.set(d.akademikDonemKodu, { kod: d.akademikDonemKodu, ad: duz(d.akademikDonemAdi), sinif: duz(d.sinifSeviye), kredi: sayi(d.verilenKredi), ort: sayi(d.donemlikNotOrtalamasi), genel: sayi(d.genelNotOrtalamasi), kayit: "" });
+    for (const d of k?.dersKayitDurumuDonemList ?? []) donemler.set(d.akademikDonemKodu, { kod: d.akademikDonemKodu, ad: duz(d.akademikDonemAdi), sinif: "", kredi: null, ort: null, genel: null, ...donemler.get(d.akademikDonemKodu), kayit: duz(d.dersKayitDurumu) });
+    return { ad: duz(p.akademikProgramAdi) || duz(k?.akademikProgramAdi), birim: duz(p.fakulteAdi) || duz(k?.fakulteAdi), durum: duz(p.durum) || duz(k?.durum), donemler: [...donemler.values()].sort((a, b) => Number(b.kod) - Number(a.kod)) };
+  });
+  if (!l.length) throw new Error("Kepler'de akademik durum bilgin görünmüyor.");
+  return l;
+}
+// Borç ve transkript yalnız pencerede gösterilir, saklanmaz.
+export async function borcAl() {
+  const al = await oturumlu();
+  const donemler = ((await al("DonemListesi/")).ogrenciDonemListesi ?? []).filter((d) => d.donemKodu);
+  const l = await Promise.all(donemler.map(async (d) => (tamamMi(await al(`BorcBilgisi/${d.donemKodu}`)).ogrenciBorcList ?? []).map((b) => ({ donem: d.akademikDonemAdi ?? "", tur: b.borcTipi ?? "", tutar: b.borcMiktari, son: +new Date(b.sonOdemeTarihi) || 0, odendi: b.odendiMi === true, odeme: +new Date(b.odemeTarihi) || 0, durum: b.borcDurumu ?? "" }))));
+  return l.flat();
+}
+export async function transkriptAl(ingilizce) {
+  const al = await oturumlu(), { belgeAsByteArray: b } = tamamMi(await al(`Belgeler/${ingilizce ? "TranskriptIngilizceOnizleme" : "TranskriptOnizleme"}`));
+  if (!b) throw new Error("Kepler transkripti vermedi.");
+  return new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: "application/pdf" });
+}
+// Kepler'in verdiği kayıt aralığı; tarih henüz belli değilse null.
+export async function kayitZamaniAl() {
+  const al = await oturumlu(), k = (await al("Takvim/KayitZamaniKontrolu")).kayitZamanKontrolResult;
+  const bas = Date.parse(k?.baslangicTarihi ?? ""), bit = Date.parse(k?.bitisTarihi ?? "");
+  return bas ? { bas, bit: bit || 0, acik: k.ogrenciSinifaKayitOlabilir === true } : null;
 }

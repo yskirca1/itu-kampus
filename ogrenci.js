@@ -1,7 +1,7 @@
 // Kepler'den okunan öğrenci ekranları: mezuniyet, staj, akademik takvim ve danışman.
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, bicim, gunBasi, gunFarki, yazSayi } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikTakvimTurleri, akademikTakvimDonemleri, akademikTakvimAl } from "./obs.js";
+import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, transkriptAl, akademikTakvimTurleri, akademikTakvimDonemleri, akademikTakvimAl } from "./obs.js";
 import { OturumKapali } from "./mail.js";
 import { portalStajAl, PORTAL_STAJ, PORTAL_ANA } from "./portal.js";
 import { kalanlar } from "./mezuniyet.js";
@@ -50,10 +50,10 @@ function grupIci(kutu, r, gecmis) {
   }))] : [h("p.bosluk", "Bu grupta ders görünmüyor.")])), (hata) => kutu.replaceChildren(h("p.bosluk", hata instanceof OturumKapali ? "Kepler oturumun kapalı." : `Dersler okunamadı: ${hata.message}`)));
 }
 function kalanSatir(r, gecmis) {
-  const ozet = [h("b.dersKod", kodYaz(r)), h("span", h("b", r.ad), h("small", r.suruyor ? (r.surenKod ? `Yerine denk sayılan ${r.surenKod} dersini alıyorsun` : "Bu dönem alıyorsun") : r.kaldi ? r.neden : r.secmeli ? "Bu gruptan bir ders seçeceksin" : null)), h("small.kredi", r.kredi != null && `${yazSayi(r.kredi, 1)} kredi`)];
+  const ozet = [h("b.dersKod", kodYaz(r)), h("span", h("b", r.ad), h("small", r.suruyor ? (r.secmeli ? `Bu dönem ${r.surenKod} dersini alıyorsun` : r.surenKod ? `Yerine denk sayılan ${r.surenKod} dersini alıyorsun` : "Bu dönem alıyorsun") : r.kaldi ? r.neden : r.secmeli ? "Bu gruptan bir ders seçeceksin" : null)), h("small.kredi", r.kredi != null && `${yazSayi(r.kredi, 1)} kredi`)];
   if (!r.secmeli) return h(`div.kalanDers${r.kaldi ? ".kaldi" : r.suruyor ? ".suruyor" : ""}`, ozet);
   const ic = h("div", iskelet()), anahtar = `${r.grup}#${r.donem}#${r.sira}`;
-  const e = h("details.kalanGrup", { open: acik.has(anahtar), ontoggle: () => { acik[e.open ? "add" : "delete"](anahtar); if (e.open) grupIci(ic, r, gecmis); } }, h("summary.kalanDers", ozet, ikon("asagi")), ic);
+  const e = h("details.kalanGrup", { open: acik.has(anahtar), ontoggle: () => { acik[e.open ? "add" : "delete"](anahtar); if (e.open) grupIci(ic, r, gecmis); } }, h(`summary.kalanDers${r.suruyor ? ".suruyor" : ""}`, ozet, ikon("asagi")), ic);
   return e;
 }
 function mezuniyetCiz({ programlar, dersler }, yaz) {
@@ -62,7 +62,7 @@ function mezuniyetCiz({ programlar, dersler }, yaz) {
   const donemler = [...Map.groupBy([...kalan].sort((a, b) => a.donem - b.donem || a.sira - b.sira), (r) => r.donem)];
   return h("div",
     programlar.length > 1 && h("div.planSec", { role: "group", "aria-label": "Program" }, programlar.map((x, i) => h("button", { type: "button", "aria-pressed": String(x === p), onclick: () => { secili = i; yaz(); } }, x.ad || `Program ${i + 1}`))),
-    h("p.mezunOzet", h("strong", kalan.length ? `${kalan.length} ders kaldı` : "Bütün derslerin tamam"), suren > 0 && h("span", `${suren} tanesini bu dönem alıyorsun`)),
+    h("p.mezunOzet", h("strong", kalan.length > suren ? `${kalan.length - suren} ders kaldı` : suren ? "Son derslerini alıyorsun" : "Bütün derslerin tamam"), suren > 0 && h("span", `Bu dönem aldığın ${suren} ders hariç`)),
     h("div.olcutler", p.olcut.map((o) => h(`div.olcut${o.var >= o.gerek ? ".tamam" : ""}`, h("small", o.ad), h("b", `${yazSayi(o.var)} / ${yazSayi(o.gerek)}`), h("i", { role: "presentation", stil: { "--d": Math.max(0, Math.min(1, o.var / o.gerek)) } })))),
     h("div.dugmeler", h("a.ana", { href: "#takvim/taslak" }, ikon("takvim"), "Önümüzdeki dönemi planla"), h("a.ikincil", { href: `${OBS}/ogrenci/MezuniyetIslemleri/MezuniyetimeNeKaldi`, target: "_blank", rel: "noreferrer" }, "Kepler'de aç", ikon("dis"))),
     donemler.map(([d, l]) => h("section.kalanDonem", h("h2.araBaslik", d ? `${d}. yarıyıl` : "Diğer"), l.map((r) => kalanSatir(r, gecmis)))),
@@ -104,9 +104,27 @@ async function stajTopla() {
 }
 const staj = ekran("stajlar", stajTopla, stajCiz);
 
+// ---- Akademik durum ----
+const not2 = (n) => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Notları girilmemiş dönemde Kepler kredi ve ortalamayı 0 verir; bu bir not değildir.
+const bosDonem = (d) => !d.kredi && !d.ort;
+function durumCiz(programlar) {
+  return h("div", programlar.map((p) => {
+    const dolu = p.donemler.filter((d) => !bosDonem(d)), son = dolu[0], once = dolu[1], fark = son?.genel != null && once?.genel != null ? son.genel - once.genel : null, enIyi = dolu.filter((d) => d.ort != null).sort((a, b) => b.ort - a.ort)[0], sinif = p.donemler.find((d) => d.sinif)?.sinif, kayitGoster = new Set(p.donemler.map((d) => d.kayit).filter(Boolean)).size > 1;
+    return h("section.durumProgram",
+      h("p.mezunOzet", h("strong", p.durum || "Akademik durum"), h("span", [p.ad, p.birim].filter(Boolean).join(", "))),
+      h("div.olcutler", [["Genel ortalama", son?.genel != null && not2(son.genel), fark != null && Math.abs(fark) >= 0.005 && `Son dönemde ${not2(Math.abs(fark))} ${fark > 0 ? "yükseldi" : "düştü"}`], ["Son dönem ortalaması", son?.ort != null && not2(son.ort), son?.ad], ["En iyi dönemin", enIyi && not2(enIyi.ort), enIyi?.ad], ["Sınıf", sinif]]
+        .filter(([, v]) => v).map(([ad, v, alt]) => h("div.olcut", h("small", ad), h("b", v), alt && h("small", alt)))),
+      h("div.durumTablo", h("table", h("thead", h("tr", ["Dönem", "Sınıf", "Kredi", "Dönem ort.", "Genel ort.", ...(kayitGoster ? ["Ders kaydı"] : [])].map((x) => h("th", { scope: "col" }, x)))),
+        h("tbody", p.donemler.map((d) => h("tr", h("th", { scope: "row" }, d.ad), h("td", d.sinif || "–"), ...(bosDonem(d) ? ["–", "–", "–"].map((x) => h("td", x)) : [h("td", d.kredi == null ? "–" : yazSayi(d.kredi, 1)), h("td", d.ort == null ? "–" : not2(d.ort), d.ort != null && h("i", { role: "presentation", stil: { "--d": Math.min(1, d.ort / 4) } })), h("td", h("b", d.genel == null ? "–" : not2(d.genel)))]), kayitGoster && h("td", d.kayit || "–")))))));
+  }), h("div.dugmeler", h("button.ikincil", { type: "button", onclick: (e) => transkriptAc(e.currentTarget) }, ikon("dosya"), "Transkript"), h("a.ikincil", { href: `${OBS}/ogrenci/DersKayitIslemleri/AkademikDurum`, target: "_blank", rel: "noreferrer" }, "Kepler'de aç", ikon("dis"))));
+}
+const durum = ekran("akademikDurum", akademikDurumAl, durumCiz);
+
+export const durumGorunumu = () => durum.goster();
 export const mezuniyetGorunumu = () => mezuniyet.goster();
 export const stajGorunumu = () => staj.goster();
-export const ogrenciYenile = (sekme) => (sekme === "staj" ? staj : mezuniyet).yenile();
+export const ogrenciYenile = (sekme) => ({ staj, durum }[sekme] ?? mezuniyet).yenile();
 
 // ---- Pencereler ----
 async function doldur(kutu, is) {
@@ -119,6 +137,38 @@ export function danismanAc(kaynak) {
   doldur(ic, async () => { const l = await danismanAl(); return l.length ? [h("ul.portalListe", l.map((d) => h("li", h("b", d.ad), h("p", [d.tur, d.birim].filter(Boolean).join(", ")))))] : [h("p.bosluk", "Kepler'de danışman bilgin yok.")]; });
 }
 
+export function borcAc(kaynak) {
+  const ic = h("div");
+  pencere(kaynak, "para", "Borç", ic);
+  const satir = (b) => h("li", h("b", [b.tur || "Borç", typeof b.tutar === "number" ? `${b.tutar.toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL` : b.tutar].filter(Boolean).join(", ")), h("p", [b.donem, b.odendi ? `Ödendi${b.odeme ? `, ${tarih(b.odeme)}` : ""}` : b.son ? `Son ödeme ${tarih(b.son)}` : b.durum].filter(Boolean).join(", ")));
+  doldur(ic, async () => {
+    const l = await borcAl(), acikBorc = l.filter((b) => !b.odendi), odenen = l.filter((b) => b.odendi);
+    return [acikBorc.length ? h("ul.portalListe", acikBorc.map(satir)) : h("p.bosluk", "Kepler'de ödenmemiş borcun görünmüyor."), odenen.length > 0 && h("details.tamamlar", h("summary", h("b", `Ödenenler (${odenen.length})`), ikon("asagi")), h("ul.portalListe", odenen.map(satir))),
+      h("div.dugmeler", h("a.ikincil", { href: `${OBS}/ogrenci/KatkiPayiIslemleri/BorcBilgisi`, target: "_blank", rel: "noreferrer" }, "Kepler'de aç", ikon("dis")))].filter(Boolean);
+  });
+}
+
+// Belge bellekte durur; pencere kapanınca bırakılır. İmzalı belge yerine geçmez.
+export function transkriptAc(kaynak) {
+  const ic = h("div"), dugmeler = [[false, "Türkçe"], [true, "İngilizce"]].map(([en, ad]) => h("button", { type: "button", "aria-pressed": String(!en), onclick: () => sec(en) }, ad));
+  let adres = "", no = 0;
+  const birak = () => { if (adres) URL.revokeObjectURL(adres); adres = ""; };
+  function sec(en) {
+    const benim = ++no;
+    dugmeler.forEach((b, i) => b.setAttribute("aria-pressed", String(!!i === en)));
+    doldur(ic, async () => {
+      const belge = await transkriptAl(en);
+      if (benim !== no || !ic.isConnected) return [...ic.childNodes];
+      birak(); adres = URL.createObjectURL(belge);
+      return [h("iframe.belge", { src: adres, title: "Transkript" }), h("div.dugmeler", h("a.ana", { href: adres, download: en ? "transcript.pdf" : "transkript.pdf" }, "İndir"), h("a.ikincil", { href: adres, target: "_blank" }, "Yeni sekmede aç", ikon("dis"))), h("p.taslakNot", "Bu bir önizlemedir. Resmî belgeyi Öğrenci İşleri ya da e-Devlet verir.")];
+    });
+  }
+  pencere(kaynak, "dosya", "Transkript", h("div.planSec", { role: "group", "aria-label": "Dil" }, dugmeler), ic);
+  sec(false);
+  ic.closest("dialog")?.addEventListener("close", () => { no++; birak(); }, { once: true });
+}
+
+const ITU_TAKVIM = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/TR/akademik-takvim/";
 export function akademikTakvimAc(kaynak) {
   const liste = h("div", { "aria-live": "polite" });
   const tur = h("select", { "aria-label": "Takvim türü" }), donem = h("select", { "aria-label": "Dönem" }), secim = h("div.secimler.formAlan", { hidden: true }, tur, donem);
@@ -132,9 +182,18 @@ export function akademikTakvimAc(kaynak) {
     return l.length ? [h("ul.portalListe.akademik", l.map((o, i) => {
       const kala = gunFarki(bugun, new Date(o.bas)), ayni = gunFarki(new Date(o.bas), new Date(o.bit)) === 0;
       return h(`li${o.bit < +bugun ? ".gecti" : i === sirada ? ".sirada" : ""}`, h("b", o.ad), h("p", ayni ? tarih(o.bas) : `${tarih(o.bas)} – ${tarih(o.bit)}`, o.bit >= +bugun && h("strong", kala > 0 ? `${kala} gün kaldı` : "Şu an")));
-    }))] : [h("p.bosluk", "Bu dönemin takvimi yayınlanmamış.")];
+    }))] : [h("p.bosluk", "Kepler bu dönemin takvimini boş veriyor. İTÜ takvimi kendi sayfasında yayınlıyor."), h("div.dugmeler", h("a.ana", { href: ITU_TAKVIM, target: "_blank", rel: "noreferrer" }, "İTÜ akademik takvimi", ikon("dis")))];
   }); };
-  const donemler = async () => { secenek(donem, await akademikTakvimDonemleri(tur.value)); secim.hidden = false; olaylar(); };
+  // En yeni dönemin takvimi boş olabilir: önce bugünü içeren, yoksa takvimi yayınlanmış en yeni dönem açılır.
+  const donemler = async () => {
+    const l = await akademikTakvimDonemleri(tur.value), simdi = +gunBasi(new Date());
+    const dolu = (await Promise.all(l.slice(0, 5).map(async (x) => ({ id: x.id, olay: await akademikTakvimAl(x.id).catch(() => []) })))).filter((x) => x.olay.length);
+    const icinde = dolu.filter((x) => Math.min(...x.olay.map((o) => o.bas)) <= simdi && Math.max(...x.olay.map((o) => o.bit)) >= simdi);
+    secenek(donem, l);
+    const secilen = (icinde.at(-1) ?? dolu[0])?.id;
+    if (secilen != null) donem.value = secilen;
+    secim.hidden = false; olaylar();
+  };
   tur.addEventListener("change", () => doldur(liste, async () => { await donemler(); return [...liste.childNodes]; }));
   donem.addEventListener("change", olaylar);
   pencere(kaynak, "takvim", "Akademik takvim", secim, liste);

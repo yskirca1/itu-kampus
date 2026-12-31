@@ -1,7 +1,7 @@
 // Ders programı taslağı: şubeleri okur, planlara ekletir, çakışma ve önşartları söyler.
 import { KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, saat, tost } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, denkDersler, ACIK_ISTEK } from "./obs.js";
+import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, denkDersler, kayitZamaniAl, ACIK_ISTEK } from "./obs.js";
 import { kalanlar, programYeniMi, butunKodlar } from "./mezuniyet.js";
 import { OturumKapali } from "./mail.js";
 import { izgara, sinirlar } from "./takvim.js";
@@ -35,7 +35,7 @@ const programKodu = (no, ad) => birKez(`k${no}`, async () => new Map([...(await 
 const denkler = (kod) => birKez(`e${kod}`, () => denkDersler(kod));
 
 // ---- Durum ----
-let mezun = null, sonDonem = "", oneri = null, oneriNo = 0; // oneri: { yeni, dersler, gruplar, kapali, okunamadi }
+let kayitZamani = null, mezun = null, sonDonem = "", oneri = null, oneriNo = 0; // oneri: { yeni, dersler, gruplar, kapali, okunamadi }
 let kok, d, gecmis = null, gecmisDurum = "okunuyor", bransListesi = [], donem = "", liste = null, listeHata = "", ara = "", gunSuz = new Set(), cakisanGizle = false, bolumKodu;
 const acikDers = new Set(), kosullar = new Map(); // ders kodu -> önşart sonucu
 const plan = () => d.planlar[d.aktif];
@@ -56,6 +56,7 @@ async function baslat() {
   iskeletCiz();
   gecmisYukle(); mezunYukle();
   seviyeYukle();
+  kayitZamaniAl().then((k) => { kayitZamani = k; if (k) ciz(); }, () => {});
 }
 export async function taslakYenile() {
   if (!d) return;
@@ -111,7 +112,7 @@ async function oneriHesapla() {
   const kalinan = [...gecmis].filter(([k, g]) => !plandaki.has(k) && g.harf && !gectiMi(g.harf) && /^(FF|VF|BZ)$/.test(g.harf)).map(([, g]) => ({ kodlar: [g.kod], ad: "", oncelik: 0, neden: `${g.harf} ile kalmıştın, planında zorunlu değil` }));
   const zorunlu = [...kalan.filter((r) => !r.secmeli && !r.suruyor && r.oncelik < 3 && r.kodlar.length), ...kalinan].sort((a, b) => a.oncelik - b.oncelik);
   const yeni = programYeniMi(donem, sonDonem);
-  const sonuc = { yeni, dersler: [], gruplar: kalan.filter((r) => r.secmeli && r.oncelik < 3), kapali: [], okunamadi: false, sayi: zorunlu.length };
+  const sonuc = { yeni, dersler: [], gruplar: kalan.filter((r) => r.secmeli && !r.suruyor && r.oncelik < 3), kapali: [], okunamadi: false, sayi: zorunlu.length };
   if (yeni === true) {
     const bulunan = await Promise.all(zorunlu.map(async (r) => { try { return { ...r, subeler: await kodSubeleri(butunKodlar(r)) }; } catch { sonuc.okunamadi = true; return { ...r, subeler: null }; } }));
     if (no !== oneriNo) return;
@@ -244,7 +245,7 @@ function iskeletCiz() {
 
 function ciz() {
   if (!d || !kok.hasChildNodes()) return;
-  ustNot.replaceChildren(h("p.taslakUst", donem && h("b", donem), h("span", gecmisDurum === "tamam" ? "Yeni dönemin dersleri Kepler'de yayınlanınca burada görünür." :
+  ustNot.replaceChildren(h("p.taslakUst", donem && h("b", donem), kayitZamani && (kayitZamani.bit || kayitZamani.bas) > Date.now() && h("b", kayitZamani.acik ? "Ders kaydın şu an açık" : `Ders kaydın: ${new Date(kayitZamani.bas).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`), h("span", gecmisDurum === "tamam" ? "Yeni dönemin dersleri Kepler'de yayınlanınca burada görünür." :
     gecmisDurum === "kapali" ? ["Önşartları notlarınla karşılaştırmak için ", dis(OBS_NOTLAR, KEPLER_GIRIS), "."] : gecmisDurum === "hata" ? "Geçmiş notların okunamadı, önşartlar yalnız yazıyla gösterilir." : "Geçmiş notların okunuyor.")));
   planCiz(); oneriCiz(); sonucCiz();
 }
@@ -309,7 +310,7 @@ function dersKutusu(kod, l, acikGelsin, neden = "") {
 function oneriCiz() {
   if (!d || !kok?.hasChildNodes()) return;
   if (!oneri || (!oneri.sayi && !oneri.gruplar.length)) return oneriKutu.replaceChildren();
-  const baslik = h("h2", "Sana önerilenler"), mezunBag = h("a", { href: "#notlar/mezuniyet" }, "Mezuniyet");
+  const baslik = h("h2", "Sana önerilenler"), mezunBag = h("a", { href: "#mezuniyet" }, "Mezuniyet");
   if (oneri.yeni !== true) return oneriKutu.replaceChildren(baslik, h("p.taslakNot", oneri.yeni === false ? `Kepler hâlâ ${donem} programını gösteriyor. Yeni dönem yayınlanınca eksik derslerinden açılanlar burada çıkar. Kalan derslerin: ` : "Programın hangi döneme ait olduğu anlaşılamadı, bu yüzden ders önerilmiyor. Kalan derslerin: ", mezunBag, "."));
   const planda = new Set(plan().map((s) => dersKoku(s.kod))), alinamaz = (l) => l.every((s) => kosullar.get(s.kod)?.uyari?.[0] === "hata");
   const kutular = (r) => [...Map.groupBy(r.subeler, (s) => s.kod)].map(([kod, l]) => dersKutusu(kod, l, false, [r.neden, !r.kodlar.some((k) => dersKoku(k) === dersKoku(kod)) && `${r.kodlar[0]} yerine`, r.program].filter(Boolean).join(", ")));
@@ -329,7 +330,10 @@ function grupKutusu(r) {
       const dersler = (await birKez(`g${r.grup}`, () => grupDersleriAl(r.grup))).filter((x) => { const g = gecmis?.get(dersKoku(x.kod)); return !g?.suruyor && !gectiMi(g?.harf); });
       const l = dersler.length ? await kodSubeleri(dersler.map((x) => x.kod)) : [];
       await kosullariHesapla(l);
-      const acilan = [...Map.groupBy(l, (s) => s.kod)].filter(([kod]) => kosullar.get(kod)?.uyari?.[0] !== "hata");
+      // Denk koduyla geçtiğin ya da aldığın ders yeniden önerilmez.
+      const suren = new Set([...(gecmis ?? [])].filter(([, g]) => g.suruyor).flatMap(([k, g]) => [k, ...(g.denk ?? [])]));
+      const aldin = async (kod) => suren.has(dersKoku(kod)) || (await denkler(dersKoku(kod)).catch(() => [])).some((k) => gectiMi(gecmis?.get(k)?.harf));
+      const acilan = (await Promise.all([...Map.groupBy(l, (s) => s.kod)].filter(([kod]) => kosullar.get(kod)?.uyari?.[0] !== "hata").map(async (x) => ((await aldin(x[0])) ? null : x)))).filter(Boolean);
       const kaldi = (kod) => { const g = gecmis?.get(dersKoku(kod)); return g?.harf ? `${g.harf} ile kalmıştın` : "Seçmeli"; };
       acilan.sort(([a], [b]) => (kaldi(b) !== "Seçmeli") - (kaldi(a) !== "Seçmeli") || a.localeCompare(b, "tr"));
       ic.replaceChildren(...(acilan.length ? acilan.map(([kod, s]) => dersKutusu(kod, s, false, kaldi(kod))) : [h("p.bosluk", "Bu gruptan açılan ve alabileceğin ders yok.")]));

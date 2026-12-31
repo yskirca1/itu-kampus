@@ -18,7 +18,7 @@ import { YILDIZ, yildizDenetle, yildizBasildi } from "./yildiz.js";
 import { duyuruMetni } from "./oku.js";
 import { NINOVA } from "./ninova.js";
 import { OBS_NOTLAR } from "./obs.js";
-import { mezuniyetGorunumu, stajGorunumu, ogrenciYenile } from "./ogrenci.js";
+import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, ogrenciYenile } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
 import { acilisAc, acilisBitir, acilisVar } from "./acilis.js";
@@ -35,7 +35,7 @@ if (diskteki && diskteki.version !== chrome.runtime.getManifest().version) {
 
 safariDongusu();
 const $ = (id) => document.getElementById(id);
-const MENU = [["bugun", "Bugün"], ["takvim", "Takvim"], ["dersler", "Dersler", "ders"], ["odevler", "Ödevler", "odev"], ["notlar", "Notlar", "not"], ["posta", "Mail"], ["kampus", "Kampüs"], ["yardim", "Yardım"]];
+const MENU = [["bugun", "Bugün"], ["takvim", "Takvim"], ["dersler", "Dersler", "ders"], ["odevler", "Ödevler", "odev"], ["notlar", "Notlar", "not"], ["mezuniyet", "Mezuniyet", "mezun"], ["posta", "Mail"], ["kampus", "Kampüs"], ["yardim", "Yardım"]];
 // Safari'de Kepler ancak açık bir Kepler sekmesinden okunur.
 const KEPLER_SEKME = { yok: "Kepler'i aç", sessiz: "Kepler sekmesini yenile" };
 const GIRIS = [
@@ -149,10 +149,9 @@ function takvimGorunumu(sekme) {
 }
 
 // ---- Notlar ----
-function notlarGorunumu(sekme) {
-  const icerik = { mezuniyet: mezuniyetGorunumu, staj: stajGorunumu }[sekme];
-  return h("div", h("nav.sekmeler", { "aria-label": "Notlar" }, [["", "Dönem notları", !icerik], ["/mezuniyet", "Mezuniyet", sekme === "mezuniyet"], ["/staj", "Staj", sekme === "staj"]].map(([yol, ad, secili]) =>
-    h("a", { href: `#notlar${yol}`, "aria-current": secili ? "page" : null }, ad))), icerik ? icerik() : karneGorunumu(model));
+function mezuniyetSayfasi(sekme) {
+  const sekmeler = [["", "Kalan dersler", mezuniyetGorunumu], ["durum", "Akademik durum", durumGorunumu], ["staj", "Staj", stajGorunumu]], secili = sekmeler.find(([yol]) => yol === sekme) ?? sekmeler[0];
+  return h("div", h("nav.sekmeler", { "aria-label": "Mezuniyet" }, sekmeler.map((s) => h("a", { href: `#mezuniyet${s[0] && `/${s[0]}`}`, "aria-current": s === secili ? "page" : null }, s[1]))), secili[2]());
 }
 
 // ---- Dersler ----
@@ -320,7 +319,7 @@ function ciz() {
   const gorunumler = {
     bugun: () => [bicim(new Date(), { day: "numeric", month: "long", weekday: "long" }), bugunGorunumu()],
     takvim: () => ["Takvim", takvimGorunumu(parca)], dersler: () => ["Dersler", derslerGorunumu(parca, b && decodeURIComponent(b))], ders: () => ["Dersler", dersGorunumu(parca, b)],
-    odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => [{ mezuniyet: "Mezuniyet", staj: "Staj" }[parca] ?? "Notlar", notlarGorunumu(parca)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()],
+    odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => ["Notlar", karneGorunumu(model)], mezuniyet: () => ["Mezuniyet", mezuniyetSayfasi(parca)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()],
   };
   const [baslik, icerik] = (gorunumler[yol] ?? gorunumler.bugun)();
   $("baslik").textContent = baslik;
@@ -391,7 +390,7 @@ $("yenile").append(ikon("yenile"));
 $("tema").append(ikon("palet"));
 $("tema").addEventListener("click", (e) => model && temaAc(e.currentTarget));
 $("araDugme").addEventListener("click", aramaAc);
-$("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") { const s = location.hash.split("/")[1]; if (s) ogrenciYenile(s); else karneYenile(); } if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); });
+$("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "mezuniyet") ogrenciYenile(location.hash.split("/")[1]); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); });
 addEventListener("hashchange", () => model && ciz());
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (model) aramaAc(); }
