@@ -14,6 +14,7 @@ import { SAFARI, KEPLER_GIRIS, sekmeAc } from "./ortam.js";
 import { taraIste, safariDongusu } from "./tetik.js";
 import { guncellemeDenetle } from "./guncelle.js";
 import { geriBildirimAcik, geriBildirimAc } from "./geribildirim.js";
+import { YILDIZ, yildizDenetle, yildizBasildi } from "./yildiz.js";
 import { duyuruMetni } from "./oku.js";
 import { NINOVA } from "./ninova.js";
 import { OBS_NOTLAR } from "./obs.js";
@@ -242,6 +243,7 @@ function aramaAc() {
     { ad: "Finaller", alt: "Takvim", simge: "takvim", href: "#takvim/finaller" },
     { ad: "Program taslağı", alt: "Takvim", simge: "takvim", href: "#takvim/taslak" },
     ...(geriBildirimAcik ? [{ ad: "Geri bildirim", alt: "Puan ver, fikrini yaz", simge: "mesaj", ac: geriBildirimAc }] : []),
+    { ad: YILDIZ[0], alt: "Başkaları da bulsun", simge: YILDIZ[2], href: YILDIZ[1], once: yildizBasildi },
     { ad: KAHVE[0], alt: "İsteğe bağlı destek", simge: KAHVE[2], href: KAHVE[1] },
     { ad: "Tema", alt: "Görünüm", simge: "palet", ac: temaAc },
     ...PENCERELER.map(([ad, simge, ac]) => ({ ad, alt: "Kampüs", simge, ac })),
@@ -406,6 +408,10 @@ setInterval(() => document.body.dataset.gorunum === "bugun" && !document.querySe
 setInterval(() => odevUyarisiCiz(model.v, model.bul), 60000);
 if (!SAFARI) guncellemeDenetle();
 if (geriBildirimAcik) { const d = $("geri"); d.append(ikon("mesaj")); d.hidden = false; d.onclick = () => geriBildirimAc(d); }
+$("yildiz").href = YILDIZ[1];
+$("yildiz").append(ikon(YILDIZ[2]));
+$("yildiz").addEventListener("click", yildizBasildi);
+yildizDenetle();
 $("kahve").href = KAHVE[1];
 $("kahve").append(ikon(KAHVE[2]));
 export { yazmaAc };

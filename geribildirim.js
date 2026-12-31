@@ -11,7 +11,7 @@ const sonGonderimler = async () => ((await chrome.storage.local.get("geriZamanla
 
 export const OZELLIKLER = ["Genel", "Takvim", "Program taslağı", "Dersler ve yoklama", "Ödevler", "Notlar", "Mail", "Kampüs", "Bildirimler"];
 const TURLER = ["Öneri", "Şikayet", "Hata"];
-const bosTaslak = () => ({ no: crypto.randomUUID(), puanlar: {}, tur: "Öneri", metin: "", ad: null, gizle: false, puanVer: false });
+const bosTaslak = () => ({ no: crypto.randomUUID(), puanlar: {}, tur: "Öneri", metin: "", gizle: false, puanVer: false });
 let taslak = bosTaslak(); // pencere kapanırsa yazılanlar kaybolmasın
 
 function yildizlar(ozellik) {
@@ -27,22 +27,24 @@ function yildizlar(ozellik) {
   return grup;
 }
 
+const ADSIZ_SIKAYET = "Şikayet isimle gönderilir. Adın Ninova'dan okunur: önce Ninova'ya giriş yap.";
 // Şikayet isimle gider. Gizleme seçimi unutulmaz: türü geri değiştirince ad kendiliğinden açığa çıkmasın.
 const gizliMi = () => taslak.gizle && taslak.tur !== "Şikayet";
 
 export async function geriBildirimAc(kaynak) {
-  taslak.ad ??= (await chrome.storage.local.get("ad")).ad ?? "";
+  // Ad Ninova'dan gelir ve burada değiştirilemez: ya olduğu gibi gider ya da hiç gitmez.
+  const isim = String((await chrome.storage.local.get("ad")).ad ?? "").trim().slice(0, 60);
   const kutu = document.getElementById("ayrinti"), hata = h("p.odevHata", { role: "alert" });
   const metin = h("textarea", { id: "geriMetin", rows: "4", maxlength: "2000", placeholder: "Şöyle olsa daha iyi olurdu…", value: taslak.metin, oninput: (e) => (taslak.metin = e.target.value) });
-  const ad = h("input", { id: "geriAd", maxlength: "60", autocomplete: "off", value: taslak.ad, oninput: (e) => { taslak.ad = e.target.value; adCiz(); } });
+  const ad = h("p", { id: "geriAd" }, isim || "Henüz okunmadı");
   const gizle = h("input", { type: "checkbox", onchange: (e) => { taslak.gizle = e.target.checked; adCiz(); } }), adNotu = h("p.taslakNot", { "aria-live": "polite" });
   const turler = h("div.gunSuz", { role: "group", "aria-label": "Yazının türü" }, TURLER.map((t) => h("button", { type: "button", "aria-pressed": String(t === taslak.tur), onclick: (e) => { taslak.tur = t; for (const b of turler.children) b.setAttribute("aria-pressed", String(b === e.currentTarget)); adCiz(); } }, t)));
   const gonder = h("button.ana", { type: "submit" });
   const adCiz = () => {
-    const sikayet = taslak.tur === "Şikayet", gizli = gizliMi(), isim = taslak.ad.trim();
-    gizle.checked = gizli; gizle.disabled = sikayet; ad.disabled = gizli;
-    adNotu.textContent = sikayet ? "" : gizli ? "Kimin gönderdiği görünmez." : isim ? "Adın geliştiriciye görünür." : "Ad yazmazsan isimsiz gider.";
-    gonder.replaceChildren(ikon("gonder"), gizli || (!isim && !sikayet) ? "İsimsiz gönder" : "İsmimle gönder");
+    const sikayet = taslak.tur === "Şikayet", gizli = gizliMi() || !isim;
+    gizle.checked = gizli && !sikayet; gizle.disabled = sikayet || !isim; ad.classList.toggle("gizli", gizli);
+    adNotu.textContent = !isim ? (sikayet ? ADSIZ_SIKAYET : "Adın Ninova'dan okunur. Şimdilik isimsiz gider.") : sikayet ? "Şikayetler isimle gönderilir." : gizli ? "Kimin gönderdiği görünmez." : "Adın geliştiriciye görünür.";
+    gonder.replaceChildren(ikon("gonder"), gizli && !sikayet ? "İsimsiz gönder" : "İsmimle gönder");
   };
   const puanlar = h("div.puanlar", { id: "geriPuanlar" }, OZELLIKLER.map(yildizlar));
   // Kapatılan puanlar gönderilmez ama yeniden açılınca yerinde durur.
@@ -50,9 +52,9 @@ export async function geriBildirimAc(kaynak) {
   const puanCiz = () => { puanlar.hidden = !taslak.puanVer; puanDugme.setAttribute("aria-expanded", String(taslak.puanVer)); puanDugme.replaceChildren(ikon("yildiz"), h("span", taslak.puanVer ? "Puan vermekten vazgeç" : "Puan ver"), ikon("asagi")); };
   const form = h("form.geriForm", { onsubmit: async (e) => {
     e.preventDefault();
-    const giden = { no: taslak.no, tur: taslak.tur, puanlar: taslak.puanVer ? { ...taslak.puanlar } : {}, metin: taslak.metin.trim(), ad: gizliMi() ? "" : taslak.ad.trim(), surum: chrome.runtime.getManifest().version };
+    const giden = { no: taslak.no, tur: taslak.tur, puanlar: taslak.puanVer ? { ...taslak.puanlar } : {}, metin: taslak.metin.trim(), ad: gizliMi() ? "" : isim, surum: chrome.runtime.getManifest().version };
     if (!giden.metin && !Object.keys(giden.puanlar).length) return void (hata.textContent = "Bir puan ver ya da birkaç kelime yaz.");
-    if (giden.tur === "Şikayet" && !giden.ad) { hata.textContent = "Şikayet için adını yaz."; return ad.focus(); }
+    if (giden.tur === "Şikayet" && !giden.ad) return void (hata.textContent = ADSIZ_SIKAYET);
     if (!giden.metin) giden.tur = "";
     hata.textContent = ""; gonder.disabled = true;
     try {
@@ -70,7 +72,7 @@ export async function geriBildirimAc(kaynak) {
       hata.textContent = h_.message === "hafta" ? `Haftada en fazla ${HAFTALIK} geri bildirim gönderebilirsin. ${bicim(new Date(h_.cause), { weekday: "long", hour: "2-digit", minute: "2-digit" })} sonrasında yeniden dene.` : h_.message === "dolu" ? "Bugün çok fazla geri bildirim geldi. Yarın yeniden dene, yazdıkların panel açık kaldıkça durur." : "Gönderilemedi. Yazdıkların duruyor, biraz sonra yeniden dene.";
     }
     gonder.disabled = false;
-  } }, h("div.formAlan", h("label", { for: "geriAd" }, "Adın"), ad, h("label.onay", gizle, "İsmimi gizle"), adNotu), h("div", puanDugme, puanlar), h("div.formAlan", turler, h("label", { for: "geriMetin" }, "Ne değişsin?"), metin),
+  } }, h("div.formAlan", h("b", "Adın"), ad, h("label.onay", gizle, "İsmimi gizle"), adNotu), h("div", puanDugme, puanlar), h("div.formAlan", turler, h("label", { for: "geriMetin" }, "Ne değişsin?"), metin),
     h("p.taslakNot", `Yalnız burada yazdıkların ve sürüm numarası (${chrome.runtime.getManifest().version}) geliştiriciye gider.`), hata, h("div.dugmeler", gonder));
   adCiz(); puanCiz();
   pencere(kaynak, "mesaj", "Puan ver, fikrini yaz", form);
