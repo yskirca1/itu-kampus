@@ -91,6 +91,12 @@ function ac(kaynak, { no, yenilikler }) {
   } }, "Güncelle");
   pencere(kaynak, "indir", `İTÜ Kampüs ${no}`, yenilikler.length > 0 && h("ul.yenilikler", yenilikler.map((y) => h("li", y))),
     yazabilir ? h("p.taslakNot", "İlk seferde eklentinin klasörünü sorar. itu-kampus klasörünü seç, sonrakilerde tek tık yeter.")
-      : h("p.taslakNot", "ZIP'in içindekileri eski itu-kampus klasörünün üstüne çıkar, sonra bu sayfayı yenile. Tarayıcın klasöre doğrudan yazmaya izin vermiyor."),
+      : h("div.elleAdimlar", h("p", "Tarayıcın dosyaları kendisi değiştiremiyor, bunu sen yapacaksın:"), h("ol", [
+        "Aşağıdaki \"ZIP'i indir\" düğmesine bas.",
+        "İnen itu-kampus.zip dosyasını aç (Mac'te çift tıkla, Windows'ta sağ tık, \"Tümünü ayıkla\").",
+        "Açılan dosyaların hepsini seç ve kopyala.",
+        "Eklentiyi ilk kurduğun itu-kampus klasörünü aç, içine yapıştır. Sorulursa \"Değiştir\" de. Klasörü silme.",
+        "Bu sayfayı yenile.",
+      ].map((adim) => h("li", adim)))),
     durum, h("div.dugmeler", yazabilir && guncelle, indir, dis(`https://github.com/${DEPO}/releases`, "Sürüm notları", ikon("dis"))));
 }

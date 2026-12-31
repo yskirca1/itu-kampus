@@ -495,6 +495,11 @@ chrome.storage.onChanged.addListener((degisen = {}) => {
 ({ bildirimGorulme = Date.now() } = await chrome.storage.local.get("bildirimGorulme"));
 $("zil").onclick = (e) => bildirimAc(e.currentTarget);
 yanMenuKur();
+// Araç çubuğu simgesi tarayıcının temasına uyar: açıkta lacivert, koyuda sarı. Panel açılana kadar turuncu durur.
+const koyuTarayici = matchMedia("(prefers-color-scheme: dark)");
+const simgeRengi = () => { const r = koyuTarayici.matches ? "sari" : "mavi"; chrome.action.setIcon?.({ path: { 16: `icon16-${r}.png`, 32: `icon32-${r}.png` } }); };
+koyuTarayici.addEventListener("change", simgeRengi);
+simgeRengi();
 chrome.action.setBadgeText({ text: "" });
 chrome.storage.local.set({ gorulme: Date.now() });
 await yukle();
