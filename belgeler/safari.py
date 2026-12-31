@@ -4,7 +4,7 @@ import json, pathlib, shutil, subprocess, sys
 kok = pathlib.Path(__file__).resolve().parent.parent
 cikis = pathlib.Path(sys.argv[1])
 adlar = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=kok, capture_output=True, check=True).stdout.decode().split("\0")
-atla = ("README.md", "GIZLILIK.md", "dosyalar.json", "offscreen.html", "offscreen.js")
+atla = ("README.md", "GIZLILIK.md", "dosyalar.json", "duyurular.json", "offscreen.html", "offscreen.js")
 if cikis.exists() and any(cikis.iterdir()):
     if not (cikis / "safari-arka.js").exists():
         sys.exit("Çıkış klasöründe başka dosyalar var, dokunmadım.")

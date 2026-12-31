@@ -19,10 +19,11 @@ import { YILDIZ, yildizDenetle, yildizBasildi } from "./yildiz.js";
 import { duyuruMetni } from "./oku.js";
 import { listele } from "./mail.js";
 import { akademikGorunumu, akademikYenile } from "./akademik.js";
+import { yanMenuKur } from "./yanmenu.js";
 import { yerCumleleri, finalIle, sinavBasligi, baskaSinav } from "./sinavyeri.js";
 import { NINOVA } from "./ninova.js";
 import { OBS_NOTLAR } from "./obs.js";
-import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, ogrenciYenile } from "./ogrenci.js";
+import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, ogrenciYenile, hocaBaglari } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
 import { acilisAc, acilisBitir, acilisVar } from "./acilis.js";
@@ -46,7 +47,7 @@ const GIRIS = [
   ["Ninova", "oturumNinova", `${NINOVA}/Login.aspx?ReturnUrl=%2fKampus1`], ["Kepler", "oturumKepler", OBS_NOTLAR],
   ["Portal", "oturumPortal", PORTAL_ANA], ["Mail", "oturumMail", GELEN_KUTUSU],
 ];
-const TUR = { duyuru: ["Duyuru", "duyuru"], dosya: ["Dosya", "dosya"], not: ["Not", "not"], harf: ["Harf notu", "not"], final: ["Final", "takvim"], portal: ["Portal", "zil"], yoklama: ["Yoklama", "tik"], odev: ["Ödev", "odev"], mesaj: ["Mesaj panosu", "mesaj"] };
+const TUR = { program: ["Ders programı", "takvim"], gelistirici: ["İTÜ Kampüs", "zil"], duyuru: ["Duyuru", "duyuru"], dosya: ["Dosya", "dosya"], not: ["Not", "not"], harf: ["Harf notu", "not"], final: ["Final", "takvim"], portal: ["Portal", "zil"], yoklama: ["Yoklama", "tik"], odev: ["Ödev", "odev"], mesaj: ["Mesaj panosu", "mesaj"] };
 const dersAdresi = (d, bolum = "") => `#ders/${encodeURIComponent(d.url)}${bolum && `/${bolum}`}`;
 
 let model, sonGorulme = 0;
@@ -96,7 +97,7 @@ function ayrintiAc(o) {
       h("button.simge", { type: "button", "aria-label": "Kapat", onclick: () => kutu.close() }, ikon("kapat"))),
     h("dl", satir("saat", "Zaman", `${gunMetni}, ${saat(o.bas)} – ${saat(o.bit)}`),
       satir("yer", "Yer", [o.yer, o.kampus].filter(Boolean).join(", ") || "Belirtilmemiş"),
-      satir("kisi", "Öğretim üyesi", ders.hoca || "Ninova'da belirtilmemiş"), satir("kisi", "Asistan", ders.asistan),
+      satir("kisi", "Öğretim üyesi", ders.hoca ? hocaBaglari(ders.hoca, ders.kod) : "Ninova'da belirtilmemiş"), satir("kisi", "Asistan", ders.asistan && hocaBaglari(ders.asistan, ders.kod)),
       satir("ders", "CRN", ders.crn),
       o.tur === "ders" && ders.final && satir("takvim", "Final", `${bicim(ders.final.bas, { day: "numeric", month: "long", weekday: "long" })} ${saat(finalOlayi(ders).bas)}`)),
     o.tur === "final" && sinavYeriKutusu(ders, kutu),
@@ -212,12 +213,12 @@ function bildirimAc(kaynak) {
 function akisSatiri(o) {
   const [ad, simge] = TUR[o.tur] ?? ["Yenilik", "zil"];
   const ders = o.dersi;
-  const hedef = ders && o.tur === "duyuru" ? { href: dersAdresi(ders, "duyurular"), onclick: () => acikDuyurular.add(o.id) }
+  const hedef = o.tur === "program" ? { href: "#takvim/taslak" } : o.tur === "gelistirici" ? (o.baglanti ? { href: o.baglanti, target: "_blank", rel: "noreferrer" } : {}) : ders && o.tur === "duyuru" ? { href: dersAdresi(ders, "duyurular"), onclick: () => acikDuyurular.add(o.id) }
     : ders && o.tur === "not" ? { href: dersAdresi(ders, "notlar") }
       : o.tur === "odev" ? { href: odevAdresi(o) } : o.tur === "mesaj" ? { href: mesajAdresi(o) } : o.tur === "final" ? { href: "#takvim/finaller" } : o.tur === "harf" ? { href: "#notlar" } : o.tur === "portal" ? { href: o.url, target: "_blank", rel: "noreferrer" } : o.tur === "yoklama" ? { href: ders ? dersAdresi(ders, "yoklama") : "#dersler" } : { href: o.url, target: "_blank" };
   const puan = o.tur === "not" ? o.olcu?.puan ?? o.ayrinti : o.tur === "harf" ? o.ayrinti : null;
   return h("li", h(`a${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 200 } },
-    h("i.simgeKutu", ikon(simge)), h("span.akisMetin", h("b", o.baslik), h("small", [ders?.kod, o.durum === "güncellendi" ? `${ad} güncellendi` : ad, o.tur === "portal" ? o.ayrinti : null].filter(Boolean).join(", "))),
+    h("i.simgeKutu", ikon(simge)), h("span.akisMetin", h("b", o.baslik), h("small", [ders?.kod, o.durum === "güncellendi" ? `${ad} güncellendi` : ad, o.tur === "portal" || o.tur === "program" || o.tur === "gelistirici" ? o.ayrinti : null].filter(Boolean).join(", "))),
     puan && h("strong", puan), o.t && h("time", yakinlik(o.t))));
 }
 
@@ -303,7 +304,7 @@ function dersGorunumu(url, bolum) {
   }[bolum] ?? (() => bosluk("Böyle bir bölüm yok."));
   return h("div.dersSayfasi", { stil: { "--ton": d.ton } },
     h("header.dersUst", h("a.geri", { href: "#dersler" }, ikon("sol"), "Dersler"), h("h2", d.ad),
-      h("ul", h("li", d.kod), d.hoca && h("li", ikon("kisi"), d.hoca),
+      h("ul", h("li", d.kod), d.hoca && h("li", ikon("kisi"), h("span", hocaBaglari(d.hoca, d.kod))),
         d.dilimler.map((z) => h("li", ikon("saat"), `${gunler[z.gun]} ${saat(z.bas)} – ${saat(z.bit)}${z.yer ? `, ${z.yer}` : ""}`)),
         d.final && h("li", h("button.metinDugme", { type: "button", onclick: () => ayrintiAc(finalOlayi(d)) }, `Final ${bicim(d.final.bas, { day: "numeric", month: "long" })}`)),
         h("li", d.url.startsWith("http") ? dis(d.url, "Ninova'da aç", ikon("dis")) : dis(OBS_NOTLAR, "Kepler'de aç", ikon("dis"))))),
@@ -493,6 +494,7 @@ chrome.storage.onChanged.addListener((degisen = {}) => {
 ({ gorulme: sonGorulme = 0 } = await chrome.storage.local.get("gorulme"));
 ({ bildirimGorulme = Date.now() } = await chrome.storage.local.get("bildirimGorulme"));
 $("zil").onclick = (e) => bildirimAc(e.currentTarget);
+yanMenuKur();
 chrome.action.setBadgeText({ text: "" });
 chrome.storage.local.set({ gorulme: Date.now() });
 await yukle();

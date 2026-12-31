@@ -13,16 +13,17 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 
 ## Neler var
 - **Bugün:** haftalık program, sıradaki ders, ilk finale kalan gün, yenilikler
-- **Takvim:** ders programı ve finaller
+- **Bildirim kutusu:** üstteki zil; yenilikler ve portal bildirimleri sen silene kadar durur
+- **Takvim:** ders programı, finaller (hocanın duyurusunda yazan sınav yeriyle) ve aylık akademik takvim
 - **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
 - **Ödevler:** açıklaması, istenen dosya biçimi, panelden yükleme. Bir hafta kalınca sarı, son gün kırmızı yanar
 - **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
-- **Program taslağı:** yeni dönemin derslerinden haftalık plan, çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler
+- **Program taslağı:** yeni dönemin derslerinden haftalık plan, çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler, şu an aldığın ve önşartla bağlı dersler
 - **Mezuniyet ve staj:** Kepler'in hesabıyla kalan derslerin, kredilerin ve sayılan staj günlerin
 - **Akademik durum:** dönem dönem kredi ve ortalamaların, transkript, mikrokredi, borç, ders kayıt geçmişi, burs, otopark ve danışman
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
 - **Mail:** okuma, yazma, yanıtlama, dosya ekleme
-- **Kampüs:** yemekhane, kart bakiyesi, portal bildirimleri
+- **Kampüs:** yemekhane, kart bakiyesi ve öğrenci işleri kısayolları
 - **Yardım:** İTÜ Yardım talebi açma ve izleme
 - **Geri bildirim:** özelliklere puan verme, öneri ve şikayet yazma; istersen isimsiz
 - Açık ve koyu görünüm, hazır renkler, kendi renklerini seçme
@@ -167,7 +168,7 @@ Verilerin ve ayarların kalır. 1.9.0 ve öncesinde bu düğme yok, bir kez ZIP 
 ## Sorun olursa
 - **"Bildirim dosyası eksik" ya da "manifest" hatası:** yanlış klasörü seçmişsindir. İçinde `manifest.json` olan klasörü seç.
 - **Tarayıcı "geliştirici modundaki uzantılar" uyarısı veriyor:** mağaza dışından kurulan her eklentide çıkar.
-- **Bildirim gelmiyor:** Kampüs > Bildirimler'den deneme gönder. Gelmezse Windows'ta "Rahatsız etme" açık olabilir.
+- **Bildirim gelmiyor:** üstteki zile basıp deneme gönder. Gelmezse Windows'ta "Rahatsız etme" açık olabilir.
 - **Telefon:** şimdilik yok, eklenti yalnız bilgisayarda çalışır.
 
 ## Bilmen gerekenler

@@ -1,4 +1,5 @@
 import { kutuBirlestir } from "./bildirim.js";
+import { yayinlariAl } from "./yayin.js";
 import { karsilastir } from "./fark.js";
 import { obsTara, obsYenile } from "./obs.js";
 import { birlestir } from "./birlestir.js";
@@ -68,6 +69,14 @@ const sureli = (is, ad) => {
   return Promise.race([is, new Promise((r) => (sayac = setTimeout(() => r({ hata: `${ad} yanıt vermedi.` }), 150000)))]).finally(() => { clearTimeout(sayac); sureler[ad] = Math.round((Date.now() - bas) / 1000); });
 };
 
+// Yeni dönem programı masaüstünde de bildirilir; geliştirici mesajı yalnız zil kutusuna düşer.
+async function yayinlariIsle() {
+  const { haber, mesajlar } = await yayinlariAl();
+  const { bildirimKutusu, bildirimSilinen } = await chrome.storage.local.get(["bildirimKutusu", "bildirimSilinen"]);
+  await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir(bildirimKutusu, bildirimSilinen, [...(haber ? [haber] : []), ...mesajlar]) });
+  if (haber) bildir(`${PANEL}#takvim/taslak`, haber.baslik, haber.ayrinti, haber.id);
+}
+
 async function calistir() {
   const basi = taramaBasi = Date.now();
   let bitti = false;
@@ -85,6 +94,7 @@ async function calistir() {
     ]);
     if (SAFARI) await chrome.storage.local.set({ sureler });
     await isle(ninova, await keplerGuncel(kepler, basi), portal, onceki);
+    await yayinlariIsle().catch(() => {}); // okunamazsa sonraki taramada bakılır
   } catch (hata) {
     await chrome.storage.local.set({ hata: hata.message });
   } finally {
@@ -194,7 +204,7 @@ async function isle(ninova, kepler, portal, onceki) {
   if (ninova.giris === true) {
     await sonGunUyar(ogeler, adlar);
     await uzaktanUyar(ninova.uzaktan ?? []);
-    if (ninova.ad) await chrome.storage.local.set({ ad: ninova.ad });
+    if (ninova.ad) await chrome.storage.local.set({ ad: ninova.ad, tamAd: ninova.tamAd });
   }
   const { gorulme = 0 } = await chrome.storage.local.get("gorulme");
   const okunmamis = degisiklikler.filter((d) => d.zaman > gorulme).length;

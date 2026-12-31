@@ -144,10 +144,15 @@ export function uzaktanAyikla(doc) {
   });
 }
 
-// Sağ üstteki "Hoş Geldiniz, Ad Soyad"dan yalnız ad: son sözcük soyadı sayılıp atılır.
-export function adiAyikla(doc) {
+// Sağ üstteki "Hoş Geldiniz, Ad Soyad". Karşılamada ve geri bildirimde yalnız ad kullanılır, mail imzasında tamamı.
+export function tamAdAyikla(doc) {
   const sozcukler = temiz(doc.querySelector('[id$="tdLogout"]')?.closest("tr").querySelector("strong")).toLocaleLowerCase("tr").split(" ").filter(Boolean);
-  return (sozcukler.length > 1 ? sozcukler.slice(0, -1) : sozcukler).map((s) => s[0].toLocaleUpperCase("tr") + s.slice(1)).join(" ");
+  return sozcukler.map((s) => s[0].toLocaleUpperCase("tr") + s.slice(1)).join(" ");
+}
+// Son sözcük soyadı sayılıp atılır.
+export function adiAyikla(doc) {
+  const sozcukler = tamAdAyikla(doc).split(" ").filter(Boolean);
+  return (sozcukler.length > 1 ? sozcukler.slice(0, -1) : sozcukler).join(" ");
 }
 
 export class OturumKapali extends Error {}
@@ -285,7 +290,7 @@ export async function tara(ilerleme = () => {}, bilinen = {}) {
         }
       }
     }
-    return { giris: true, dersler, ogeler, okunan, hatali, bilgiler, yoklama, uzaktan: uzaktanAyikla(ana), ad: adiAyikla(ana) };
+    return { giris: true, dersler, ogeler, okunan, hatali, bilgiler, yoklama, uzaktan: uzaktanAyikla(ana), ad: adiAyikla(ana), tamAd: tamAdAyikla(ana) };
   } catch (hata) {
     if (hata instanceof OturumKapali) return { giris: false };
     return { hata: hata.message };

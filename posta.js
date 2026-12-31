@@ -270,7 +270,7 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
   let { mailTaslak } = uid ? {} : await chrome.storage.local.get("mailTaslak"), selam = false;
   if (alici && !mailTaslak?.kime?.includes(alici.adres) && (!mailTaslak || confirm("Yarım kalan bir mail taslağın var. Onu silip bu kişiye yeni mail açılsın mı?"))) {
     selam = true;
-    mailTaslak = { kime: alici.kime, metin: `Sayın Hocam,\n\n\n\nSaygılarımla,\n${alici.ad}` };
+    mailTaslak = { kime: alici.kime, konu: alici.konu, metin: `Sayın Hocam,\n\n\n\nSaygılarımla,\n${alici.ad}` };
   }
   let alanlar = null, taslakSure, bitti = false, degisti = false;
 

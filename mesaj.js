@@ -152,7 +152,8 @@ export function panolarGorunumu(model, hedef) {
   sonHedef = hedef;
   if (yeniHedef) acikDers.set(hedefDers.url, true);
   const liste = (dersler) => dersler.sort((a, b) => sonu(b) - sonu(a)).map((d) => {
-    const e = h("details.panoDers", { open: acikDers.get(d.url) ?? d.mesajlar.length > 0, stil: { "--ton": d.ton }, ontoggle: () => acikDers.set(d.url, e.open) },
+    // Panolar kapalı gelir; konuşma olanın çerçevesi belirgindir.
+    const e = h(`details.panoDers${d.mesajlar.length ? ".dolu" : ""}`, { open: acikDers.get(d.url) ?? false, stil: { "--ton": d.ton }, ontoggle: () => acikDers.set(d.url, e.open) },
       h("summary", ikon("sag"), h("b.kod", d.kod), h("b", d.ad), h("small", d.mesajlar.length ? `${d.mesajlar.length} başlık` : "Boş")), dersPanosu(d));
     return e;
   });

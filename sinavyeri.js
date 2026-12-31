@@ -1,6 +1,6 @@
 // Sınav yeri Kepler'de boşsa hocanın yazdıklarında aranır. Yer tahmin edilmez: yazdığı cümle aynen gösterilir. Ağ burada yok.
 const SINAV = /\b(final|sınav|sinav|exam)/i;
-const YER = /(derslik|sınıf(ta|ında|larda|larında)\b|salon|amfi|bina(sı|da|sında)|kampüs|yerleşke|online|çevrim ?içi|zoom|uzaktan|classroom|class ?room|\broom\b|\bhall\b|venue|building|amphi|on campus)/i;
+const YER = /(dersli[kğ]|sınıf(ta|ında|larda|larında)\b|salon|amfi|bina(sı|da|sında)|kampüs|yerleşke|online|çevrim ?içi|zoom|uzaktan|classroom|class ?room|\broom\b|\bhall\b|venue|building|amphi|on campus)/i;
 const cumleler = (metin) => String(metin ?? "").split(/\n+|(?<=[.!?])\s+/).map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
 const duz = (s) => String(s ?? "").replace(/İ/g, "i");
 export const finalIle = (metin) => /\bfinal|(dönem|yarıyıl) ?sonu sınav/i.test(duz(metin));

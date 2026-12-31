@@ -1,6 +1,6 @@
 // Kepler'den okunan öğrenci ekranları: mezuniyet, akademik durum, staj ve pencereler.
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
-import { h, ikon, dis, bicim, yazSayi } from "./arac.js";
+import { h, ikon, dis, bicim, yazSayi, tost } from "./arac.js";
 import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl } from "./obs.js";
 import { OturumKapali, rehberAra, GELEN_KUTUSU } from "./mail.js";
 import { yazmaAc } from "./posta.js";
@@ -146,18 +146,36 @@ async function rehberdeBul(ad) {
   if (!l.length) l = uyan(await rehberAra(ad.split(" ").at(-1)));
   return l.filter((k, i) => l.findIndex((x) => x.adres.toLowerCase() === k.adres.toLowerCase()) === i);
 }
+// Rehberde bulunan kişiye hazır taslak açar; hiçbir şey kendiliğinden gönderilmez.
+async function taslakAc(k, konu = "") {
+  const benim = await chrome.storage.local.get(["ad", "tamAd"]);
+  document.getElementById("ayrinti").close();
+  yazmaAc({ alici: { adres: k.adres, kime: `"${k.ad.replace(/["\\]/g, "")}" <${k.adres}>`, ad: benim.tamAd || benim.ad || "", konu } });
+}
 async function mailBul(ad, kutu) {
   kutu.replaceChildren(h("small", "Mail adresi aranıyor…"));
   try {
     const l = await rehberdeBul(ad);
-    kutu.replaceChildren(...(l.length ? l.map((k) => h("button.ikincil", { type: "button", "aria-label": `${k.adres} adresine mail yaz`, onclick: async (e) => {
-      e.currentTarget.closest("dialog")?.close();
-      yazmaAc({ alici: { adres: k.adres, kime: `"${k.ad.replace(/["\\]/g, "")}" <${k.adres}>`, ad: (await chrome.storage.local.get("ad")).ad ?? "" } });
-    } }, ikon("yaz"), k.adres)) : [h("small", "Rehberde mail adresi bulunamadı.")]));
+    kutu.replaceChildren(...(l.length ? l.map((k) => h("button.ikincil", { type: "button", "aria-label": `${k.adres} adresine mail yaz`, onclick: () => taslakAc(k) }, ikon("yaz"), k.adres)) : [h("small", "Rehberde mail adresi bulunamadı.")]));
   } catch (hata) {
     kutu.replaceChildren(h("small", ...(hata instanceof OturumKapali ? ["Mail adresi için ", dis(GELEN_KUTUSU, "webmail'e giriş yap"), "."] : [`Mail adresi aranamadı: ${hata.message}`])));
   }
 }
+
+// Ders sayfasındaki ve sınav penceresindeki hoca adları: tıklayınca taslak açılır. Birden çok ad virgülle ayrılır.
+async function hocayaYaz(ad, konu, dugme) {
+  dugme.disabled = true;
+  try {
+    const l = await rehberdeBul(ad);
+    if (l.length === 1) await taslakAc(l[0], konu);
+    else if (l.length) pencere(dugme, "posta", ad, h("p.bosluk", "Rehberde bu adla birden çok adres var."), h("div.hocaMail", l.map((k) => h("button.ikincil", { type: "button", onclick: () => taslakAc(k, konu) }, ikon("yaz"), k.adres))));
+    else tost(`${ad} için rehberde mail adresi bulunamadı.`, "hata");
+  } catch (hata) {
+    tost(hata instanceof OturumKapali ? "Mail adresi için önce webmail'e giriş yap." : `Mail adresi aranamadı: ${hata.message}`, "hata");
+  }
+  dugme.disabled = false;
+}
+export const hocaBaglari = (adlar, konu) => String(adlar ?? "").split(/\s*,\s*/).filter(Boolean).flatMap((ad, i) => [...(i ? [", "] : []), h("button.hocaBag", { type: "button", title: `${ad} adlı hocaya mail yaz`, onclick: (e) => hocayaYaz(ad, konu, e.currentTarget) }, ad)]);
 
 export function borcAc(kaynak) {
   const ic = h("div");

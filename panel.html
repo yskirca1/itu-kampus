@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="panel.css">
   <link rel="stylesheet" href="acilis.css">
 </head>
-<body>
+<body class="dar">
   <aside id="yan">
     <a id="marka" href="#bugun" aria-label="İTÜ Kampüs"><img src="simge.svg" alt="" width="32" height="32"><span>İTÜ Kampüs</span></a>
     <nav id="menu" aria-label="Bölümler"></nav>
@@ -23,12 +23,14 @@
         <button id="araDugme" type="button"></button>
         <span id="durum" role="status"></span>
         <button id="guncelle" type="button" hidden></button>
-        <button id="geri" class="simge" type="button" title="Puan ver, fikrini yaz" aria-label="Puan ver, fikrini yaz" hidden></button>
-        <button id="zil" class="simge" type="button" title="Bildirimler" aria-label="Bildirimler"></button>
-        <a id="yildiz" class="simge" target="_blank" rel="noreferrer" title="GitHub'da yıldız ver" aria-label="GitHub'da yıldız ver"></a>
+        <div id="puanlar">
+          <button id="geri" class="simge" type="button" title="Puan ver, fikrini yaz" aria-label="Puan ver, fikrini yaz" hidden></button>
+          <a id="yildiz" class="simge" target="_blank" rel="noreferrer" title="GitHub'da yıldız ver" aria-label="GitHub'da yıldız ver"></a>
+        </div>
         <a id="kahve" class="simge" target="_blank" rel="noreferrer" title="Kahve ısmarla" aria-label="Kahve ısmarla"></a>
         <button id="tema" class="simge" type="button" title="Tema" aria-label="Tema"></button>
         <button id="yenile" class="simge" type="button" title="Yenile" aria-label="Yenile"></button>
+        <button id="zil" class="simge" type="button" title="Bildirimler" aria-label="Bildirimler"></button>
       </div>
     </header>
     <div id="icerik"></div>
