@@ -1,6 +1,7 @@
 {
  "surum": "1.12.0",
  "yenilikler": [
+  "Güncelle düğmesi çıkmıyorsa (Brave): ZIP'i indirip aç, içindeki dosyaların hepsini kopyala, itu-kampus klasörünün içine yapıştır (Değiştir de), sonra bu sayfayı yenile",
   "Üstte bildirim kutusu: silene kadar duruyor",
   "Mezuniyet bölümü: kalan dersler, akademik durum, staj",
   "Takvim'de aylık akademik takvim (yeni bir site izni ister)",
