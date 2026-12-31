@@ -1,9 +1,9 @@
 // Kepler'den okunan öğrenci ekranları: mezuniyet, staj, akademik takvim ve danışman.
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, bicim, gunBasi, gunFarki, yazSayi } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, transkriptAl, akademikTakvimTurleri, akademikTakvimDonemleri, akademikTakvimAl } from "./obs.js";
+import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl, akademikTakvimTurleri, akademikTakvimDonemleri, akademikTakvimAl } from "./obs.js";
 import { OturumKapali } from "./mail.js";
-import { portalStajAl, PORTAL_STAJ, PORTAL_ANA } from "./portal.js";
+import { portalStajAl, portalTablolariAl, PORTAL_STAJ, PORTAL_ANA, PORTAL_BURS, PORTAL_OTOPARK } from "./portal.js";
 import { kalanlar } from "./mezuniyet.js";
 import { gecmisKur, kok as dersKoku, gectiMi } from "./onsart.js";
 import { pencere } from "./kampus.js";
@@ -148,27 +148,58 @@ export function borcAc(kaynak) {
   });
 }
 
-// Belge bellekte durur; pencere kapanınca bırakılır. İmzalı belge yerine geçmez.
-export function transkriptAc(kaynak) {
-  const ic = h("div"), dugmeler = [[false, "Türkçe"], [true, "İngilizce"]].map(([en, ad]) => h("button", { type: "button", "aria-pressed": String(!en), onclick: () => sec(en) }, ad));
+// Belge bellekte durur; pencere kapanınca bırakılır. belgeler: [Kepler'deki ad, düğme yazısı, dosya adı]
+function belgeAc(kaynak, baslik, belgeler, not) {
+  const ic = h("div"), dugmeler = belgeler.map((b) => h("button", { type: "button", onclick: () => sec(b) }, b[1]));
   let adres = "", no = 0;
   const birak = () => { if (adres) URL.revokeObjectURL(adres); adres = ""; };
-  function sec(en) {
+  function sec(b) {
     const benim = ++no;
-    dugmeler.forEach((b, i) => b.setAttribute("aria-pressed", String(!!i === en)));
+    dugmeler.forEach((d, i) => d.setAttribute("aria-pressed", String(belgeler[i] === b)));
     doldur(ic, async () => {
-      const belge = await transkriptAl(en);
+      const belge = await belgeAl(b[0]);
       if (benim !== no || !ic.isConnected) return [...ic.childNodes];
       birak(); adres = URL.createObjectURL(belge);
-      return [h("iframe.belge", { src: adres, title: "Transkript" }), h("div.dugmeler", h("a.ana", { href: adres, download: en ? "transcript.pdf" : "transkript.pdf" }, "İndir"), h("a.ikincil", { href: adres, target: "_blank" }, "Yeni sekmede aç", ikon("dis"))), h("p.taslakNot", "Bu bir önizlemedir. Resmî belgeyi Öğrenci İşleri ya da e-Devlet verir.")];
+      return [h("iframe.belge", { src: adres, title: baslik }), h("div.dugmeler", h("a.ana", { href: adres, download: b[2] }, "İndir"), h("a.ikincil", { href: adres, target: "_blank" }, "Yeni sekmede aç", ikon("dis"))), h("p.taslakNot", not)];
     });
   }
-  pencere(kaynak, "dosya", "Transkript", h("div.planSec", { role: "group", "aria-label": "Dil" }, dugmeler), ic);
-  sec(false);
+  pencere(kaynak, "dosya", baslik, belgeler.length > 1 && h("div.planSec", { role: "group", "aria-label": "Dil" }, dugmeler), ic);
+  sec(belgeler[0]);
   ic.closest("dialog")?.addEventListener("close", () => { no++; birak(); }, { once: true });
 }
+export const transkriptAc = (kaynak) => belgeAc(kaynak, "Transkript", [["TranskriptOnizleme", "Türkçe", "transkript.pdf"], ["TranskriptIngilizceOnizleme", "İngilizce", "transcript.pdf"]], "Bu bir önizlemedir. Resmî belgeyi Öğrenci İşleri ya da e-Devlet verir.");
+export const mikroKrediAc = (kaynak) => belgeAc(kaynak, "Mikrokredi", [["MikroKrediOnizleme", "", "mikrokredi.pdf"]], "Bu, Kepler'in önizlemesidir.");
 
 const ITU_TAKVIM = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/TR/akademik-takvim/";
+export function kayitGecmisiAc(kaynak) {
+  const ic = h("div");
+  pencere(kaynak, "yaz", "Kayıt geçmişi", ic);
+  doldur(ic, async () => {
+    const l = await kayitGecmisiAl();
+    return [l.length ? h("ul.portalListe", l.map((i) => h("li", h("b", i.zaman ? new Date(i.zaman).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Tarihi yok"),
+      i.sonuclar.map((r) => h(`p.kayitSonuc${r.oldu ? ".oldu" : ""}`, h("span", `${r.islem}: ${r.ders || `CRN ${r.crn}`}${r.ders ? ` (CRN ${r.crn})` : ""}`), h("strong", r.oldu ? "Yapıldı" : r.neden)))))) : h("p.bosluk", "Kepler'de ders kayıt denemen görünmüyor.")];
+  });
+}
+
+// Portal'daki tablo sayfaları: burs başvuruları ve otopark aboneliği. Saklanmaz.
+function portalPenceresi(kaynak, simge, baslik, adres, bolumler, bos, not) {
+  const ic = h("div");
+  pencere(kaynak, simge, baslik, ic);
+  const dolu = async () => {
+    ic.replaceChildren(iskelet());
+    const ac = h("div.dugmeler", h("a.ikincil", { href: adres, target: "_blank", rel: "noreferrer" }, "Portal'da aç", ikon("dis")));
+    try {
+      const tablolar = await portalTablolariAl(adres), l = bolumler.map((ad, i) => [ad, tablolar[i] ?? []]).filter(([, satirlar]) => satirlar.length);
+      ic.replaceChildren(...(l.length ? l.flatMap(([ad, satirlar]) => [h("h3.araBaslik", ad), h("ul.portalListe", satirlar.map((s) => h("li", h("b", s[0][1]), h("p", s.slice(1).map(([k, v]) => `${k}: ${v}`).join(", ")))))]) : [h("p.bosluk", bos)]), ...(not ? [h("p.taslakNot", not)] : []), ac);
+    } catch (hata) {
+      ic.replaceChildren(h("p.bosluk", hata instanceof OturumKapali ? "Portal'a giriş yapman gerekiyor." : `Portal okunamadı: ${hata.message}`), h("div.dugmeler", h("a.ana", { href: PORTAL_ANA, target: "_blank", rel: "noreferrer" }, "Portal'a giriş yap"), h("button.ikincil", { type: "button", onclick: dolu }, "Tekrar dene")));
+    }
+  };
+  dolu();
+}
+export const bursAc = (kaynak) => portalPenceresi(kaynak, "para", "Burs", PORTAL_BURS, ["Başvuruların"], "Kayıtlı burs başvurun yok.", "Yeni başvuru Portal'dan yapılır.");
+export const otoparkAc = (kaynak) => portalPenceresi(kaynak, "araba", "Otopark", PORTAL_OTOPARK, ["Aktif abonelikler", "Geçmiş abonelikler"], "Otopark aboneliğin görünmüyor.", "Abonelik almak ve iptal etmek için Portal'ı kullan.");
+
 export function akademikTakvimAc(kaynak) {
   const liste = h("div", { "aria-live": "polite" });
   const tur = h("select", { "aria-label": "Takvim türü" }), donem = h("select", { "aria-label": "Dönem" }), secim = h("div.secimler.formAlan", { hidden: true }, tur, donem);

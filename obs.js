@@ -344,16 +344,17 @@ export async function akademikDurumAl() {
   if (!l.length) throw new Error("Kepler'de akademik durum bilgin görünmüyor.");
   return l;
 }
-// Borç ve transkript yalnız pencerede gösterilir, saklanmaz.
+// Borç ve belgeler yalnız pencerede gösterilir, saklanmaz.
 export async function borcAl() {
   const al = await oturumlu();
   const donemler = ((await al("DonemListesi/")).ogrenciDonemListesi ?? []).filter((d) => d.donemKodu);
   const l = await Promise.all(donemler.map(async (d) => (tamamMi(await al(`BorcBilgisi/${d.donemKodu}`)).ogrenciBorcList ?? []).map((b) => ({ donem: d.akademikDonemAdi ?? "", tur: b.borcTipi ?? "", tutar: b.borcMiktari, son: +new Date(b.sonOdemeTarihi) || 0, odendi: b.odendiMi === true, odeme: +new Date(b.odemeTarihi) || 0, durum: b.borcDurumu ?? "" }))));
   return l.flat();
 }
-export async function transkriptAl(ingilizce) {
-  const al = await oturumlu(), { belgeAsByteArray: b } = tamamMi(await al(`Belgeler/${ingilizce ? "TranskriptIngilizceOnizleme" : "TranskriptOnizleme"}`));
-  if (!b) throw new Error("Kepler transkripti vermedi.");
+// ad: TranskriptOnizleme, TranskriptIngilizceOnizleme ya da MikroKrediOnizleme
+export async function belgeAl(ad) {
+  const al = await oturumlu(), { belgeAsByteArray: b } = tamamMi(await al(`Belgeler/${ad}`));
+  if (!b) throw new Error("Kepler bu belgeyi vermedi.");
   return new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: "application/pdf" });
 }
 // Kepler'in verdiği kayıt aralığı; tarih henüz belli değilse null.
@@ -361,4 +362,18 @@ export async function kayitZamaniAl() {
   const al = await oturumlu(), k = (await al("Takvim/KayitZamaniKontrolu")).kayitZamanKontrolResult;
   const bas = Date.parse(k?.baslangicTarihi ?? ""), bit = Date.parse(k?.bitisTarihi ?? "");
   return bas ? { bas, bit: bit || 0, acik: k.ogrenciSinifaKayitOlabilir === true } : null;
+}
+
+// Ders kayıt denemelerinin sonucu. İstekteki kimlik numarası alınmaz.
+const KAYIT_SONUCU = { VAL01: "Öğrencilik engelin var", VAL02: "Kayıt zamanın değildi", VAL03: "Bu dersi bu dönem zaten alıyorsun", VAL04: "Ders planında yok", VAL05: "Kredi sınırını aşıyor", VAL06: "Kontenjan dolu", VAL07: "Bu dersten AA ile geçmişsin", VAL08: "Ders bölümüne açık değil", VAL09: "Saati başka dersinle çakışıyor", VAL10: "Bu CRN'e kayıtlı değildin", VAL11: "Önşartı sağlamıyorsun", VAL12: "Ders bu dönem açık değil", VAL14: "Sistem geçici olarak kapalıydı", VAL16: "Süren başka bir işlem vardı", VAL17: "Sistem bakımdaydı", VAL18: "Özellik engeli var", VAL19: "Lisans dersi olduğu için alınamadı", VAL21: "Çok sık denedin, bir saat beklemen istendi", VAL22: "CC ve üstü aldığın ders yükseltmeye alınamaz", VAL23: "Bu ders grubundan alınabilecek sayı doldu" };
+export async function kayitGecmisiAl() {
+  const al = await oturumlu();
+  const [istekler, donemler] = await Promise.all([al("Sinif/DersKayitIstekleri"), al("DonemListesi/")]);
+  // CRN'in ders kodu yalnız kayıtlı olduğun derslerden bilinir.
+  const siniflar = await Promise.all((donemler.ogrenciDonemListesi ?? []).slice(0, 4).map((d) => al(`sinif/KayitliSinifListesi/${d.akademikDonemId}`).then((x) => x.kayitSinifResultList ?? [], () => [])));
+  const dersler = new Map(siniflar.flat().map((s) => [String(s.crn), `${s.bransKodu} ${s.dersKodu}`]));
+  return (istekler.dersKayitIstekListesi ?? []).map((i) => ({
+    zaman: +new Date(i.timeStamp) || 0,
+    sonuclar: [["ecrnResultList", "Ekleme"], ["scrnResultList", "Bırakma"]].flatMap(([alan, islem]) => (i.responseBody?.[alan] ?? []).map((r) => ({ islem, crn: String(r.crn), ders: dersler.get(String(r.crn)) ?? String(r.resultData?.doAlinanDers ?? "").trim(), oldu: r.statusCode === 0, neden: r.statusCode === 0 ? "" : KAYIT_SONUCU[r.resultCode] ?? r.resultCode ?? "Yapılamadı" }))),
+  })).filter((i) => i.sonuclar.length).sort((a, b) => b.zaman - a.zaman);
 }

@@ -86,3 +86,20 @@ export async function portalStajAl() {
   if (!yanit.ok) throw new Error(`Portal ${yanit.status}`);
   return stajlariAyikla(new DOMParser().parseFromString(await yanit.text(), "text/html"));
 }
+
+// ---- Burs ve otopark: sayfadaki tablolar, yalnız okunur ----
+export const PORTAL_BURS = `${PORTAL}/apps/ogrenci/burs-islemleri/`;
+export const PORTAL_OTOPARK = `${PORTAL}/apps/hizmetler/otopark-hizmetleri/otopark-aboneligi.aspx`;
+// Her tablo, başlık adlarıyla eşlenmiş satırlara çevrilir. Tek hücreli satır "kayıt yok" yazısıdır; "İşlem" sütunu düğmedir.
+export function tablolariAyikla(doc) {
+  return [...(doc.querySelector("#page-wrapper") ?? doc.body).querySelectorAll("table")].filter((t) => t.rows.length > 1).map((t) => {
+    const basliklar = [...t.rows[0].cells].map((c) => trMetin(c.querySelector("th") ?? c));
+    return [...t.rows].slice(1).filter((r) => r.cells.length === basliklar.length).map((r) => [...r.cells].map((c, i) => [basliklar[i], trMetin(c)]).filter(([ad, deger]) => ad && deger && ad !== "İşlem")).filter((s) => s.length);
+  });
+}
+export async function portalTablolariAl(adres) {
+  const yanit = await fetch(adres, { credentials: "include" }), son = new URL(yanit.url);
+  if (son.origin !== PORTAL || /login/i.test(son.pathname)) throw new OturumKapali();
+  if (!yanit.ok) throw new Error(`Portal ${yanit.status}`);
+  return tablolariAyikla(new DOMParser().parseFromString(await yanit.text(), "text/html"));
+}
