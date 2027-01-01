@@ -1,6 +1,6 @@
 # Verilerin nerede?
 
-**Senin tarayıcında.** İTÜ Kampüs'ün sunucusu, kullanıcı hesabı, reklamı ya da kullanım takibi yok. Kendin geri bildirim göndermedikçe geliştirici senin hiçbir bilgini görmez.
+**Senin tarayıcında.** İTÜ Kampüs'ün kendi sunucusu, kullanıcı hesabı ya da reklamı yok. Kullanım ölçümünü açmadıkça ve geri bildirim göndermedikçe geliştirici senden hiçbir şey görmez.
 
 ## Nasıl çalışıyor?
 Girişi İTÜ'nün kendi sayfasında yaparsın. Eklenti, tarayıcında açık olan o oturumla sayfaları senin yerine okur ve tek ekranda gösterir. Şifreni istemez, görmez, saklamaz.
@@ -35,6 +35,19 @@ Bunlar ayrıca şifrelenmez. Bilgisayarında aynı tarayıcı profilini kullanan
 Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya, yüklediğin ödev, mesaj panosuna yazdığın ileti ve açtığın yardım talebi. Bunlar da doğrudan İTÜ'nün sistemine gider.
 
 **Geri bildirim** kutusu isteğe bağlıdır ve İTÜ'ye değil, geliştiricinin Google tablosuna (`script.google.com`) gider. Giden şeyler: verdiğin puanlar, yazdığın metin, türü, eklentinin sürümü, aynı gönderim iki kez yazılmasın diye rastgele bir numara ve adın. Adın Ninova'dan gelir ve kutuda değiştirilemez; **İsmimi gizle**'yi seçersen gönderilmez. Şikayetler isimle gönderilir. Ders, not ya da mail bilgin gitmez.
+
+**Kullanım ölçümü** isteğe bağlıdır. İlk açılışta sorulur; **Evet** demedikçe hiçbir şey ölçülmez ve gönderilmez. Açarsan günde en çok bir kez geliştiricinin Google tablosuna (`script.google.com`) şunlar gider:
+- hangi sayfada kaç saniye kaldığın, sayfaları hangi sırayla gezdiğin ve en son hangisinden çıktığın
+- ara, bildirimler, ayarlar, yenile ve geri bildirim düğmelerine kaç kez bastığın
+- gün, eklentinin sürümü ve her ziyaret ile bu kurulum için üretilen rastgele numaralar
+
+Kurulum numarası aynı tarayıcıdan gelen ziyaretleri birbirine bağlar; adınla, öğrenci numaranla ya da mailinle eşleştirilmez. Sayfalar yalnız genel adıyla yazılır ("Mail", "Notlar"); hangi dersi, notu ya da maili açtığın gitmez. Her sitede olduğu gibi bağlantıyı ve IP adresini Google görür; IP adresi geliştiriciye iletilmez, tabloya yazılmaz. Bu bilgiler yalnız İTÜ Kampüs'ü geliştirmek için kullanılır, satılmaz ve başkasıyla paylaşılmaz.
+
+**Ayarlar > Gizlilik**'ten istediğin zaman kapatabilirsin; kapatınca bekleyen kayıtlar ve kurulum numaran tarayıcından silinir. Daha önce gidenlerin silinmesini istersen kapatmadan önce oradaki numarayı geri bildirim kutusundan yaz.
+
+**CRN'leri kayda doldur** (Program taslağı): planındaki CRN'leri Kepler'in ders kayıt sayfasındaki kutulara yazar, kaydı göndermez. CRN'ler bunun için en çok 10 dakika tarayıcında bekler, yazılınca silinir.
+
+**Çıkış yap** (Ayarlar): İTÜ sitelerinin bu tarayıcıdaki oturum çerezlerini siler. Çerezler yalnız bunun için kullanılır, okunup saklanmaz ve hiçbir yere gönderilmez.
 
 ## Nasıl silerim?
 Eklentiyi tarayıcıdan kaldır. Sakladığı her şey onunla birlikte silinir.

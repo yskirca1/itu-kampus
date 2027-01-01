@@ -5,6 +5,7 @@ import { pencere } from "./kampus.js";
 // belgeler/geribildirim.gs dağıtımının adresi. Boşken kutu panelde hiç görünmez.
 const ADRES = "https://script.google.com/macros/s/AKfycbwn294zGGHoAdd6wJZD-WsulVoJJ1_oj-C1Ojuz8_4HVsBbH-abmksm9PCN3HO4H74p/exec";
 export const geriBildirimAcik = ADRES !== "";
+export const SAYAC_ADRES = ADRES; // kullanım ölçümü de aynı tabloya yazar (sayac.js)
 
 const HAFTALIK = 10, HAFTA_MS = 7 * 864e5; // kişi başına son 7 günde
 const sonGonderimler = async () => ((await chrome.storage.local.get("geriZamanlar")).geriZamanlar ?? []).filter((z) => Date.now() - z < HAFTA_MS);

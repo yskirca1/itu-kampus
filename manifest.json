@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "İTÜ Kampüs",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Ninova, Kepler, portal ve İTÜ mailini izler. Resmi değildir.",
-  "permissions": ["alarms", "notifications", "storage", "offscreen"],
+  "permissions": ["alarms", "notifications", "storage", "offscreen", "cookies"],
   "host_permissions": ["https://ninova.itu.edu.tr/*", "https://obs.itu.edu.tr/*", "https://portal.itu.edu.tr/*", "https://webmail.itu.edu.tr/*", "https://yardim.itu.edu.tr/*", "https://girisv3.itu.edu.tr/*", "https://www.takvim.sis.itu.edu.tr/*"],
   "action": { "default_title": "Paneli aç", "default_icon": { "16": "icon16.png", "32": "icon32.png" } },
   "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon.png" },
+  "content_scripts": [{ "matches": ["https://obs.itu.edu.tr/*"], "js": ["kayit.js"] }],
   "background": { "service_worker": "background.js", "type": "module" }
 }

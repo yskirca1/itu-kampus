@@ -1,5 +1,5 @@
 // Ders programı taslağı: şubeleri okur, planlara ekletir, çakışma ve önşartları söyler.
-import { KEPLER_GIRIS } from "./ortam.js";
+import { KEPLER_GIRIS, sekmeAc } from "./ortam.js";
 import { h, ikon, dis, saat, tost } from "./arac.js";
 import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, denkDersler, kayitZamaniAl, ACIK_ISTEK } from "./obs.js";
 import { kalanlar, programYeniMi, butunKodlar } from "./mezuniyet.js";
@@ -8,7 +8,7 @@ import { izgara, sinirlar } from "./takvim.js";
 import { pencere } from "./kampus.js";
 import { programiAyikla, onsartlariAyikla, onsartCozumle, gecmisKur, degerlendir, gerekenler, yapraklar, cakisanlar, gectiMi, kok as dersKoku, GUN_ADI } from "./onsart.js";
 
-const ACIK = `${OBS}/public`, SAYFA = `${ACIK}/DersProgram`, TASLAK = `${OBS}/ogrenci/DersKayitIslemleri/DersKayitTaslak`;
+const ACIK = `${OBS}/public`, SAYFA = `${ACIK}/DersProgram`, TASLAK = `${OBS}/ogrenci/DersKayitIslemleri/DersKayitTaslak`, KAYIT = `${OBS}/ogrenci/DersKayitIslemleri/DersKayit`;
 const SEVIYELER = [["LS", "Lisans", 2], ["OL", "Önlisans", 1], ["LU", "Lisansüstü", 3], ["LUI", "Lisansüstü 2. öğretim", 5]];
 const TONLAR = [255, 30, 155, 310, 75, 200, 350, 115, 280, 50, 175, 330];
 const PLANLAR = ["A", "B", "C"];
@@ -344,14 +344,20 @@ function planCiz() {
   const gunSayisi = Math.max(5, ...olaylar.map((o) => o.gun + 1));
   const gunler = GUN_ADI.slice(0, gunSayisi).map((ad, i) => ({ ad, uyar: (o) => o.gun === i }));
   const kopyala = async () => { await navigator.clipboard.writeText(secilen.map((s) => s.crn).join(" ")); tost("CRN'ler kopyalandı."); };
+  // Kutuları kayit.js doldurur; kaydı göndermek kullanıcıya kalır.
+  const doldur = async () => {
+    const crnler = [...new Set(secilen.map((s) => String(s.crn)).filter((c) => /^\d{5}$/.test(c)))];
+    await chrome.storage.local.set({ crnIsi: { crnler, zaman: Date.now() } });
+    sekmeAc(KAYIT);
+  };
   planKutu.replaceChildren(
     h("div.planSec", { role: "group", "aria-label": "Plan" }, PLANLAR.map((p) => h("button", { type: "button", "aria-pressed": String(p === d.aktif), onclick: async () => { d.aktif = p; kaydet(); await kosullariHesapla(); ciz(); } }, `Plan ${p}`, d.planlar[p].length > 0 && h("small", String(d.planlar[p].length))))),
     hizliEkle(secilen),
     izgara(gunler, olaylar, (o) => subeAc(o.sube), sinirlar(olaylar)),
     secilen.length ? h("div.planListe", secilen.map((s) => h("div.planDers", { stil: { "--ton": s.ton } }, h("div", h("b.kod", s.kod), h("b", s.ad), h("small", [`CRN ${s.crn}`, s.hoca].filter(Boolean).join(", ")), sorunListesi(notlar.get(s.crn))),
       h("button.simge", { type: "button", title: "Çıkar", "aria-label": `${s.kod} dersini çıkar`, onclick: () => cikar(s) }, ikon("kapat")))),
-    h("div.dugmeler", h("button.ana", { type: "button", onclick: kopyala }, "CRN'leri kopyala"), h("a.ikincil", { href: TASLAK, target: "_blank", rel: "noreferrer" }, "Kepler'de taslak", ikon("dis"))),
-    h("p.taslakNot", "Bu plan yalnız sende durur, Kepler'e kayıt yapmaz. Muaf olduğun dersler önşart denetimine girmeyebilir."))
+    h("div.dugmeler", h("button.ana", { type: "button", onclick: doldur }, "CRN'leri kayda doldur"), h("button.ikincil", { type: "button", onclick: kopyala }, "CRN'leri kopyala"), h("a.ikincil", { href: TASLAK, target: "_blank", rel: "noreferrer" }, "Kepler'de taslak", ikon("dis"))),
+    h("p.taslakNot", "“CRN'leri kayda doldur”, Kepler'in ders kayıt sayfasını açıp CRN'leri kutulara yazar; kaydı sen gönderirsin. Plan yalnız sende durur. Muaf olduğun dersler önşart denetimine girmeyebilir."))
       : h("p.bosluk", "Yukarıdan branş, ders ve şube seç; hemen programda görünür."));
 }
 

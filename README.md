@@ -4,7 +4,7 @@
 
 Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ödev, dosya, not ve yoklama girilince bildirim gönderir.
 
-> **Verilerin sende kalır.** İTÜ Kampüs'ün sunucusu yok. Şifreni istemez. Notların, maillerin ve ayarların yalnız senin tarayıcında durur; eklenti sadece İTÜ'nün kendi siteleriyle konuşur. Ayrıntısı: [GIZLILIK.md](GIZLILIK.md)
+> **Verilerin sende kalır.** İTÜ Kampüs'ün kendi sunucusu yok; sen izin vermedikçe kullanım ölçülmez. Şifreni istemez. Notların, maillerin ve ayarların yalnız senin tarayıcında durur; eklenti sadece İTÜ'nün kendi siteleriyle konuşur. Ayrıntısı: [GIZLILIK.md](GIZLILIK.md)
 
 <img src="belgeler/bugun.png" width="800" alt="Bugün ekranı, örnek verilerle">
 <img src="belgeler/dersler.png" width="800" alt="Ders yoklaması, örnek verilerle">
@@ -18,7 +18,7 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
 - **Ödevler:** açıklaması, istenen dosya biçimi, panelden yükleme. Bir hafta kalınca sarı, son gün kırmızı yanar
 - **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
-- **Program taslağı:** yeni dönemin derslerinden haftalık plan, çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler, şu an aldığın ve önşartla bağlı dersler
+- **Program taslağı:** yeni dönemin derslerinden haftalık plan, CRN'leri Kepler'in kayıt sayfasına doldurma (kaydı sen gönderirsin), çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler, şu an aldığın ve önşartla bağlı dersler
 - **Mezuniyet ve staj:** Kepler'in hesabıyla kalan derslerin, kredilerin ve sayılan staj günlerin
 - **Akademik durum:** dönem dönem kredi ve ortalamaların, transkript, mikrokredi, borç, ders kayıt geçmişi, burs, otopark ve danışman
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı

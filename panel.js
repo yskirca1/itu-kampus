@@ -27,6 +27,8 @@ import { OBS_NOTLAR } from "./obs.js";
 import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, alinanGorunumu, ogrenciYenile, hocaBaglari } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
+import { sayacAyari } from "./sayac.js";
+import { tumundenCik } from "./cikis.js";
 import { krediYazi, krediToplami } from "./kredi.js";
 import { acilisAc, acilisBitir, acilisIlerle, acilisVar } from "./acilis.js";
 
@@ -405,7 +407,7 @@ function ayarlarAc(kaynak) {
     ["palet", "Görünüm", () => [h("div.temaSec", { role: "group", "aria-label": "Görünüm" }, gorunumler), h("div.renkSec", { role: "group", "aria-label": "Renk" }, renkler), h("div.ozelSec", seciciler.map((s) => s.el)), sifirla,
       h("label.ayarSatir.camSec", h("input", { type: "checkbox", checked: temaOku().cam, onchange: (e) => temaKaydet({ cam: e.target.checked }) }), h("span", "Cam tuşlar"))]],
     raptiye && !matchMedia("(max-width: 760px)").matches && ["liste", "Menü", () => [h("label.ayarSatir", h("input", { type: "checkbox", checked: raptiye.getAttribute("aria-pressed") === "true", onchange: () => raptiye.click() }), h("span", "Sol menü hep açık dursun"))]],
-    ["kilit", "Gizlilik", () => [h("p.taslakNot", dis("https://github.com/yskirca1/itu-kampus/blob/main/GIZLILIK.md", "Verilerin nerede? ", ikon("dis")))]],
+    ["kilit", "Gizlilik", () => [sayacAyari(), h("p.taslakNot", dis("https://github.com/yskirca1/itu-kampus/blob/main/GIZLILIK.md", "Verilerin nerede? ", ikon("dis")))]],
     ["yardim", "Hakkında", () => [h("p.taslakNot", `İTÜ Kampüs ${chrome.runtime.getManifest().version}`), h("div.dugmeler", geriBildirimAcik && h("button.ikincil", { type: "button", onclick: (e) => geriBildirimAc(e.currentTarget) }, "Geri bildirim gönder"), dis("https://github.com/yskirca1/itu-kampus", "GitHub ", ikon("dis")))]],
   ].filter(Boolean);
   const govde = h("div");
@@ -414,8 +416,23 @@ function ayarlarAc(kaynak) {
   const liste = (odak) => {
     ust.replaceChildren(ikon("ayarlar"), h("h2", "Ayarlar"), kapat);
     const satirlar = sayfalar.map(([simge, ad]) => h("button.ayarGit", { type: "button", onclick: () => ac(ad) }, ikon(simge), h("span", ad), ikon("sag")));
-    govde.replaceChildren(...satirlar);
+    const cik = h("button.ayarGit.cikis", { type: "button", onclick: cikisSor }, ikon("cikis"), h("span", "Çıkış yap"));
+    govde.replaceChildren(...satirlar, ...(chrome.cookies ? [cik] : [])); // Safari paketinde çerez izni yok
     satirlar[sayfalar.findIndex(([, ad]) => ad === odak)]?.focus();
+  };
+  // Yanlışlıkla basılmasın: önce sorulur.
+  const cikisSor = () => {
+    const vazgec = h("button.ikincil", { type: "button", onclick: () => liste() }, "Vazgeç");
+    const evet = h("button.ana.tehlike", { type: "button", onclick: async () => {
+      evet.disabled = true; evet.setAttribute("aria-busy", "true");
+      const kalan = await tumundenCik();
+      document.getElementById("ayrinti").close();
+      tost(kalan ? "Bazı oturumlar kapatılamadı. İTÜ sekmesinden çıkış yap." : "İTÜ hesaplarından çıkış yapıldı.");
+      document.getElementById("yenile").click();
+    } }, "Çıkış yap");
+    ust.replaceChildren(ikon("cikis"), h("h2", "Çıkış yap"), kapat);
+    govde.replaceChildren(h("p", "Ninova, Kepler, portal, İTÜ maili ve İTÜ Yardım oturumların kapanır; açık İTÜ sekmelerin de çıkış yapmış olur."), h("div.dugmeler", evet, vazgec));
+    vazgec.focus();
   };
   const ac = (ad) => {
     const [simge, , icerik] = sayfalar.find((s) => s[1] === ad);

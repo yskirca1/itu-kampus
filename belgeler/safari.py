@@ -23,6 +23,7 @@ m["permissions"] = ["alarms", "scripting", "storage"]
 m["background"] = {"scripts": ["safari-arka.js"], "service_worker": "safari-arka.js", "preferred_environment": ["document", "service_worker"]}
 m["action"]["default_popup"] = "safari-ac.html"
 m["content_scripts"] = [{"matches": ["https://obs.itu.edu.tr/*"], "js": ["safari-sekme.js"], "run_at": "document_start"},
+                        {"matches": ["https://obs.itu.edu.tr/*"], "js": ["kayit.js"]},
                         {"matches": ["https://girisv3.itu.edu.tr/*"], "js": ["safari-cikis.js"], "run_at": "document_start"}]
 (cikis / "manifest.json").write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 p = (cikis / "panel.html").read_text(encoding="utf-8")

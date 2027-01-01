@@ -97,20 +97,32 @@ function stajKarti(s) {
     s.belgeler.length > 0 && h("details", { open: acik.has(anahtar), ontoggle: (e) => acik[e.target.open ? "add" : "delete"](anahtar) }, h("summary", h("b", gecersiz ? "Belgeler" : eksik.length ? `${eksik.length} belge yüklenmemiş` : "Belgeler tamam"), ikon("asagi")),
       h("ul.belgeler", s.belgeler.map((b) => h(`li${b.tamam ? ".tamam" : b.istege ? ".istege" : ""}`, h("i"), h("span", b.ad), h("small", b.tamam ? b.tarih || "Yüklendi" : b.istege ? "İstenirse" : "Yüklenmemiş"))))));
 }
-function stajCiz({ kepler, portal, portalHata }) {
+// Kepler yalnız kaydı açılmış stajları listeler. Mezuniyet hesabındaki toplamdan eksik kalan gün, henüz başlanmamış zorunlu stajdır.
+function eksikStaj(gunler, zorunlu) {
+  const gun = (zorunlu?.gerek ?? 0) - gunler.reduce((t, x) => t + x.gerek, 0);
+  if (gun <= 0) return [];
+  // Kepler eksik stajın adını vermez; Endüstri Mühendisliği'nde iki zorunlu staj vardır: üretim ve yönetim.
+  const var_ = gunler.map((x) => x.tur.toLocaleLowerCase("tr")), cift = /endüstri müh|industrial eng/i.test(zorunlu.program) && gunler.length === 1;
+  const tur = cift && /üretim/.test(var_[0]) ? "Yönetim Stajı" : cift && /yönetim/.test(var_[0]) ? "Üretim Stajı" : gunler.length ? "Kalan zorunlu staj" : "Zorunlu staj";
+  return [{ tur, gun: 0, gerek: gun, yok: true }];
+}
+function stajCiz({ kepler, portal, portalHata, zorunlu }) {
   const gunler = [...Map.groupBy(kepler ?? [], (s) => s.tur || "Staj")].map(([tur, l]) => ({ tur, gun: l.reduce((t, s) => t + (Number(s.gun) || 0), 0), gerek: Math.max(0, ...l.map((s) => Number(s.gerek) || 0)) })).filter((x) => x.gerek > 0);
+  if (kepler) gunler.push(...eksikStaj(gunler, zorunlu));
   const kayitli = (kepler ?? []).map((s) => h("div.kalanDers.staj", h("span", h("b", s.yer || "Yeri yazmıyor"), h("small", [tarih(s.bas), tarih(s.bit)].filter(Boolean).join(" – "))), h(`small.rozet${Number(s.gun) > 0 ? ".iyi" : ""}`, Number(s.gun) > 0 ? `${s.gun} gün sayıldı` : "Henüz sayılmadı")));
   return h("div",
-    gunler.length > 0 && h("div.olcutler", gunler.map((x) => h(`div.olcut${x.gun >= x.gerek ? ".tamam" : ""}`, kova(Math.min(1, x.gun / x.gerek), 0), h("small", x.tur), h("b", `${x.gun} / ${x.gerek} gün`)))),
+    gunler.length > 0 && h("div.olcutler", gunler.map((x) => h(`div.olcut${x.gun >= x.gerek ? ".tamam" : ""}`, kova(Math.min(1, x.gun / x.gerek), 0), h("small", x.tur), h("b", `${x.gun} / ${x.gerek} gün`), x.yok && h("small", "Kepler'de henüz kaydı yok")))),
     portal?.length ? portal.map(stajKarti) : kayitli.length ? kayitli : !portalHata && h("div.bosDurum", ikon("canta"), h("h3", "Staj kaydın yok"), h("p", "Portal'dan başvurunca durumu ve belgeleri burada görünür.")),
     portalHata && h("p.taslakNot", portalHata === "kapali" ? ["Başvuru durumu ve belgeler için ", dis(PORTAL_ANA, "Portal'a giriş yap"), ", sonra Yenile'ye bas."] : `Portal'daki staj bilgisi okunamadı: ${portalHata}`),
     kepler == null && h("p.taslakNot", "Kepler'e giriş yapmadığın için sayılan ve gereken günler gösterilemiyor."),
     h("p.taslakNot", "Belge yüklemek ve yeni staj başlatmak için Portal'ı kullan."), h("div.dugmeler", h("a.ikincil", { href: PORTAL_STAJ, target: "_blank", rel: "noreferrer" }, "Portal'da staj işlemleri", ikon("dis"))));
 }
 async function stajTopla() {
-  const [k, p] = await Promise.allSettled([stajAl(), portalStajAl()]);
+  const [k, p, m] = await Promise.allSettled([stajAl(), portalStajAl(), mezuniyetAl()]);
+  // Çift anadalda stajın hangi programa ait olduğu listede yazmadığından eksik hesabı yalnız tek programda yapılır.
+  const programlar = m.value ?? (await chrome.storage.local.get("mezuniyet")).mezuniyet?.programlar ?? [], gereken = programlar.length === 1 && programlar[0].olcut.find((o) => o.ad === "Staj günü");
   if (k.status === "rejected" && p.status === "rejected") throw k.reason;
-  return { kepler: k.value ?? null, portal: p.value ?? null, portalHata: p.status === "rejected" ? (p.reason instanceof OturumKapali ? "kapali" : p.reason.message) : "" };
+  return { zorunlu: gereken ? { gerek: gereken.gerek, program: `${programlar[0].ad} ${programlar[0].plan}` } : null, kepler: k.value ?? null, portal: p.value ?? null, portalHata: p.status === "rejected" ? (p.reason instanceof OturumKapali ? "kapali" : p.reason.message) : "" };
 }
 const staj = ekran("stajlar", stajTopla, stajCiz);
 
