@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "İTÜ Kampüs",
-  "version": "1.12.2",
+  "version": "1.12.3",
   "description": "Ninova, Kepler, portal ve İTÜ mailini izler. Resmi değildir.",
   "permissions": ["alarms", "notifications", "storage", "offscreen"],
   "host_permissions": ["https://ninova.itu.edu.tr/*", "https://obs.itu.edu.tr/*", "https://portal.itu.edu.tr/*", "https://webmail.itu.edu.tr/*", "https://yardim.itu.edu.tr/*", "https://girisv3.itu.edu.tr/*", "https://www.takvim.sis.itu.edu.tr/*"],

@@ -1,9 +1,8 @@
 {
- "surum": "1.12.2",
+ "surum": "1.12.3",
  "yenilikler": [
   "Güncelle düğmesi çıkmıyorsa (Brave): ZIP'i indirip aç, içindeki dosyaların hepsini kopyala, itu-kampus klasörünün içine yapıştır (Değiştir de), sonra bu sayfayı yenile",
-  "Yeni açılış ekranı: arı okunan sitelerin peteğini dolduruyor",
-  "Yeni logo: arı"
+  "Menüde logo ve ad yeniden düzenlendi"
  ],
  "dosyalar": {
   "GIZLILIK.md": "507b55d8e9c89a8bfa60264c50d1e78aee0d1fa1da2db32c0cbcde9b111e4bef",
@@ -37,7 +36,7 @@
   "logolar/ninova.png": "2145e73f682b53bbaeee2c3b6b7173e59e3cc96fab2a2318ddd3db0ce64ad6c6",
   "logolar/yardim.png": "1cf61cdb3f470ca293c83e1620d91211497fb5fef2e55e5813890387b41b1c0c",
   "mail.js": "e493a1e426eb786c5aaad66148c45d6320d4519c6c2be874c5960fa2866c2e37",
-  "manifest.json": "be39e2a94bd2638be325d632a86b715f24eec516d9f2373c56d9e5de0cfa5fb1",
+  "manifest.json": "c4650301d1cea1966a0d43aad70a41aeaec4d9077758a4a698d200748e205cf9",
   "mesaj.js": "db6b60fd320d46327196113775eec1bf2a2f54133d11786934495ec50ba6983d",
   "mezuniyet.js": "cbf2eb59df3af84d4b66bf62ccdd89c75e365eaaf4fad0a621819c340314e1e5",
   "ninova.js": "8ae7466081065545775da662dcd4718317c9e0622d9b2c219f3057e6347c64b5",
@@ -52,8 +51,8 @@
   "oku.js": "a0b4a1e703b4e6db047e0364f98c3f0fab7aab42a97ab62a6fbd80ff58810c41",
   "onsart.js": "1893b9912436ea6564cd9aa9f2d7d31fd815cfa79a8b62d8c30a1eec96eb00c0",
   "ortam.js": "075f4c6ae6ba2594978956e3ad8a3462cbb0f97ea58bd9772bb778210e68565f",
-  "panel.css": "74df548eeaa4784b375d498af9b26b78ef078134bb74056a6dedbdb51d71b619",
-  "panel.html": "c57ce903b998cf6e43086f583952a9155515ffe4f80ff2496d6c3540af2aae7e",
+  "panel.css": "3b1d689ab1d43675f8c20f8c733adc2b721d58a560e74db4dcc63535c12d751b",
+  "panel.html": "1159afeaaae3890f3f777cc3172e35f61413f7f37ec56c5cc97a3d5ee1607820",
   "panel.js": "db7f0abb3f47cfee6777114e183c7d7bb5b1cd3054ac8090e18c087d3c5a474e",
   "portal.js": "9391d58ec524c38f8363d729fa7aee132d16c54c892e72aff42a2b954815e7e9",
   "posta.js": "9de232dbf2b88de7a86bb2c0702741029ccbb2e3023dcbd5da332b85155c0b7f",
