@@ -10,6 +10,7 @@ import { kova } from "./su.js";
 import { gecmisKur, kok as dersKoku, gectiMi, harfSirasi } from "./onsart.js";
 import { krediAl } from "./kredi.js";
 import { pencere } from "./kampus.js";
+import { keplerUyarisi, kepleriGoster } from "./yanmenu.js";
 
 const iskelet = () => h("div.iskelet", h("i"), h("i"), h("i"), h("i"));
 
@@ -17,7 +18,7 @@ function uyari(hata, tekrar) {
   const kapali = hata instanceof OturumKapali;
   return h("div.bosDurum", h("h3", kapali ? (SAFARI ? "Açık bir Kepler sekmesi gerekiyor" : "Kepler'e giriş yapman gerekiyor") : "Kepler'den okunamadı"),
     h("p", kapali ? "Kepler yeni sekmede açılır. Giriş yapıp dönünce burası dolar." : hata.message),
-    h("div.dugmeler", kapali && h("a.ana", { href: OBS_NOTLAR, target: "_blank", rel: "noreferrer" }, KEPLER_GIRIS), h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene")));
+    h("div.dugmeler", kapali ? h("a.ana", { href: OBS_NOTLAR, target: "_blank", rel: "noreferrer" }, KEPLER_GIRIS) : h("button.ikincil", { type: "button", onclick: kepleriGoster }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"), h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene")));
 }
 
 // Önce depodaki son hâl gösterilir, sonra Kepler'den tazelenir. Giriş yapılıp dönülünce kendiliğinden yeniden dener.
@@ -50,7 +51,7 @@ function grupIci(kutu, r, gecmis) {
   gruplar.get(r.grup).then((l) => kutu.replaceChildren(...(l.length ? [h("ul.grupDers", l.map((d) => {
     const g = gecmis?.get(dersKoku(d.kod));
     return h("li", h("b", d.kod), h("span", d.ad), g?.suruyor ? h("small", "Bu dönem alıyorsun") : g?.harf && h(`small${gectiMi(g.harf) ? "" : ".hata"}`, g.harf));
-  }))] : [h("p.bosluk", "Bu grupta ders görünmüyor.")])), (hata) => kutu.replaceChildren(h("p.bosluk", hata instanceof OturumKapali ? "Kepler oturumun kapalı." : `Dersler okunamadı: ${hata.message}`)));
+  }))] : [h("p.bosluk", "Bu grupta ders görünmüyor.")])), (hata) => kutu.replaceChildren(keplerUyarisi(hata instanceof OturumKapali ? "Kepler oturumun kapalı." : `Dersler şu an okunamadı (${hata.message}).`, () => { kutu.replaceChildren(iskelet()); grupIci(kutu, r, gecmis); })));
 }
 function kalanSatir(r, gecmis) {
   const ozet = [h("b.dersKod", kodYaz(r)), h("span", h("b", r.ad), h("small", r.suruyor ? (r.secmeli ? `Bu dönem ${r.surenKod} dersini alıyorsun` : r.surenKod ? `Yerine denk sayılan ${r.surenKod} dersini alıyorsun` : "Bu dönem alıyorsun") : r.kaldi ? r.neden : r.secmeli ? "Bu gruptan bir ders seçeceksin" : null)), h("small.kredi", r.kredi != null && `${yazSayi(r.kredi, 1)} kredi`)];

@@ -20,10 +20,10 @@ const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumart
 // Kepler'in oturumu girişten 6 saat sonra biter, sayfa okumak onu uzatmaz. İTÜ'nün ortak girişi açıksa bu adres
 // şifre sormadan yeni 6 saat verir. Şifre gerekiyorsa yalnız giriş sayfası döner, bir şey değişmez.
 const YENILE_MS = 30 * 60000;
-export async function obsYenile() {
+export async function obsYenile(hemen = false) {
   if (SAFARI) return; // oturumu Kepler sekmesi kendisi yeniler
   const { keplerYenileme = 0 } = await chrome.storage.local.get("keplerYenileme");
-  if (Date.now() - keplerYenileme < YENILE_MS) return;
+  if (!hemen && Date.now() - keplerYenileme < YENILE_MS) return;
   const yanit = await fetch(`${OBS}/login/auth/login?ReturnUrl=%2Fogrenci%2F`, { credentials: "include" });
   if (yanit.ok && new URL(yanit.url).origin === OBS) await chrome.storage.local.set({ keplerYenileme: Date.now() });
 }
@@ -83,7 +83,7 @@ async function jetonIste() {
 async function getir(anahtar, yol) {
   const yanit = await fetch(`${OBS}/api/ogrenci/${yol}`, { credentials: SAFARI ? "omit" : "include", headers: { Authorization: `Bearer ${anahtar}` } });
   if (SAFARI && yanit.status === 401) { await chrome.storage.session.remove("keplerAnahtar"); throw new OturumKapali(); }
-  if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
+  if (!yanit.ok) throw Object.assign(new Error(`Kepler ${yanit.status}`), { kod: yanit.status });
   return yanit.json();
 }
 
@@ -153,8 +153,22 @@ export async function mezuniyetAl() {
   if (!okunan.length) throw sonuc.find((s) => s.status === "rejected")?.reason ?? new Error("Kepler'de mezuniyet bilgin görünmüyor.");
   return okunan;
 }
-export async function grupDersleriAl(grup) {
+// Aynı anda birçok istek hata verirse oturum yalnız bir kez tazelenir.
+let tazeleme = { zaman: 0, is: null };
+const tazele = () => { if (Date.now() - tazeleme.zaman > 6e4) tazeleme = { zaman: Date.now(), is: obsYenile(true).catch(() => {}) }; return tazeleme.is; };
+// Oturum açık görünürken Kepler 500 verebiliyor: oturum tazelenip bir kez daha sorulur.
+export async function grupDersleriAl(grup, yeniden = true) {
   const al = await oturumlu();
+  if (yeniden) {
+    try { return await grupOku(al, grup); } catch (hata) {
+      if (!(hata.kod >= 500)) throw hata;
+      await tazele();
+      return grupDersleriAl(grup, false);
+    }
+  }
+  return grupOku(al, grup);
+}
+async function grupOku(al, grup) {
   return (tamamMi(await al(`GrupDersBilgi/${grup}`)).grupDersBilgiList ?? []).map((d) => ({ kod: String(d.dersKodu ?? "").replace(/\s+/g, " ").trim(), ad: d.dersAdi ?? "", kredi: d.kredisi }));
 }
 export async function stajAl() {

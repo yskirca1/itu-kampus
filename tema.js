@@ -7,15 +7,16 @@
   // Rengin üstünde hangisi daha iyi okunuyorsa o: beyaz ya da siyaha yakın.
   const acikYazi = (r) => 1.05 / (parlaklik(r) + .05) >= (parlaklik(r) + .05) / .055;
 
+  // Hiç renk seçmemiş olan Mavi görür. Şarap, panel.css'in kendi renkleridir; o seçilince data-renk konmaz.
   globalThis.temaOku = () => {
     let t = {};
     try { t = JSON.parse(localStorage.getItem("tema")) ?? {}; } catch { /* bozuk kayıt: varsayılan tema */ }
-    return { cam: t.cam !== false, gorunum: t.gorunum ?? "", renk: t.renk ?? "", ana: RENK.test(t.ana) && !ESKI_ANA.includes(t.ana) ? t.ana : "#4a1018", yan: RENK.test(t.yan) ? t.yan : "#e2431d" };
+    return { cam: t.cam !== false, gorunum: t.gorunum ?? "", renk: t.renk || "mavi", ana: RENK.test(t.ana) && !(ESKI_ANA.includes(t.ana) || (t.ana === "#4a1018" && t.renk !== "ozel")) ? t.ana : "#1a3666", yan: RENK.test(t.yan) ? t.yan : "#e2431d" };
   };
   globalThis.temaUygula = () => {
     const { cam, gorunum, renk, ana, yan } = temaOku();
     if (cam) kok.dataset.cam = "acik"; else delete kok.dataset.cam;
-    for (const [ad, deger] of [["tema", gorunum], ["renk", renk]]) if (deger) kok.dataset[ad] = deger; else delete kok.dataset[ad];
+    for (const [ad, deger] of [["tema", gorunum], ["renk", renk === "sarap" ? "" : renk]]) if (deger) kok.dataset[ad] = deger; else delete kok.dataset[ad];
     const ozel = renk === "ozel" ? {
       "--anaRenk": ana, "--yanRenk": yan, "--koyuYazi": acikYazi(ana) ? "#ffffff" : "#0b0f0f", "--vurguYazi": acikYazi(yan) ? "#ffffff" : "#0b0f0f",
       "--yon": acikYazi(ana) ? -1 : 1, "--isik": `oklch(from ${yan} ${acikYazi(ana) ? .76 : .48} c h)`,

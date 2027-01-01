@@ -9,6 +9,24 @@ const sinirla = (n) => Math.min(EN.cok, Math.max(EN.az, Math.round(n) || EN.ilk)
 // Çekmece açıkken fare menünün dışındadır ama menü açık kalmalıdır.
 let ac = () => {};
 export const menuyuTut = (acik) => ac(acik, acik ? 0 : 220);
+// Kepler okunamayınca: menü açılır, alttaki Kepler bağlantısı birkaç saniye yanıp söner.
+let gosterme;
+export function kepleriGoster() {
+  const yan = document.getElementById("yan");
+  document.body.classList.remove("keplerGoster");
+  void yan.offsetWidth; // art arda basılınca yanıp sönme baştan başlasın
+  document.body.classList.add("keplerGoster");
+  ac(true, 0);
+  clearTimeout(gosterme);
+  gosterme = setTimeout(() => { document.body.classList.remove("keplerGoster"); if (!yan.matches(":hover")) ac(false, 0); }, 6000);
+}
+// Giriş yapılıp panele dönülünce kendiliğinden yeniden denenir.
+export function keplerUyarisi(yazi, tekrar) {
+  const kutu = h("div.keplerUyari", { role: "status" }, h("p", yazi), h("div.dugmeler",
+    h("button.ikincil", { type: "button", onclick: () => { kepleriGoster(); addEventListener("focus", () => kutu.isConnected && tekrar(), { once: true }); } }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"),
+    h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene")));
+  return kutu;
+}
 const kaydet = () => chrome.storage.local.set({ yanMenu: { sabit, en } });
 
 export async function yanMenuKur() {

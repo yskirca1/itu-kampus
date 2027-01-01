@@ -83,6 +83,11 @@ async function karar(izin) {
 }
 const vaat = () => h("p.sayacVaat", "Adın, öğrenci numaran, notların ve maillerin ", h("strong", "TOPLANMAYACAKTIR."));
 
+// İlk kurulumda önce açılış ekranı oynar; soru onun üstünü kapatmasın diye panel açılınca gelir.
+const acilistanSonra = (is) => {
+  let bos = 0;
+  const saat = setInterval(() => { bos = document.getElementById("acilis") || document.visibilityState !== "visible" ? 0 : bos + 1; if (bos >= 4) { clearInterval(saat); is(); } }, 300);
+};
 // İlk açılışta bir kez sorulur; iki düğmeden birine basınca panele geçilir.
 function sor() {
   const sec = async (izin) => { kutu.remove(); await karar(izin); };
@@ -108,7 +113,7 @@ export function sayacAyari() {
 }
 
 if (SAYAC_ADRES) {
-  depo.get("olcumIzni").then(({ olcumIzni }) => { if (olcumIzni === undefined) sor(); else if (olcumIzni === true) { basla(); gonder(); } });
+  depo.get("olcumIzni").then(({ olcumIzni }) => { if (olcumIzni === undefined) acilistanSonra(sor); else if (olcumIzni === true) { basla(); gonder(); } });
   // Başka sekmede kapatılırsa burada da durur.
   chrome.storage.onChanged.addListener((d, alan) => { if (alan === "local" && d.olcumIzni?.newValue === false) { acik = false; ziyaret = null; isaret = null; } });
   addEventListener("hashchange", sayfaDegisti);

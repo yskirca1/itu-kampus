@@ -4,6 +4,7 @@ import { h, ikon, dis, sayi, yazSayi } from "./arac.js";
 import { donemleriAl, donemNotlari, OBS_NOTLAR } from "./obs.js";
 import { OturumKapali } from "./mail.js";
 import { notlariBirlestir } from "./veri.js";
+import { kepleriGoster } from "./yanmenu.js";
 
 let kok, model, donemler, secili, acik = new Set(), istek = 0, girisBekliyor = false;
 const notlar = new Map(); // dönem no -> dersler; önce depodaki son hâl gösterilir, sonra tazelenir
@@ -56,7 +57,7 @@ function hataCiz(hata) {
   const kapali = hata instanceof OturumKapali;
   girisBekliyor = kapali;
   const uyari = h("div.bosDurum", h("h3", kapali ? (SAFARI ? "Açık bir Kepler sekmesi gerekiyor" : "Kepler'e giriş yapman gerekiyor") : "Notlar okunamadı"), h("p", kapali ? (SAFARI ? "Kepler yeni sekmede açılır, açık kalsın. Dönünce notların gelir." : "Giriş yeni sekmede açılır. Dönünce notların gelir.") : hata.message),
-    h("div.dugmeler", kapali && h("a.ana", { href: OBS_NOTLAR, target: "_blank" }, SAFARI ? KEPLER_GIRIS : "Giriş yap"), h("button.ikincil", { type: "button", onclick: baslat }, "Tekrar dene")));
+    h("div.dugmeler", kapali && h("a.ana", { href: OBS_NOTLAR, target: "_blank" }, SAFARI ? KEPLER_GIRIS : "Giriş yap"), !kapali && h("button.ikincil", { type: "button", onclick: kepleriGoster }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"), h("button.ikincil", { type: "button", onclick: baslat }, "Tekrar dene")));
   if (donemler && notlar.has(secili)) { ciz(); kok.append(uyari); } else { if (donemler) ciz(); else kok.replaceChildren(); kok.querySelector(".iskelet")?.remove(); kok.append(uyari); }
 }
 

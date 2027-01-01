@@ -376,11 +376,11 @@ function aramaAc() {
 
 // ---- Ayarlar ----
 const TEMALAR = [["", "Sistem", "ekran"], ["acik", "Açık", "gunes"], ["koyu", "Koyu", "ay"]];
-const RENKLER = [["", "Şarap"], ["gece", "Gece mavisi"], ["petrol", "Petrol"], ["mavi", "Mavi"], ["mor", "Mor"], ["yesil", "Yeşil"], ["bordo", "Bordo"], ["gri", "Gri"]];
+const RENKLER = [["mavi", "Mavi"], ["gece", "Gece mavisi"], ["petrol", "Petrol"], ["sarap", "Şarap"], ["mor", "Mor"], ["yesil", "Yeşil"], ["bordo", "Bordo"], ["gri", "Gri"]];
 function ayarlarAc(kaynak) {
   const sec = (degisen) => { temaKaydet(degisen); isaretle(); };
   const gorunumler = TEMALAR.map(([id, ad, simge]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ gorunum: id }) }, ikon(simge), ad));
-  const ozelOrnek = h("i"), renkler = [...RENKLER.map(([id, ad]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ renk: id }) }, h("i", { "data-renk": id || "sarap" }), ad)),
+  const ozelOrnek = h("i"), renkler = [...RENKLER.map(([id, ad]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ renk: id }) }, h("i", { "data-renk": id }), ad)),
     h("button", { type: "button", "data-id": "ozel", onclick: () => sec({ renk: "ozel" }) }, ozelOrnek, "Kendi renklerim")];
   // Renk seçilince tema kendiliğinden "Kendi renklerim" olur ve hemen kaydedilir.
   const rgb = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16)).join(", ");
@@ -484,7 +484,7 @@ function durumCiz(v) {
   $("durum").title = v.hata ?? "";
   $("baglantilar").replaceChildren(...GIRIS.map(([ad, anahtar, url]) => {
     const kapali = v[anahtar] === false;
-    return h(`a${kapali ? ".kapali" : ""}`, { href: url, target: "_blank", title: kapali ? `${ad} oturumu kapalı` : `${ad} sitesini aç` }, h("i"), h("span", kapali ? (ad === "Kepler" && SAFARI && KEPLER_SEKME[v.keplerSekme]) || `${ad}'a giriş yap`.replace("Kepler'a", "Kepler'e").replace("Mail'a", "Mail'e").replace("Ninova'a", "Ninova'ya") : ad));
+    return h(`a${kapali ? ".kapali" : ""}`, { "data-ad": ad, href: url, target: "_blank", title: kapali ? `${ad} oturumu kapalı` : `${ad} sitesini aç` }, h("i"), h("span", kapali ? (ad === "Kepler" && SAFARI && KEPLER_SEKME[v.keplerSekme]) || `${ad}'a giriş yap`.replace("Kepler'a", "Kepler'e").replace("Mail'a", "Mail'e").replace("Ninova'a", "Ninova'ya") : ad));
   }), ...(v.hata ? [h("p", v.hata)] : []));
 }
 

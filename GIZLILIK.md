@@ -45,7 +45,7 @@ Kurulum numarası aynı tarayıcıdan gelen ziyaretleri birbirine bağlar; adın
 
 **Ayarlar > Gizlilik**'ten istediğin zaman kapatabilirsin; kapatınca bekleyen kayıtlar ve kurulum numaran tarayıcından silinir. Daha önce gidenlerin silinmesini istersen kapatmadan önce oradaki numarayı geri bildirim kutusundan yaz.
 
-**CRN'leri kayda doldur** (Program taslağı): planındaki CRN'leri Kepler'in ders kayıt sayfasındaki kutulara yazar, kaydı göndermez. CRN'ler bunun için en çok 10 dakika tarayıcında bekler, yazılınca silinir.
+**CRN'leri doldur** (Program taslağı ve Kepler'in ders kayıt sayfasının üstündeki etiket): planındaki CRN'leri Kepler'in ders kayıt sayfasındaki kutulara yazar, kaydı göndermez. CRN'ler bunun için en çok 10 dakika tarayıcında bekler, yazılınca silinir.
 
 **Çıkış yap** (Ayarlar): İTÜ sitelerinin bu tarayıcıdaki oturum çerezlerini siler. Çerezler yalnız bunun için kullanılır, okunup saklanmaz ve hiçbir yere gönderilmez.
 

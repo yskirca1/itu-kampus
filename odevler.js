@@ -73,7 +73,7 @@ export function odevlerGorunumu(model, id) {
 }
 
 function odevSayfasi(o, ders) {
-  const govde = h("div", h("div.iskelet", h("i"), h("i"), h("i"))), acikMi = () => !o.bitis || o.bitis > new Date();
+  const govde = h("div.odevGovde", h("div.iskelet", h("i"), h("i"), h("i"))), acikMi = () => !o.bitis || o.bitis > new Date();
   const yukle = async () => {
     try {
       cizGovde(await odevOku(o.id, acikMi()));
@@ -82,19 +82,21 @@ function odevSayfasi(o, ders) {
         h("button.ikincil", { type: "button", onclick: yukle }, ikon("yenile"), "Yeniden dene"));
     }
   };
-  const cizGovde = (a) => govde.replaceChildren(
+  // Geniş ekranda iki sütun: solda ödev, sağda kaydırırken yerinde duran teslim bölümü. Dar ekranda alt alta gelir.
+  const cizGovde = (a) => govde.replaceChildren(h("div.odevSol",
     h("section", h("h3", "Açıklama"), h("div.odevAciklama", a.aciklama ? baglantili(a.aciklama) : "Hoca açıklama yazmamış.")),
     a.kaynaklar.length ? h("section", h("h3", "Hocanın eklediği dosyalar"), h("ul.dosyalar", a.kaynaklar.map((d) => {
       const u = /\.([a-z0-9]{1,5})$/i.exec(d.ad)?.[1]?.toLowerCase() ?? "link";
       return h("li", h("a", { href: d.url, target: "_blank" }, h("i.uzanti", { "data-u": u }, u), h("b", d.ad), h("small", d.boyut)));
-    }))) : "",
-    a.indir ? h("section", h("h3", "Yüklediğin dosyalar"), indirme(o)) : "",
+    }))) : ""), h("aside.odevTeslim", { "aria-label": "Teslim" },
+    o.bitis && h("p.odevKalan", h("b", kalanSure(o.bitis)), teslimMetni(o.bitis)),
     h("section", h("h3", "İstenen dosyalar"), a.yukleme ? yuklemeFormu(o, a.yukleme.alanlar) : [
       h("ul.odevIstenen", a.istenenler.map((x) => h("li", h("b", x.ad || "Dosya"), h("small", x.uzantilar.join(", ") || "Biçim belirtilmemiş")))),
-      h("p.bosluk", acikMi() ? "Ninova'da yükleme şu an açık değil." : "Teslim süresi doldu, Ninova artık dosya kabul etmiyor.")]));
+      h("p.bosluk", acikMi() ? "Ninova'da yükleme şu an açık değil." : "Teslim süresi doldu, Ninova artık dosya kabul etmiyor.")]),
+    a.indir && h("section", h("h3", "Yüklediğin dosyalar"), indirme(o))));
   yukle();
   return h("div.odevSayfa", { stil: { "--ton": ders?.ton ?? 200 } }, h("a.geri", { href: "#odevler" }, ikon("sol"), "Ödevler"),
-    h("header", h("h2", o.baslik), h("p", [ders?.ad, o.bitis && teslimMetni(o.bitis), o.bitis && kalanSure(o.bitis)].filter(Boolean).join(", ")), dis(o.id, "Ninova'da aç", ikon("dis"))), govde);
+    h("header", h("h2", o.baslik), h("p", ders?.ad, o.bitis && h("span.odevUstTeslim", `${ders?.ad ? ", " : ""}${teslimMetni(o.bitis)}, ${kalanSure(o.bitis)}`)), dis(o.id, "Ninova'da aç", ikon("dis"))), govde);
 }
 
 function indirme(o) {
@@ -112,6 +114,9 @@ function indirme(o) {
   } }, ikon("indir"), "ZIP olarak indir");
   return [h("div.dugmeler", dugme), hata];
 }
+
+// Ninova: "Dosyayı 01 Ocak 2027 22:23 tarihinde sisteme yüklediniz." Tanınmazsa olduğu gibi gösterilir.
+const yuklenme = (durum) => { const m = /(\d{1,2}) (\p{L}+) (\d{4}) (\d{2}:\d{2})/u.exec(durum ?? ""); return m ? `Yüklendi, ${Number(m[1])} ${m[2]} ${m[4]}` : durum || "Yüklendi"; };
 
 function yuklemeFormu(o, ilkAlanlar) {
   const secilen = new Map(), kap = h("div.odevYukle");
@@ -144,10 +149,11 @@ function yuklemeFormu(o, ilkAlanlar) {
       const dosya = secilen.get(a.alan);
       const girdi = h("input", { type: "file", accept: a.uzantilar.join(",") || null, disabled: suruyor, "aria-label": `${a.ad || "Dosya"} seç`, onchange: (e) => sec(a, e.target.files[0]) });
       const kutu = h("label.dosyaSec", { ondragover: (e) => { e.preventDefault(); kutu.classList.add("ustte"); }, ondragleave: () => kutu.classList.remove("ustte"), ondrop: (e) => { e.preventDefault(); kutu.classList.remove("ustte"); sec(a, e.dataTransfer.files[0]); } },
-        girdi, ikon(dosya ? "dosya" : "ek"), h("span", dosya ? [h("b", dosya.name), h("small", boyut(dosya.size))] : [h("b", a.yuklu ? "Yeni dosya seç" : "Dosya seç"), h("small", "ya da buraya sürükle")]));
-      return h("div.odevAlan", h("div", h("b", a.ad || "Dosya"), h("small", a.uzantilar.length ? `Kabul edilen: ${a.uzantilar.join(", ")}` : "Her biçim olur")),
-        h(`p${a.yuklu ? ".yuklu" : ""}`, a.yuklu && ikon("tik"), a.durum || "Dosyayı henüz göndermediniz."), kutu,
-        dosya && !suruyor && h("button.metinDugme", { type: "button", onclick: () => { secilen.delete(a.alan); ciz(); } }, "Seçimi kaldır"));
+        girdi, ikon(dosya ? "dosya" : a.yuklu ? "tik" : "ek"), h("span", h("b", a.ad || "Dosya"), h("small", dosya ? `${dosya.name}, ${boyut(dosya.size)}` : a.yuklu ? yuklenme(a.durum) : `Henüz yüklenmedi${a.uzantilar.length ? `, ${a.uzantilar.join(" ya da ")}` : ""}`)),
+        h("strong", dosya || a.yuklu ? "Değiştir" : "Dosya seç"));
+      kutu.title = a.durum || ""; // tıklayınca ya da üstüne dosya sürükleyince seçilir
+      if (dosya) kutu.classList.add("secili"); else if (a.yuklu) kutu.classList.add("yuklenmis");
+      return h("div.odevAlan", kutu, dosya && !suruyor && h("button.metinDugme", { type: "button", onclick: () => { secilen.delete(a.alan); ciz(); } }, "Seçimi kaldır"));
     }), eskisi ? h("p.odevUyariYazi", "Ninova'daki eski dosyan silinir, yerine bu kaydedilir.") : "", hata,
     h("div.dugmeler", h("button.ana", { type: "button", disabled: suruyor || !secilen.size, onclick: gonder }, ikon("gonder"), suruyor ? "Gönderiliyor" : "Ödevi gönder")));
   };

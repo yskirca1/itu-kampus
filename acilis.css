@@ -1,8 +1,8 @@
 /* İlk okuma ekranı. Renkler panelin temasından gelir; arı logodaki gibi açıkta lacivert, koyuda sarı. */
 #acilis { --ari: light-dark(#002d62, #ffb81c); --bal: light-dark(#ffbe2e, #f2a20c); position: fixed; inset: 0; z-index: 50; display: grid; align-content: center; justify-items: center; padding: 24px; background: var(--zemin); color: var(--yazi); text-align: center; overflow: hidden; }
 #acilis > * { position: relative; }
-#acilis h2 { margin-top: 26px; font-size: clamp(24px, 3.2vh, 32px); font-weight: 700; letter-spacing: -.02em; }
-#acilis p { margin-top: 6px; font-size: 16px; color: var(--soluk); }
+#acilis h2 { margin-top: 24px; font-size: clamp(24px, 3.2vh, 32px); font-weight: 700; letter-spacing: -.02em; }
+#acilis p { margin-top: 8px; font-size: 16px; color: var(--soluk); }
 #acilis button { margin-top: 20px; min-height: 44px; padding: 0 20px; border-radius: 12px; font-weight: 600; color: var(--yazi); background: var(--ustune); transition: opacity .2s; }
 #acilis button:hover { background: var(--cizgi); } #acilis.hazir button { opacity: 0; pointer-events: none; }
 #acilis .acilisCizim { width: min(440px, 100%); position: static; }
@@ -16,7 +16,7 @@
 .aBal { transform: translateY(74px); transition: transform 1s cubic-bezier(.3, .9, .3, 1); } .aBal path { fill: var(--bal); animation: aDalga 2.6s linear infinite; }
 @keyframes aDalga { to { transform: translateX(100px); } }
 .aSimge { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.aGoz text { fill: currentColor; font-size: 20px; font-weight: 700; } .aGoz .aHal { font-size: 14.5px; font-weight: 500; opacity: .72; }
+.aGoz text { fill: currentColor; font-size: 20px; font-weight: 700; } .aGoz .aHal { font-size: 14px; font-weight: 500; opacity: .72; }
 .aGoz.dolu { color: #2b1b00; transition: color .5s .15s; animation: aNabiz .55s cubic-bezier(.3, 0, .3, 1); }
 .aGoz.dolu .aBal { transform: translateY(-112px); } .aGoz.dolu .aKenar { stroke: var(--bal); } .aGoz.dolu .aHal { opacity: .85; }
 @keyframes aNabiz { 40% { transform: scale(1.07); } }
@@ -33,5 +33,5 @@
 /* Çıkış: panel logonun altıgeninden açılır. */
 #acilis.biter { pointer-events: none; animation: aKapi .75s cubic-bezier(.7, 0, .25, 1) both; }
 @keyframes aKapi { from { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(var(--mx) + 0vmax) calc(var(--my) + -0.001vmax), calc(var(--mx) + 0.000866vmax) calc(var(--my) + -0.0005vmax), calc(var(--mx) + 0.000866vmax) calc(var(--my) + 0.0005vmax), calc(var(--mx) + 0vmax) calc(var(--my) + 0.001vmax), calc(var(--mx) + -0.000866vmax) calc(var(--my) + 0.0005vmax), calc(var(--mx) + -0.000866vmax) calc(var(--my) + -0.0005vmax), calc(var(--mx) + 0vmax) calc(var(--my) + -0.001vmax), 0 0); } to { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, calc(var(--mx) + 0vmax) calc(var(--my) + -125vmax), calc(var(--mx) + 108.25vmax) calc(var(--my) + -62.5vmax), calc(var(--mx) + 108.25vmax) calc(var(--my) + 62.5vmax), calc(var(--mx) + 0vmax) calc(var(--my) + 125vmax), calc(var(--mx) + -108.25vmax) calc(var(--my) + 62.5vmax), calc(var(--mx) + -108.25vmax) calc(var(--my) + -62.5vmax), calc(var(--mx) + 0vmax) calc(var(--my) + -125vmax), 0 0); } }
-@media (max-height: 560px) { #acilis h2 { margin-top: 12px; } #acilis button { margin-top: 10px; } .aSahne { max-height: 52vh; } }
+@media (max-height: 560px) { #acilis h2 { margin-top: 12px; } #acilis button { margin-top: 12px; } .aSahne { max-height: 52vh; } }
 @media (prefers-reduced-motion: reduce) { #acilis *, #acilis.biter { animation: none !important; } #acilis.biter { opacity: 0; transition: opacity .2s; } .aBal { transition: none; } }
