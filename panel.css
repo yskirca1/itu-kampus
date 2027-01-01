@@ -547,7 +547,20 @@ body:has(#odevUyari button) #icerik { padding-bottom: 150px; }
 .ayIzgara { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .ayBaslik { font-size: 13px; color: var(--soluk); padding: 0 8px; }
 .ayGun { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-height: 84px; padding: 6px 8px; border-radius: 10px; text-align: left; color: inherit; background: var(--ustune); overflow: hidden; } .ayGun b { font-size: 15px; } .ayGun small { font-size: 11.5px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-left: 6px; border-left: 2px solid var(--vurgu); } .ayGun small.bitis { border-left-color: var(--bag); } .ayGun small.fazla { border: 0; color: var(--soluk); } .ayGun i { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--vurgu); }
 .ayGun.surenVar { box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--vurgu) 35%, transparent); } .ayGun.bugun b { color: var(--vurgu); } .ayGun[aria-pressed=true] { outline: 2px solid var(--vurgu); outline-offset: -2px; }
-.ayListe { margin-top: 20px; } .ayListe h3 { margin: 12px 0 4px; font-size: 17px; } .ayListe .akademik { max-height: none; margin-top: 0; }
+.ayListe { margin-top: 24px; } .ayListe h3 { margin: 16px 0 10px; font-size: 19px; }
+/* Gün ayrıntıları kart kart: satır kısa kalsın diye geniş ekranda iki sütun; çizgi rengi takvimdekiyle aynı (kırmızı başlıyor, koyu son gün). */
+.ayListe .akademik { max-height: none; margin-top: 0; overflow: visible; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); gap: 12px; }
+.ayListe .akademik li { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 16px 18px; border: 0; border-left: 4px solid var(--vurgu); border-radius: 12px; background: var(--yan); }
+.ayListe .akademik li.sonGun { border-left-color: var(--koyu); }
+.ayListe .akademik b { font-size: 16px; line-height: 1.55; max-width: 66ch; }
+.ayListe .akademik p { align-items: center; justify-content: space-between; gap: 8px 12px; color: var(--yazi); font-size: 14px; }
+.ayListe .akademik strong { padding: 3px 11px; border-radius: 99px; background: color-mix(in srgb, var(--vurgu) 13%, transparent); white-space: nowrap; }
+/* Geniş ekranda ayrıntılar takvimin yanında durur: güne basınca kaydırmadan okunur. */
+@media (min-width: 1100px) {
+  .akademikAy { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 26%, 380px); column-gap: 22px; align-items: start; } .akademikAy > * { grid-column: 1; min-width: 0; }
+  .akademikAy > .ayListe { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 12px; margin-top: 0; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .ayListe h3:first-child { margin-top: 10px; } .ayListe .akademik li { gap: 10px; padding: 14px; } .ayListe .akademik b { font-size: 15px; line-height: 1.5; }
+}
 @media (max-width: 760px) { .ayGun { min-height: 48px; align-items: center; } .ayGun small { display: none; } .ayGun i { display: block; } }
 .suAn { margin-bottom: 18px; } .suAn li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--cizgi); } .suAn span { display: grid; } .suAn small { color: var(--soluk); } .suAn li.yok small { color: var(--hata); font-weight: 600; } .suAn li.suruyor small { color: var(--vurgu); font-weight: 600; }
 .suAn .subeSatir { margin: 4px 0; } .suAn .subeSatir li { display: grid; grid-template-columns: none; gap: 0; padding: 6px 0 6px 10px; border: 0; border-left: 3px solid var(--cizgi); margin-bottom: 4px; } .suAn .subeSatir b { font-weight: 600; font-size: 14px; } .suAn small.cakisma, .suAn small.acilmadi { color: var(--hata); font-weight: 600; } .suAn li.var .subeSatir small:not(.cakisma), .suAn .subeSatir small:not(.cakisma) { color: var(--soluk); font-weight: 400; }

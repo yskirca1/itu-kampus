@@ -68,7 +68,7 @@ function ciz() {
   });
   const o = (liste ?? []).filter((x) => x.bas <= secili && x.bit >= secili).sort((a, b) => (a.bit - a.bas) - (b.bit - b.bas));
   const siradaki = o.length ? [] : (liste ?? []).filter((x) => x.bas > secili).slice(0, 3);
-  const satir = (x) => h("li", h("b", x.ad), h("p", x.metin, h("strong", kalanYazi(x, bugun))));
+  const satir = (x) => h(x.bit === secili && x.bas !== x.bit ? "li.sonGun" : "li", h("b", x.ad), h("p", h("span", x.metin), h("strong", kalanYazi(x, bugun))));
   kok.replaceChildren(
     h("div.ayUst", h("h2", bicim(ay, { month: "long", year: "numeric" })),
       h("button.ikincil", { type: "button", "aria-label": "Önceki ay", onclick: git(-1) }, "‹"), h("button.ikincil", { type: "button", onclick: git(0) }, "Bugün"), h("button.ikincil", { type: "button", "aria-label": "Sonraki ay", onclick: git(1) }, "›"), turSec),

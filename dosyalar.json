@@ -1,15 +1,15 @@
 {
- "surum": "1.12.4",
+ "surum": "1.12.5",
  "yenilikler": [
   "Güncelle düğmesi çıkmıyorsa (Brave): ZIP'i indirip aç, içindeki dosyaların hepsini kopyala, itu-kampus klasörünün içine yapıştır (Değiştir de), sonra bu sayfayı yenile",
-  "Duyuru, dosya ve maillerde süre artık kısa yazılıyor: 5dk, 3s, 2g, 1h"
+  "Akademik takvimde gün ayrıntıları artık yanda, daha okunur"
  ],
  "dosyalar": {
   "GIZLILIK.md": "507b55d8e9c89a8bfa60264c50d1e78aee0d1fa1da2db32c0cbcde9b111e4bef",
   "LICENSE": "4e0a3ae59331605c60dbccbef2f48c8e51dfc83bd08eaffaaf845e687462aece",
   "acilis.css": "9cdf217480df87707f539aff706c39af6ad6139ad546b2e0db41749f74b13b72",
   "acilis.js": "1545fdba86c6c437ab9f14894ee66f12cbe0dcb8ecf64c0fefd4d4bc7f4ad14f",
-  "akademik.js": "efa0d30a15fd7ce17ac7f1bca37aeca5a9b5672a0796edd34b6761a4405ef57b",
+  "akademik.js": "958b1047567c1a1697207ca355742ec1bd9696cdb921e2cf826640987f578e22",
   "arac.js": "7decbe90e91e0c96c0c6a6c7056fe5b5e46c1239f3c37abaae11b46ac772c395",
   "ari-maske.png": "999548d54ec6f5aa0949d36d56b218a28d8254f52bd808935e29e8e44636fe84",
   "background.js": "860691f8c2b659305a46789d4e27acc479f7a60fa21245c2b8e400c3267835bb",
@@ -36,7 +36,7 @@
   "logolar/ninova.png": "2145e73f682b53bbaeee2c3b6b7173e59e3cc96fab2a2318ddd3db0ce64ad6c6",
   "logolar/yardim.png": "1cf61cdb3f470ca293c83e1620d91211497fb5fef2e55e5813890387b41b1c0c",
   "mail.js": "e493a1e426eb786c5aaad66148c45d6320d4519c6c2be874c5960fa2866c2e37",
-  "manifest.json": "5303b3fac0d0fe1aaef7730fb2d2cd641b60752e028e9b5f7e3cf67a6f54655b",
+  "manifest.json": "b5939bca930342d15d6083949ba6414e9fa4746c17bbbb763a5586cb080b2ae5",
   "mesaj.js": "db6b60fd320d46327196113775eec1bf2a2f54133d11786934495ec50ba6983d",
   "mezuniyet.js": "cbf2eb59df3af84d4b66bf62ccdd89c75e365eaaf4fad0a621819c340314e1e5",
   "ninova.js": "8ae7466081065545775da662dcd4718317c9e0622d9b2c219f3057e6347c64b5",
@@ -51,7 +51,7 @@
   "oku.js": "a0b4a1e703b4e6db047e0364f98c3f0fab7aab42a97ab62a6fbd80ff58810c41",
   "onsart.js": "1893b9912436ea6564cd9aa9f2d7d31fd815cfa79a8b62d8c30a1eec96eb00c0",
   "ortam.js": "075f4c6ae6ba2594978956e3ad8a3462cbb0f97ea58bd9772bb778210e68565f",
-  "panel.css": "26948bb297f9d7c0d1ae5d5bd3f71066f50fcc29e826a63ea2568b429205ae7c",
+  "panel.css": "32cd8c6ca237c8322c79b6cfb766fe8d82b48122e319bf0883bd470314c3c77a",
   "panel.html": "1159afeaaae3890f3f777cc3172e35f61413f7f37ec56c5cc97a3d5ee1607820",
   "panel.js": "6865927689cc64193b767f03b7edf4a9043816e5309d0902c196a5d65e8ff747",
   "portal.js": "9391d58ec524c38f8363d729fa7aee132d16c54c892e72aff42a2b954815e7e9",
