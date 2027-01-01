@@ -108,12 +108,21 @@ export const sayi = (s) => {
 };
 export const yazSayi = (n, basamak = 2) => n.toLocaleString("tr-TR", { maximumFractionDigits: basamak });
 
+// Instagram yorumlarındaki gibi: 5sn, 12dk, 3s, 2g, 1h, 4a, 1y. Saati bilinmeyen (tam gece yarısı) tarih gün olarak sayılır.
 export function yakinlik(t, simdi = new Date()) {
-  const fark = gunFarki(t, simdi);
-  if (fark === 0) return bicim(t, { hour: "2-digit", minute: "2-digit" }).split(" ").at(-1);
-  if (fark === 1) return "dün";
-  if (fark > 1 && fark < 7) return `${fark} gün önce`;
-  return bicim(t, { day: "numeric", month: "short", ...(t.getFullYear() !== simdi.getFullYear() && { year: "numeric" }) });
+  const gun = gunFarki(t, simdi);
+  if (gun < 0) return bicim(t, { day: "numeric", month: "short" });
+  if (!t.getHours() && !t.getMinutes() && !t.getSeconds()) { if (!gun) return "bugün"; }
+  else {
+    const sn = Math.max(0, Math.floor((simdi - t) / 1000));
+    if (sn < 60) return `${sn}sn`;
+    if (sn < 3600) return `${Math.floor(sn / 60)}dk`;
+    if (sn < 86400) return `${Math.floor(sn / 3600)}s`;
+  }
+  if (gun < 7) return `${Math.max(1, gun)}g`;
+  if (gun < 30) return `${Math.floor(gun / 7)}h`;
+  if (gun < 365) return `${Math.min(11, Math.floor(gun / 30))}a`;
+  return `${Math.floor(gun / 365)}y`;
 }
 
 // Pencere, basılan simgenin yerinden büyüyerek açılır.

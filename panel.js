@@ -428,7 +428,7 @@ function durumCiz(v) {
   if (okunuyor) isaretSayaci = setTimeout(() => yukle(false), v.taraniyor + TARAMA_MS - Date.now() + 50);
   $("yenile").disabled = okunuyor;
   $("yenile").classList.toggle("doner", okunuyor);
-  $("durum").textContent = okunuyor ? "Güncelleniyor" : v.sonKontrol ? `Güncellendi ${yakinlik(new Date(v.sonKontrol))}` : "";
+  $("durum").textContent = okunuyor ? "Güncelleniyor" : v.sonKontrol ? `Güncellendi ${new Date(v.sonKontrol).toLocaleString("tr-TR", gunFarki(new Date(v.sonKontrol), new Date()) ? { day: "numeric", month: "short" } : { hour: "2-digit", minute: "2-digit" })}` : "";
   $("durum").title = v.hata ?? "";
   $("baglantilar").replaceChildren(...GIRIS.map(([ad, anahtar, url]) => {
     const kapali = v[anahtar] === false;

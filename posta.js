@@ -13,9 +13,16 @@ let kok, listeEl, okumaEl, rayEl;
 // Webmail'in dili İngilizce olabilir: "Today 10:12", "Mon 17:28", "2026-12-18 14:56"
 const GUN = { Today: "Bugün", Mon: "Pzt", Tue: "Sal", Wed: "Çar", Thu: "Per", Fri: "Cum", Sat: "Cmt", Sun: "Paz" };
 function kisaTarih(t) {
-  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(t);
-  if (m) return yakinlik(new Date(+m[1], m[2] - 1, +m[3]));
-  return t.replace(/^[A-Z][a-z]+/, (g) => GUN[g] ?? g).replace(/^Bugün /, "");
+  const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?/.exec(t);
+  if (m) return yakinlik(new Date(+m[1], m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)));
+  const y = /^([A-Z][a-z]+) (\d{1,2}):(\d\d)$/.exec(t);
+  if (y && y[1] in GUN) { // "Today 10:12" ya da haftanın günü: en son o güne geri sayılır
+    const d = new Date();
+    if (y[1] !== "Today") d.setDate(d.getDate() - ((d.getDay() - Object.keys(GUN).indexOf(y[1]) % 7 + 6) % 7 + 1));
+    d.setHours(+y[2], +y[3], 0, 0);
+    return yakinlik(d);
+  }
+  return t.replace(/^[A-Z][a-z]+/, (g) => GUN[g] ?? g);
 }
 const harf = (ad) => (ad.replace(/[^\p{L}]/gu, "")[0] ?? "?").toLocaleUpperCase("tr");
 const ton = (metin) => [...metin].reduce((t, c) => (t * 31 + c.codePointAt(0)) % 360, 7);
