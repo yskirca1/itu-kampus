@@ -1,4 +1,4 @@
-import { h, ikon, dis, bicim, saat, gunBasi, gunEkle, gunFarki, haftaGunu, yakinlik, baglantili } from "./arac.js";
+import { h, ikon, dis, bicim, saat, gunBasi, gunEkle, gunFarki, haftaGunu, yakinlik, baglantili, tost } from "./arac.js";
 import { modelKur, olaylar, finalOlayi } from "./veri.js";
 import { dersProgrami, finalTakvimi, seritle, sinirlar } from "./takvim.js";
 import { postaGorunumu, postaYenile, yazmaAc } from "./posta.js";
@@ -20,12 +20,14 @@ import { duyuruMetni } from "./oku.js";
 import { listele } from "./mail.js";
 import { akademikGorunumu, akademikYenile } from "./akademik.js";
 import { yanMenuKur } from "./yanmenu.js";
+import { cekmeceKur, altSekmeler, altEkran, ALT } from "./cekmece.js";
 import { yerCumleleri, finalIle, sinavBasligi, baskaSinav } from "./sinavyeri.js";
 import { NINOVA } from "./ninova.js";
 import { OBS_NOTLAR } from "./obs.js";
-import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, ogrenciYenile, hocaBaglari } from "./ogrenci.js";
+import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, alinanGorunumu, ogrenciYenile, hocaBaglari } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
+import { krediYazi, krediToplami } from "./kredi.js";
 import { acilisAc, acilisBitir, acilisIlerle, acilisVar } from "./acilis.js";
 
 // Sekmeyi yenilemek yalnız ekranı tazeler, arka plan eski sürümde kalır. Dosyalar daha yeniyse eklenti kendini yeniden başlatır.
@@ -157,7 +159,7 @@ function bugunGorunumu() {
   const canliDers = canli.map((o) => h("section.canliDers", h("i", { "aria-hidden": "true" }), h("div", h("b", "Aktif uzaktan ders"), h("span", o.metin.join(", "))),
     h("a.ana", { href: o.url ?? `${NINOVA}/Kampus1`, target: "_blank", rel: "noreferrer" }, o.url ? "Aç" : "Ninova'da aç", ikon("dis"))));
 
-  return h("div", canliDers, ufuk, h("div.ikili",
+  return h("div", canliDers, ufuk, h("div.ikili.anaAlt",
     kart("zil", "Yeni", null, akis.length ? h("ul.akis", akis.map(akisSatiri)) : bosluk("Yeni duyuru, dosya ve notlar burada görünecek.")),
     h("div.yigin", hizliSimgeler(),
       kart("posta", "Mail", h("a", { href: "#posta" }, mail?.okunmamis ? `${mail.okunmamis} okunmamış` : "Tümü"),
@@ -217,7 +219,7 @@ function akisSatiri(o) {
     : ders && o.tur === "not" ? { href: dersAdresi(ders, "notlar") }
       : o.tur === "odev" ? { href: odevAdresi(o) } : o.tur === "mesaj" ? { href: mesajAdresi(o) } : o.tur === "final" ? { href: "#takvim/finaller" } : o.tur === "harf" ? { href: "#notlar" } : o.tur === "portal" ? { href: o.url, target: "_blank", rel: "noreferrer" } : o.tur === "yoklama" ? { href: ders ? dersAdresi(ders, "yoklama") : "#dersler" } : { href: o.url, target: "_blank" };
   const puan = o.tur === "not" ? o.olcu?.puan ?? o.ayrinti : o.tur === "harf" ? o.ayrinti : null;
-  return h("li", h(`a${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 200 } },
+  return h("li", h(`a${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 262 } },
     h("i.simgeKutu", ikon(simge)), h("span.akisMetin", h("b", o.baslik), h("small", [ders?.kod, o.durum === "güncellendi" ? `${ad} güncellendi` : ad, o.tur === "portal" || o.tur === "program" || o.tur === "gelistirici" ? o.ayrinti : null].filter(Boolean).join(", "))),
     puan && h("strong", puan), o.t && h("time", yakinlik(o.t))));
 }
@@ -226,15 +228,14 @@ function akisSatiri(o) {
 function takvimGorunumu(sekme) {
   const final = sekme === "finaller", taslak = sekme === "taslak", akademik = sekme === "akademik";
   return h("div",
-    h("nav.sekmeler", { "aria-label": "Takvim türü" }, [["", "Ders programı", !final && !taslak && !akademik], ["/finaller", "Finaller", final], ["/taslak", "Program taslağı", taslak], ["/akademik", "Akademik", akademik]].map(([yol, ad, secili]) =>
-      h("a", { href: `#takvim${yol}`, "aria-current": secili ? "page" : null }, ad))),
+    altSekmeler("takvim", sekme),
     akademik ? akademikGorunumu() : taslak ? taslakGorunumu() : final ? finalTakvimi(model, ayrintiAc) : dersProgrami(model, ayrintiAc));
 }
 
 // ---- Notlar ----
 function mezuniyetSayfasi(sekme) {
-  const sekmeler = [["", "Kalan dersler", mezuniyetGorunumu], ["durum", "Akademik durum", durumGorunumu], ["staj", "Staj", stajGorunumu]], secili = sekmeler.find(([yol]) => yol === sekme) ?? sekmeler[0];
-  return h("div", h("nav.sekmeler", { "aria-label": "Mezuniyet" }, sekmeler.map((s) => h("a", { href: `#mezuniyet${s[0] && `/${s[0]}`}`, "aria-current": s === secili ? "page" : null }, s[1]))), secili[2]());
+  const ekranlar = { alinan: alinanGorunumu, durum: durumGorunumu, staj: stajGorunumu };
+  return h("div", altSekmeler("mezuniyet", sekme), (ekranlar[sekme] ?? mezuniyetGorunumu)());
 }
 
 // ---- Dersler ----
@@ -255,22 +256,24 @@ function dersKutulari(d) {
 function derslerGorunumu(sekme, hedef) {
   const mesajlar = sekme === "mesajlar";
   return h("div",
-    h("nav.sekmeler", { "aria-label": "Dersler" }, [["", "Dersler", !mesajlar], ["/mesajlar", "Mesaj panoları", mesajlar]].map(([yol, ad, secili]) => h("a", { href: `#dersler${yol}`, "aria-current": secili ? "page" : null }, ad))),
+    altSekmeler("dersler", sekme),
     mesajlar ? panolarGorunumu(model, hedef) : dersListesi());
 }
 function dersListesi() {
   const hareket = (d) => d.sonHareket && [ikon(TUR[d.sonHareket.tur][1]), h("span", d.sonHareket.baslik), h("time", yakinlik(d.sonHareket.tarih))];
+  // Eski sınıflar için okunmaz: kapalı duran liste yüzünden onlarca istek atılmasın.
+  const kredi = (d) => (model.simdiki.includes(d) ? krediYazi(d.kod) : null);
   const oge = {
-    liste: (d) => h("a", { href: dersAdresi(d), stil: { "--ton": d.ton } }, h("b.kod", d.kod), h("b", d.ad), h("span.hareket", hareket(d)), h("small", d.crn && `CRN ${d.crn}`)),
-    kucuk: (d) => h("a", { href: dersAdresi(d), stil: { "--ton": d.ton } }, h("span.dersKod", d.kod), h("b", d.ad), h("small", d.crn)),
-    buyuk: (d) => h("a.dersKart", { href: dersAdresi(d), stil: { "--ton": d.ton } }, h("div.dersKod", d.kod), h("h3", d.ad), h("p", d.hoca || "\u00a0"), h("p.sonHareket", hareket(d))),
+    liste: (d) => h("a", { href: dersAdresi(d), stil: { "--ton": d.ton } }, h("b.kod", d.kod), h("b", d.ad), h("span.hareket", hareket(d)), h("small", kredi(d), d.crn && h("span", `CRN ${d.crn}`))),
+    kucuk: (d) => h("a", { href: dersAdresi(d), stil: { "--ton": d.ton } }, h("span.dersKod", d.kod), h("b", d.ad), h("small", kredi(d) ?? d.crn)),
+    buyuk: (d) => h("a.dersKart", { href: dersAdresi(d), stil: { "--ton": d.ton } }, h("div.dersKod", d.kod), h("h3", d.ad), h("p", d.hoca || "\u00a0"), h("p", kredi(d)), h("p.sonHareket", hareket(d))),
   }[dersBicimi];
   if (!model.dersler.length) return bosluk("Dersler henüz okunmadı. Ninova'ya giriş yapıp Yenile'ye bas.");
   const liste = (dersler) => h(`div.${{ liste: "dersListe", kucuk: "dersKucuk", buyuk: "dersler" }[dersBicimi]}`, dersler.map((d) => h("div.dersOge", { stil: { "--ton": d.ton } }, oge(d), dersKutulari(d))));
   const diger = model.eskiler.filter((d) => d.url.startsWith("http"));
   return h("div",
-    h("div.gorunumSec", { role: "group", "aria-label": "Görünüm" }, GORUNUMLER.map(([id, ad, simge]) => h("button.simge", { type: "button", title: ad, "aria-label": ad, "aria-pressed": String(id === dersBicimi),
-      onclick: () => { dersBicimi = id; chrome.storage.local.set({ dersBicimi: id }); ciz(); document.querySelector(".gorunumSec [aria-pressed=true]").focus(); } }, ikon(simge)))),
+    h("div.derslerUst", krediToplami(model.simdiki.map((d) => d.kod)), h("div.gorunumSec", { role: "group", "aria-label": "Görünüm" }, GORUNUMLER.map(([id, ad, simge]) => h("button.simge", { type: "button", title: ad, "aria-label": ad, "aria-pressed": String(id === dersBicimi),
+      onclick: () => { dersBicimi = id; chrome.storage.local.set({ dersBicimi: id }); ciz(); document.querySelector(".gorunumSec [aria-pressed=true]").focus(); } }, ikon(simge))))),
     liste(model.simdiki), diger.length > 0 && h("details.diger", h("summary", ikon("sag"), `Ninova'daki diğer sınıflar (${diger.length})`), liste(diger)));
 }
 
@@ -304,7 +307,7 @@ function dersGorunumu(url, bolum) {
   }[bolum] ?? (() => bosluk("Böyle bir bölüm yok."));
   return h("div.dersSayfasi", { stil: { "--ton": d.ton } },
     h("header.dersUst", h("a.geri", { href: "#dersler" }, ikon("sol"), "Dersler"), h("h2", d.ad),
-      h("ul", h("li", d.kod), d.hoca && h("li", ikon("kisi"), h("span", hocaBaglari(d.hoca, d.kod))),
+      h("ul", h("li", d.kod), h("li.krediSatir", krediYazi(d.kod, { ayrintili: true })), d.hoca && h("li", ikon("kisi"), h("span", hocaBaglari(d.hoca, d.kod))),
         d.dilimler.map((z) => h("li", ikon("saat"), `${gunler[z.gun]} ${saat(z.bas)} – ${saat(z.bit)}${z.yer ? `, ${z.yer}` : ""}`)),
         d.final && h("li", h("button.metinDugme", { type: "button", onclick: () => ayrintiAc(finalOlayi(d)) }, `Final ${bicim(d.final.bas, { day: "numeric", month: "long" })}`)),
         h("li", d.url.startsWith("http") ? dis(d.url, "Ninova'da aç", ikon("dis")) : dis(OBS_NOTLAR, "Kepler'de aç", ikon("dis"))))),
@@ -335,7 +338,7 @@ function aramaAc() {
     ...(geriBildirimAcik ? [{ ad: "Geri bildirim", alt: "Puan ver, fikrini yaz", simge: "mesaj", ac: geriBildirimAc }] : []),
     { ad: YILDIZ[0], alt: "Başkaları da bulsun", simge: YILDIZ[2], href: YILDIZ[1], once: yildizBasildi },
     { ad: KAHVE[0], alt: "İsteğe bağlı destek", simge: KAHVE[2], href: KAHVE[1] },
-    { ad: "Tema", alt: "Görünüm", simge: "palet", ac: temaAc },
+    { ad: "Ayarlar", alt: "Tema, menü, gizlilik", simge: "ayarlar", ac: ayarlarAc },
     ...PENCERELER.map(([ad, simge, ac]) => ({ ad, alt: "Kampüs", simge, ac })),
     { ad: "Bildirimler", alt: "Yenilikler", simge: "zil", ac: bildirimAc },
     ...model.dersler.map((d) => ({ ad: d.ad, alt: [d.kod, d.hoca].filter(Boolean).join(", "), simge: "ders", href: dersAdresi(d) })),
@@ -369,13 +372,13 @@ function aramaAc() {
   kutu.showModal();
 }
 
-// ---- Tema ----
+// ---- Ayarlar ----
 const TEMALAR = [["", "Sistem", "ekran"], ["acik", "Açık", "gunes"], ["koyu", "Koyu", "ay"]];
-const RENKLER = [["", "Petrol"], ["mavi", "Mavi"], ["mor", "Mor"], ["yesil", "Yeşil"], ["bordo", "Bordo"], ["gri", "Gri"]];
-function temaAc(kaynak) {
+const RENKLER = [["", "Şarap"], ["gece", "Gece mavisi"], ["petrol", "Petrol"], ["mavi", "Mavi"], ["mor", "Mor"], ["yesil", "Yeşil"], ["bordo", "Bordo"], ["gri", "Gri"]];
+function ayarlarAc(kaynak) {
   const sec = (degisen) => { temaKaydet(degisen); isaretle(); };
   const gorunumler = TEMALAR.map(([id, ad, simge]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ gorunum: id }) }, ikon(simge), ad));
-  const ozelOrnek = h("i"), renkler = [...RENKLER.map(([id, ad]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ renk: id }) }, h("i", { "data-renk": id || "petrol" }), ad)),
+  const ozelOrnek = h("i"), renkler = [...RENKLER.map(([id, ad]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ renk: id }) }, h("i", { "data-renk": id || "sarap" }), ad)),
     h("button", { type: "button", "data-id": "ozel", onclick: () => sec({ renk: "ozel" }) }, ozelOrnek, "Kendi renklerim")];
   // Renk seçilince tema kendiliğinden "Kendi renklerim" olur ve hemen kaydedilir.
   const rgb = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16)).join(", ");
@@ -391,7 +394,37 @@ function temaAc(kaynak) {
     for (const s of seciciler) s.deger.textContent = `RGB ${rgb(t[s.alan])}`;
   };
   isaretle();
-  pencere(kaynak, "palet", "Tema", h("div.temaSec", { role: "group", "aria-label": "Görünüm" }, gorunumler), h("div.renkSec", { role: "group", "aria-label": "Renk" }, renkler), h("div.ozelSec", seciciler.map((s) => s.el)));
+  // Kendi renkleriyle oynayan başladığı hâle tek tıkla dönsün. Açık/koyu seçimi değişmez.
+  const sifirla = h("button.ikincil.renkSifirla", { type: "button", onclick: () => {
+    sec({ renk: "", ana: null, yan: null });
+    for (const s of seciciler) s.girdi.value = temaOku()[s.alan];
+  } }, "Varsayılan renge dön");
+  // Telefondaki gibi: önce satırlar, dokununca o bölümün sayfası. Menü satırı telefonda yok (menü altta).
+  const raptiye = document.getElementById("raptiye");
+  const sayfalar = [
+    ["palet", "Görünüm", () => [h("div.temaSec", { role: "group", "aria-label": "Görünüm" }, gorunumler), h("div.renkSec", { role: "group", "aria-label": "Renk" }, renkler), h("div.ozelSec", seciciler.map((s) => s.el)), sifirla,
+      h("label.ayarSatir.camSec", h("input", { type: "checkbox", checked: temaOku().cam, onchange: (e) => temaKaydet({ cam: e.target.checked }) }), h("span", "Cam tuşlar"))]],
+    raptiye && !matchMedia("(max-width: 760px)").matches && ["liste", "Menü", () => [h("label.ayarSatir", h("input", { type: "checkbox", checked: raptiye.getAttribute("aria-pressed") === "true", onchange: () => raptiye.click() }), h("span", "Sol menü hep açık dursun"))]],
+    ["kilit", "Gizlilik", () => [h("p.taslakNot", dis("https://github.com/yskirca1/itu-kampus/blob/main/GIZLILIK.md", "Verilerin nerede? ", ikon("dis")))]],
+    ["yardim", "Hakkında", () => [h("p.taslakNot", `İTÜ Kampüs ${chrome.runtime.getManifest().version}`), h("div.dugmeler", geriBildirimAcik && h("button.ikincil", { type: "button", onclick: (e) => geriBildirimAc(e.currentTarget) }, "Geri bildirim gönder"), dis("https://github.com/yskirca1/itu-kampus", "GitHub ", ikon("dis")))]],
+  ].filter(Boolean);
+  const govde = h("div");
+  pencere(kaynak, "ayarlar", "Ayarlar", govde);
+  const ust = document.querySelector("#ayrinti .pencereUst"), kapat = ust.lastElementChild;
+  const liste = (odak) => {
+    ust.replaceChildren(ikon("ayarlar"), h("h2", "Ayarlar"), kapat);
+    const satirlar = sayfalar.map(([simge, ad]) => h("button.ayarGit", { type: "button", onclick: () => ac(ad) }, ikon(simge), h("span", ad), ikon("sag")));
+    govde.replaceChildren(...satirlar);
+    satirlar[sayfalar.findIndex(([, ad]) => ad === odak)]?.focus();
+  };
+  const ac = (ad) => {
+    const [simge, , icerik] = sayfalar.find((s) => s[1] === ad);
+    const geri = h("button.simge", { type: "button", "aria-label": "Ayarlara dön", title: "Geri", onclick: () => liste(ad) }, ikon("sol"));
+    ust.replaceChildren(geri, ikon(simge), h("h2", ad), kapat);
+    govde.replaceChildren(...icerik());
+    geri.focus();
+  };
+  liste();
 }
 
 // ---- Çerçeve ----
@@ -406,16 +439,18 @@ function ciz() {
     odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => ["Notlar", karneGorunumu(model)], mezuniyet: () => ["Mezuniyet", mezuniyetSayfasi(parca)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()],
   };
   const [baslik, icerik] = (gorunumler[yol] ?? gorunumler.bugun)();
-  $("baslik").textContent = baslik;
-  document.title = yol === "bugun" ? "İTÜ Kampüs" : `${baslik} · İTÜ Kampüs`;
+  // Sekmeler çekmecede olduğundan hangi alt ekranda olunduğu başlıkta yazar.
+  const alt = altEkran(yol, parca)?.[1];
+  $("baslik").replaceChildren(baslik, ...(alt ? [h("span.altBaslik", alt)] : []));
+  document.title = yol === "bugun" ? "İTÜ Kampüs" : `${alt ?? baslik} · İTÜ Kampüs`;
   document.body.dataset.gorunum = yol;
   if ($("icerik").firstChild !== icerik) $("icerik").replaceChildren(icerik);
   if (sonYol !== location.hash && yol !== "posta") $("ana").scrollTop = 0;
   sonYol = location.hash;
   zilCiz();
   const okunmamis = model.v.mail?.okunmamis;
-  $("menu").replaceChildren(...MENU.map(([id, ad, simge]) => h("a", { href: `#${id}`, "aria-current": id === bolum ? "page" : null },
-    ikon(simge ?? id), h("span", ad), id === "posta" && okunmamis > 0 && h("small", { "aria-label": `${okunmamis} okunmamış` }, okunmamis > 999 ? "999+" : String(okunmamis)))));
+  $("menu").replaceChildren(...MENU.map(([id, ad, simge]) => h("a", { href: `#${id}`, "aria-current": id === bolum ? "page" : null, "aria-expanded": ALT[id] ? "false" : null },
+    ikon(simge ?? id), h("span", ad), ALT[id] && h("i.altVar", ikon("sag")), id === "posta" && okunmamis > 0 && h("small", { "aria-label": `${okunmamis} okunmamış` }, okunmamis > 999 ? "999+" : String(okunmamis)))));
 }
 
 // Süren tarama bu zamanı 5 saniyede bir tazeler; taramayı yapan sayfa kapandıysa işaret kendiliğinden geçersizleşir.
@@ -473,8 +508,8 @@ async function yukle(cizim = true) {
 
 $("araDugme").append(ikon("ara"), h("span", "Ara"), h("kbd", /Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"));
 $("yenile").append(ikon("yenile"));
-$("tema").append(ikon("palet"));
-$("tema").addEventListener("click", (e) => model && temaAc(e.currentTarget));
+$("ayarlar").append(ikon("ayarlar"));
+$("ayarlar").addEventListener("click", (e) => model && ayarlarAc(e.currentTarget));
 $("araDugme").addEventListener("click", aramaAc);
 $("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "mezuniyet") ogrenciYenile(location.hash.split("/")[1]); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); if (location.hash === "#takvim/akademik") akademikYenile(); });
 addEventListener("hashchange", () => model && ciz());
@@ -496,6 +531,7 @@ chrome.storage.onChanged.addListener((degisen = {}) => {
 ({ bildirimGorulme = Date.now() } = await chrome.storage.local.get("bildirimGorulme"));
 $("zil").onclick = (e) => bildirimAc(e.currentTarget);
 yanMenuKur();
+cekmeceKur();
 // Araç çubuğu simgesi tarayıcının temasına uyar: açıkta lacivert, koyuda sarı. Panel açılana kadar turuncu durur.
 const koyuTarayici = matchMedia("(prefers-color-scheme: dark)");
 const simgeRengi = () => { const r = koyuTarayici.matches ? "sari" : "mavi"; chrome.action.setIcon?.({ path: { 16: `icon16-${r}.png`, 32: `icon32-${r}.png` } }); };

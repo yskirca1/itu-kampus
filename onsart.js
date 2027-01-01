@@ -73,6 +73,8 @@ export function onsartCozumle(metin) {
 const HARFLER = ["VF", "FF", "DD", "DD+", "DC", "DC+", "CC", "CC+", "CB", "CB+", "BB", "BB+", "BA", "BA+", "AA"];
 const derece = (harf) => (harf === "BZ" ? 1 : harf === "BL" || /^MU?$/.test(harf) ? 99 : HARFLER.indexOf(harf));
 export const gectiMi = (harf) => derece(harf) >= 2;
+// Nota göre dizmek için: AA en büyük; BL, M gibi ortalamaya girmeyenler sonda.
+export const harfSirasi = (harf) => { const n = HARFLER.indexOf(harf); return n < 0 ? -1 : n; };
 
 // gecmis: [{ kod, harf, donem, suruyor }]. Aynı ders tekrar alındıysa son not geçerlidir.
 export function gecmisKur(liste) {

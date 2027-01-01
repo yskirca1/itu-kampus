@@ -1,12 +1,14 @@
 // Kepler'den okunan öğrenci ekranları: mezuniyet, akademik durum, staj ve pencereler.
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, bicim, yazSayi, tost } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl } from "./obs.js";
+import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl, alinanlarAl } from "./obs.js";
 import { OturumKapali, rehberAra, GELEN_KUTUSU } from "./mail.js";
 import { yazmaAc } from "./posta.js";
 import { portalStajAl, portalTablolariAl, PORTAL_STAJ, PORTAL_ANA, PORTAL_BURS, PORTAL_OTOPARK } from "./portal.js";
-import { kalanlar } from "./mezuniyet.js";
-import { gecmisKur, kok as dersKoku, gectiMi } from "./onsart.js";
+import { kalanlar, donemKazanci, donemNo } from "./mezuniyet.js";
+import { kova } from "./su.js";
+import { gecmisKur, kok as dersKoku, gectiMi, harfSirasi } from "./onsart.js";
+import { krediAl } from "./kredi.js";
 import { pencere } from "./kampus.js";
 
 const iskelet = () => h("div.iskelet", h("i"), h("i"), h("i"), h("i"));
@@ -59,12 +61,19 @@ function kalanSatir(r, gecmis) {
 }
 function mezuniyetCiz({ programlar, dersler }, yaz) {
   const p = programlar[secili] ?? programlar[0], gecmis = dersler && gecmisKur(dersler);
-  const kalan = kalanlar(p.satirlar, gecmis), tamam = p.satirlar.filter((r) => r.tamam), suren = kalan.filter((r) => r.suruyor).length;
+  const kalan = kalanlar(p.satirlar, gecmis), tamam = p.satirlar.filter((r) => r.tamam), suren = kalan.filter((r) => r.suruyor).length, kazanc = donemKazanci(kalan);
   const donemler = [...Map.groupBy([...kalan].sort((a, b) => a.donem - b.donem || a.sira - b.sira), (r) => r.donem)];
   return h("div",
     programlar.length > 1 && h("div.planSec", { role: "group", "aria-label": "Program" }, programlar.map((x, i) => h("button", { type: "button", "aria-pressed": String(x === p), onclick: () => { secili = i; yaz(); } }, x.ad || `Program ${i + 1}`))),
     h("p.mezunOzet", h("strong", kalan.length > suren ? `${kalan.length - suren} ders kaldı` : suren ? "Son derslerini alıyorsun" : "Bütün derslerin tamam"), suren > 0 && h("span", `Bu dönem aldığın ${suren} ders hariç`)),
-    h("div.olcutler", p.olcut.map((o) => h(`div.olcut${o.var >= o.gerek ? ".tamam" : ""}`, h("small", o.ad), h("b", `${yazSayi(o.var)} / ${yazSayi(o.gerek)}`), h("i", { role: "presentation", stil: { "--d": Math.max(0, Math.min(1, o.var / o.gerek)) } })))),
+    h("div.olcutler", p.olcut.map((o) => {
+      // Ortalamanın yolu 4'e kadardır; gereken değer kartta sınır çizgisi olur.
+      const ek = kazanc[o.ad] ?? 0, tavan = o.ad === "Ortalama" ? Math.max(4, o.gerek) : o.gerek, oran = (n) => Math.max(0, Math.min(1, n / tavan));
+      return h(`div.olcut${o.var >= o.gerek ? ".tamam" : ""}`, kova(oran(o.var), oran(o.var + ek)), h("small", o.ad), h("b", `${yazSayi(o.var)} / ${yazSayi(tavan)}`),
+        tavan > o.gerek && h("small.sinirCizgi", { stil: { "--y": oran(o.gerek) }, title: "Mezuniyet için gereken en düşük ortalama" }, `Sınır ${yazSayi(o.gerek)}`),
+        ek > 0 && h("small.olcutSonra", "Geçersen ", h("strong", yazSayi(o.var + ek))));
+    })),
+    suren > 0 && h("p.taslakNot", "“Geçersen”, bu dönem aldığın derslerin hepsini geçtiğin durumu gösterir; tahminidir. Ortalama notlarına bağlı olduğu için hesaplanmaz."),
     h("div.dugmeler", h("a.ana", { href: "#takvim/taslak" }, ikon("takvim"), "Önümüzdeki dönemi planla"), h("a.ikincil", { href: `${OBS}/ogrenci/MezuniyetIslemleri/MezuniyetimeNeKaldi`, target: "_blank", rel: "noreferrer" }, "Kepler'de aç", ikon("dis"))),
     donemler.map(([d, l]) => h("section.kalanDonem", h("h2.araBaslik", d ? `${d}. yarıyıl` : "Diğer"), l.map((r) => kalanSatir(r, gecmis)))),
     tamam.length > 0 && h("details.tamamlar", { open: acik.has("tamam"), ontoggle: (e) => acik[e.target.open ? "add" : "delete"]("tamam") }, h("summary", h("b", `Tamamladıkların (${tamam.length})`), ikon("asagi")),
@@ -92,7 +101,7 @@ function stajCiz({ kepler, portal, portalHata }) {
   const gunler = [...Map.groupBy(kepler ?? [], (s) => s.tur || "Staj")].map(([tur, l]) => ({ tur, gun: l.reduce((t, s) => t + (Number(s.gun) || 0), 0), gerek: Math.max(0, ...l.map((s) => Number(s.gerek) || 0)) })).filter((x) => x.gerek > 0);
   const kayitli = (kepler ?? []).map((s) => h("div.kalanDers.staj", h("span", h("b", s.yer || "Yeri yazmıyor"), h("small", [tarih(s.bas), tarih(s.bit)].filter(Boolean).join(" – "))), h(`small.rozet${Number(s.gun) > 0 ? ".iyi" : ""}`, Number(s.gun) > 0 ? `${s.gun} gün sayıldı` : "Henüz sayılmadı")));
   return h("div",
-    gunler.length > 0 && h("div.olcutler", gunler.map((x) => h(`div.olcut${x.gun >= x.gerek ? ".tamam" : ""}`, h("small", x.tur), h("b", `${x.gun} / ${x.gerek} gün`), h("i", { role: "presentation", stil: { "--d": Math.min(1, x.gun / x.gerek) } })))),
+    gunler.length > 0 && h("div.olcutler", gunler.map((x) => h(`div.olcut${x.gun >= x.gerek ? ".tamam" : ""}`, kova(Math.min(1, x.gun / x.gerek), 0), h("small", x.tur), h("b", `${x.gun} / ${x.gerek} gün`)))),
     portal?.length ? portal.map(stajKarti) : kayitli.length ? kayitli : !portalHata && h("div.bosDurum", ikon("canta"), h("h3", "Staj kaydın yok"), h("p", "Portal'dan başvurunca durumu ve belgeleri burada görünür.")),
     portalHata && h("p.taslakNot", portalHata === "kapali" ? ["Başvuru durumu ve belgeler için ", dis(PORTAL_ANA, "Portal'a giriş yap"), ", sonra Yenile'ye bas."] : `Portal'daki staj bilgisi okunamadı: ${portalHata}`),
     kepler == null && h("p.taslakNot", "Kepler'e giriş yapmadığın için sayılan ve gereken günler gösterilemiyor."),
@@ -122,10 +131,46 @@ function durumCiz(programlar) {
 }
 const durum = ekran("akademikDurum", akademikDurumAl, durumCiz);
 
+// ---- Aldığın dersler ----
+let notaGore = false;
+function alinanSatir(d, donemAdi) {
+  const kredi = h("small"), kaldi = d.harf && !gectiMi(d.harf) && harfSirasi(d.harf) >= 0 || d.harf === "BZ";
+  if (d.kredi != null) kredi.textContent = `${yazSayi(d.kredi)} kredi`; else krediAl(d.kod).then((b) => b && (kredi.textContent = `${yazSayi(b.kredi)} kredi`));
+  const not = d.sonra ? `Sonra tekrar aldın${d.sonra.harf ? `: ${d.sonra.harf}` : ""}` : d.once ? `${d.kacinci}. alışın, önceki notun ${d.once.harf || "yok"}` : "";
+  return h(`div.kalanDers.alinan${d.sonra ? ".eski" : ""}`, h("b.dersKod", d.kod), h("span", h("b", d.ad), h("small", [donemAdi, not].filter(Boolean).join(", "))), kredi,
+    h(`strong.harf${kaldi ? ".kotu" : d.harf ? "" : ".yok"}`, d.harf || (d.suruyor ? "Sürüyor" : "Not yok")));
+}
+function alinanCiz({ donemler, krediler, ortalamalar }, yaz) {
+  // Aynı dersin bütün alışları eskiden yeniye bağlanır.
+  const gorulen = new Map();
+  const dolu = donemler.map((x, i) => ({ ...x, dersler: x.dersler.map((d) => ({ ...d, donem: x.ad, sira: i, suruyor: i === 0 && !d.harf, kredi: krediler[dersKoku(d.kod)] })) }));
+  for (const x of [...dolu].reverse()) for (const d of x.dersler) {
+    const l = gorulen.get(dersKoku(d.kod)) ?? [];
+    if (l.length) { d.once = l.at(-1); d.once.sonra = d; }
+    l.push(d); d.kacinci = l.length; gorulen.set(dersKoku(d.kod), l);
+  }
+  const hepsi = dolu.flatMap((x) => x.dersler), farkli = [...gorulen.values()], gecilen = farkli.filter((l) => l.some((d) => gectiMi(d.harf))).length, tekrar = farkli.filter((l) => l.length > 1).length;
+  const bolum = (ad, alt, l, donemli) => h("section.kalanDonem", h("h2.araBaslik", ad, alt && h("small", alt)), l.map((d) => alinanSatir(d, donemli && d.donem)));
+  const notlu = [...Map.groupBy(hepsi.filter((d) => d.harf), (d) => d.harf)].sort(([a], [b]) => harfSirasi(b) - harfSirasi(a) || a.localeCompare(b, "tr"));
+  return h("div",
+    h("p.mezunOzet", h("strong", `${gecilen} ders geçtin`), h("span", [`${farkli.length} farklı ders aldın`, tekrar > 0 && `${tekrar} tanesini tekrar aldın`].filter(Boolean).join(", "))),
+    h("div.planSec", { role: "group", "aria-label": "Sıralama" }, [[false, "Dönem dönem"], [true, "Nota göre"]].map(([d, ad]) => h("button", { type: "button", "aria-pressed": String(notaGore === d), onclick: () => { notaGore = d; yaz(); } }, ad))),
+    notaGore ? notlu.map(([harf, l]) => bolum(harf, `${l.length} ders`, l, true)) : dolu.map((x) => bolum(x.ad, ortalamalar[donemNo(x.ad)] ? `Ortalama ${not2(ortalamalar[donemNo(x.ad)])}` : "", x.dersler)),
+    h("div.dugmeler", h("button.ikincil", { type: "button", onclick: (e) => transkriptAc(e.currentTarget) }, ikon("dosya"), "Transkript"), h("a.ikincil", { href: "#notlar" }, ikon("not"), "Sınav notların")));
+}
+const alinan = ekran("alinanDersler", async () => {
+  const [donemler, durumlar, depo] = await Promise.all([alinanlarAl(), akademikDurumAl().catch(() => []), chrome.storage.local.get("mezuniyet")]);
+  const krediler = {}, ortalamalar = {};
+  for (const r of (depo.mezuniyet?.programlar ?? []).flatMap((p) => p.satirlar)) if (r.kredi != null && r.grup == null) for (const k of r.kodlar) krediler[dersKoku(k)] ??= r.kredi;
+  for (const d of durumlar[0]?.donemler ?? []) if (d.ort && donemNo(d.ad)) ortalamalar[donemNo(d.ad)] = d.ort;
+  return { donemler: donemler.filter((d) => d.dersler.length), krediler, ortalamalar };
+}, alinanCiz);
+
+export const alinanGorunumu = () => alinan.goster();
 export const durumGorunumu = () => durum.goster();
 export const mezuniyetGorunumu = () => mezuniyet.goster();
 export const stajGorunumu = () => staj.goster();
-export const ogrenciYenile = (sekme) => ({ staj, durum }[sekme] ?? mezuniyet).yenile();
+export const ogrenciYenile = (sekme) => ({ staj, durum, alinan }[sekme] ?? mezuniyet).yenile();
 
 // ---- Pencereler ----
 async function doldur(kutu, is) {
@@ -200,7 +245,7 @@ function belgeAc(kaynak, baslik, belgeler, not) {
       const belge = await belgeAl(b[0]);
       if (benim !== no || !ic.isConnected) return [...ic.childNodes];
       birak(); adres = URL.createObjectURL(belge);
-      return [h("iframe.belge", { src: adres, title: baslik }), h("div.dugmeler", h("a.ana", { href: adres, download: b[2] }, "İndir"), h("a.ikincil", { href: adres, target: "_blank" }, "Yeni sekmede aç", ikon("dis"))), h("p.taslakNot", not)];
+      return [h("iframe.belge", { src: `${adres}#navpanes=0&view=FitH`, title: baslik }) /* küçük resim paneli kapalı, sayfa pencere genişliğinde */, h("div.dugmeler", h("a.ana", { href: adres, download: b[2] }, "İndir"), h("a.ikincil", { href: adres, target: "_blank" }, "Yeni sekmede aç", ikon("dis"))), h("p.taslakNot", not)];
     });
   }
   pencere(kaynak, "dosya", baslik, belgeler.length > 1 && h("div.planSec", { role: "group", "aria-label": "Dil" }, dugmeler), ic);

@@ -1,5 +1,5 @@
 // Puan ve öneri kutusu. Yalnız Gönder'e basılınca, yalnız penceredekileri yollar.
-import { h, ikon, tost, bicim } from "./arac.js";
+import { h, ikon, tost, bicim, hataliAlanlar } from "./arac.js";
 import { pencere } from "./kampus.js";
 
 // belgeler/geribildirim.gs dağıtımının adresi. Boşken kutu panelde hiç görünmez.
@@ -53,10 +53,10 @@ export async function geriBildirimAc(kaynak) {
   const form = h("form.geriForm", { onsubmit: async (e) => {
     e.preventDefault();
     const giden = { no: taslak.no, tur: taslak.tur, puanlar: taslak.puanVer ? { ...taslak.puanlar } : {}, metin: taslak.metin.trim(), ad: gizliMi() ? "" : isim, surum: chrome.runtime.getManifest().version };
-    if (!giden.metin && !Object.keys(giden.puanlar).length) return void (hata.textContent = "Bir puan ver ya da birkaç kelime yaz.");
+    if (!giden.metin && !Object.keys(giden.puanlar).length) { hata.textContent = "Bir puan ver ya da birkaç kelime yaz."; return hataliAlanlar([metin]); }
     if (giden.tur === "Şikayet" && !giden.ad) return void (hata.textContent = ADSIZ_SIKAYET);
     if (!giden.metin) giden.tur = "";
-    hata.textContent = ""; gonder.disabled = true;
+    hata.textContent = ""; gonder.disabled = true; gonder.setAttribute("aria-busy", "true");
     try {
       const onceki = await sonGonderimler();
       if (onceki.length >= HAFTALIK) throw new Error("hafta", { cause: onceki.at(-HAFTALIK) + HAFTA_MS });
@@ -72,6 +72,7 @@ export async function geriBildirimAc(kaynak) {
       hata.textContent = h_.message === "hafta" ? `Haftada en fazla ${HAFTALIK} geri bildirim gönderebilirsin. ${bicim(new Date(h_.cause), { weekday: "long", hour: "2-digit", minute: "2-digit" })} sonrasında yeniden dene.` : h_.message === "dolu" ? "Bugün çok fazla geri bildirim geldi. Yarın yeniden dene, yazdıkların panel açık kaldıkça durur." : "Gönderilemedi. Yazdıkların duruyor, biraz sonra yeniden dene.";
     }
     gonder.disabled = false;
+    gonder.removeAttribute("aria-busy");
   } }, h("div.formAlan", h("b", "Adın"), ad, h("label.onay", gizle, "İsmimi gizle"), adNotu), h("div", puanDugme, puanlar), h("div.formAlan", turler, h("label", { for: "geriMetin" }, "Ne değişsin?"), metin),
     h("p.taslakNot", `Yalnız burada yazdıkların ve sürüm numarası (${chrome.runtime.getManifest().version}) geliştiriciye gider.`), hata, h("div.dugmeler", gonder));
   adCiz(); puanCiz();

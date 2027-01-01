@@ -1,5 +1,5 @@
 // Ninova mesaj panoları: ders ders başlıklar, iletiler, yanıt ve yeni başlık.
-import { h, ikon, dis, baglantili, yakinlik, trTarih, tost } from "./arac.js";
+import { h, ikon, dis, baglantili, yakinlik, trTarih, tost, hataliAlanlar } from "./arac.js";
 import { NINOVA } from "./ninova.js";
 import { sayfaGetir, metinAl, basliklariAyikla, OturumKapali } from "./oku.js";
 
@@ -76,10 +76,11 @@ function yazmaFormu({ baslikli, dugme, gonder }) {
   const alanlar = [baslik, metin].filter(Boolean);
   return h("form.mesajYaz.formAlan", { onsubmit: async (e) => {
     e.preventDefault();
-    const eksik = alanlar.find((a) => !a.value.trim());
-    if (eksik) return eksik.focus();
+    const eksik = alanlar.filter((a) => !a.value.trim());
+    if (eksik.length) { hata.textContent = "Boş alanı doldur."; return hataliAlanlar(eksik); }
     hata.textContent = "";
     for (const a of [...alanlar, bas]) a.disabled = true;
+    bas.setAttribute("aria-busy", "true");
     try {
       await gonder(metin.value, baslik && baslik.value.trim());
       for (const a of alanlar) a.value = "";
@@ -87,6 +88,7 @@ function yazmaFormu({ baslikli, dugme, gonder }) {
       hata.replaceChildren(...hataMetni(sorun, true));
     }
     for (const a of [...alanlar, bas]) a.disabled = false;
+    bas.removeAttribute("aria-busy");
   } }, ...alanlar, hata, h("div.dugmeler", bas, h("small", "Sınıftaki herkes görür")));
 }
 

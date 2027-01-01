@@ -1,5 +1,5 @@
 // İTÜ Webmail (Roundcube). Arka plan yalnız listeyi okur; mail içeriği ancak kullanıcı açınca istenir
-// (webmail açılan maili okundu sayar). Hiçbir şey silinmez ya da taşınmaz.
+// (webmail açılan maili okundu sayar). Okundu, yıldız ve taşıma yalnız kullanıcı isteyince yapılır; kalıcı silme yoktur, silinen mail çöp kutusuna taşınır.
 export const WEBMAIL = "https://webmail.itu.edu.tr";
 export const GELEN_KUTUSU = `${WEBMAIL}/?_task=mail&_mbox=INBOX`;
 export const mailAdresi = (uid) => `${GELEN_KUTUSU}&_uid=${uid}&_action=show`;
@@ -38,7 +38,7 @@ export function listeyiAyikla(betik) {
       gonderen: coz(kimden.replace(/<[^>]*>/g, "")).trim(),
       adres: coz(kimden.match(/title="([^"]*)"/)?.[1] ?? ""),
       tarih: coz(alan.date),
-      okundu: !!durum.seen,
+      okundu: !!durum.seen, yildizli: !!durum.flagged,
     });
   }
   return mailler;
@@ -109,6 +109,30 @@ export async function listele({ kutu = "INBOX", sayfa = 1, ara = "" } = {}) {
   }
   return { mailler: listeyiAyikla(exec), toplam: env.messagecount ?? 0, sayfaSayisi: env.pagecount ?? 1 };
 }
+
+// Webmail'in kendi düğmelerinin gönderdiği istek. Sayfa kapanırken de tamamlansın diye keepalive.
+async function komut(eylem, alanlar, yeniden = true) {
+  if (!jeton) await kutulariAl();
+  const yanit = await fetch(`${WEBMAIL}/?_task=mail&_action=${eylem}`, {
+    method: "POST", credentials: "include", keepalive: true,
+    headers: { "X-Requested-With": "XMLHttpRequest", "X-Roundcube-Request": jeton },
+    body: new URLSearchParams({ ...alanlar, _remote: "1" }),
+  });
+  const veri = await yanit.json().catch(() => null), exec = veri?.exec ?? "";
+  if (!yanit.ok || !veri || exec.includes("session_expired")) {
+    jeton = null; // jeton eskimiş olabilir: bir kez yenisiyle denenir
+    if (yanit.ok || yanit.status === 401 || yanit.status === 403) { if (yeniden) return komut(eylem, alanlar, false); throw new OturumKapali(); }
+    throw new Error(`Webmail ${yanit.status} döndü.`);
+  }
+  const hata = /display_message\("((?:[^"\\]|\\.)*)","error"/.exec(exec);
+  if (hata) throw new Error(JSON.parse(`"${hata[1]}"`));
+  const sayi = /set_unread_count\("INBOX",\s*(\d+)/.exec(exec);
+  return { okunmamis: sayi ? Number(sayi[1]) : null };
+}
+// bayrak: read, unread, flagged, unflagged
+export const mailIsaretle = (kutu, uidler, bayrak) => komut("mark", { _uid: uidler.join(","), _mbox: kutu, _flag: bayrak });
+export const mailHepsiOkundu = (kutu) => komut("mark", { _uid: "*", _mbox: kutu, _flag: "read", _folders: "cur" });
+export const mailTasi = (kutu, uidler, hedef) => komut("move", { _uid: uidler.join(","), _mbox: kutu, _target_mbox: hedef });
 
 export async function oku(uid, kutu = "INBOX") {
   const yanit = await fetch(`${WEBMAIL}/?${new URLSearchParams({ _task: "mail", _action: "show", _uid: uid, _mbox: kutu })}`, { credentials: "include" });

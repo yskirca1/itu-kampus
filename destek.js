@@ -1,5 +1,5 @@
 // Yardım ekranı: yeni talep formu ve biletler.
-import { h, ikon, dis, tost, yakinlik, bicim, baglantili } from "./arac.js";
+import { h, ikon, dis, tost, yakinlik, bicim, baglantili, hataliAlanlar } from "./arac.js";
 import { OturumKapali } from "./mail.js";
 import { birimleriAl, birimNumarasi, formAl, biletleriAl, biletOku, talepGonder, biletAdresi, YARDIM, YARDIM_GIRIS, EN_BUYUK } from "./yardim.js";
 
@@ -76,7 +76,7 @@ async function formuBaslat() {
   durumla();
 }
 
-function durumla() { gonderDugme.disabled = gonderiliyor || !form || konu === "0" || (!!form.altKonular?.length && alt === "0") || form.taninmayan; }
+function durumla() { gonderDugme.setAttribute("aria-busy", String(gonderiliyor)); gonderDugme.disabled = gonderiliyor || !form || konu === "0" || (!!form.altKonular?.length && alt === "0") || form.taninmayan; }
 
 async function birimSec(b) {
   birim = b ?? null;
@@ -139,13 +139,17 @@ async function yolla(e) {
   if (gonderDugme.disabled) return;
   const ek = new Map(form.ekAlanlar.map((a) => [a.ad, ekDegerler.get(a.ad)()]));
   const dosyalar = [...dosyaAlani.girdi.files];
-  const hata = (metin, id) => { uyari.textContent = metin; document.getElementById(id)?.focus(); };
-  const eksik = form.ekAlanlar.findIndex((a) => a.zorunlu && !ek.get(a.ad).length);
-  if (eksik >= 0) return hata(`${form.ekAlanlar[eksik].etiket} gerekli.`, `talepEk${eksik}`);
-  if (!baslik.value.trim()) return hata("Başlık yaz.", "talepBaslik");
-  if (!aciklama.value.trim()) return hata("Açıklama yaz.", "talepAciklama");
-  if (/[<>]/.test([baslik.value, aciklama.value, ...[...ek.values()].filter((d) => typeof d === "string")].join(""))) return hata("İTÜ Yardım < ve > işaretlerini kabul etmiyor. Onları kaldır.", "talepAciklama");
-  if ([dosyalar, ...[...ek.values()].filter(Array.isArray)].some((l) => l.reduce((t, d) => t + d.size, 0) > EN_BUYUK)) return hata("Dosyalar en fazla 10 MB olabilir.", "talepDosya");
+  const el = (id) => document.getElementById(id);
+  const hata = (metin, idler) => { uyari.textContent = metin; hataliAlanlar(idler.map(el).filter(Boolean)); };
+  // Eksiklerin hepsi birden işaretlenir; yazılanlar yerinde kalır.
+  const eksikler = [...form.ekAlanlar.map((a, i) => a.zorunlu && !ek.get(a.ad).length && [a.etiket, `talepEk${i}`]),
+    !baslik.value.trim() && ["Başlık", "talepBaslik"], !aciklama.value.trim() && ["Açıklama", "talepAciklama"]].filter(Boolean);
+  if (eksikler.length) return hata(`Eksik: ${eksikler.map(([ad]) => ad).join(", ")}.`, eksikler.map(([, id]) => id));
+  const isaretli = [["talepBaslik", baslik.value], ["talepAciklama", aciklama.value], ...form.ekAlanlar.map((a, i) => [`talepEk${i}`, ek.get(a.ad)])].filter(([, d]) => typeof d === "string" && /[<>]/.test(d));
+  if (isaretli.length) return hata("İTÜ Yardım < ve > işaretlerini kabul etmiyor. Onları kaldır.", isaretli.map(([id]) => id));
+  const buyuk = (l) => l.reduce((t, d) => t + d.size, 0) > EN_BUYUK;
+  const agir = [buyuk(dosyalar) && "talepDosya", ...form.ekAlanlar.map((a, i) => Array.isArray(ek.get(a.ad)) && buyuk(ek.get(a.ad)) && `talepEk${i}`)].filter(Boolean);
+  if (agir.length) return hata("Dosyalar en fazla 10 MB olabilir.", agir);
 
   gonderiliyor = true;
   durumla();

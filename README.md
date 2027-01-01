@@ -22,7 +22,7 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - **Mezuniyet ve staj:** Kepler'in hesabıyla kalan derslerin, kredilerin ve sayılan staj günlerin
 - **Akademik durum:** dönem dönem kredi ve ortalamaların, transkript, mikrokredi, borç, ders kayıt geçmişi, burs, otopark ve danışman
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
-- **Mail:** okuma, yazma, yanıtlama, dosya ekleme
+- **Mail:** okuma, yazma, yanıtlama, dosya ekleme, toplu okundu yapma, yıldızlama, taşıma
 - **Kampüs:** yemekhane, kart bakiyesi ve öğrenci işleri kısayolları
 - **Yardım:** İTÜ Yardım talebi açma ve izleme
 - **Geri bildirim:** özelliklere puan verme, öneri ve şikayet yazma; istersen isimsiz

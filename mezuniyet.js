@@ -26,8 +26,8 @@ export function mezuniyetKur(b) {
 
 // Kepler, dil ayarına göre "2026-2027 Güz Dönemi" ya da "2026-2027 Fall Semester" yazar.
 const MEVSIM = [/güz|fall|autumn/i, /bahar|spring/i, /yaz|summer/i];
-function donemNo(ad) {
-  const yil = /(\d{4})\s*-\s*\d{4}/.exec(duz(ad))?.[1], sira = MEVSIM.findIndex((m) => m.test(duz(ad)));
+export function donemNo(ad) {
+  const yil = /(\d{4})(?:\s*-\s*|\s)\d{4}/.exec(duz(ad))?.[1], sira = MEVSIM.findIndex((m) => m.test(duz(ad)));
   return yil && sira >= 0 ? Number(yil) * 3 + sira : null;
 }
 // Program, öğrencinin son kayıtlı döneminden yeni değilse öneri yapılmaz: o dersler bu dönemin dersleridir.
@@ -58,6 +58,13 @@ function secmeliEsle(satirlar, gecmis) {
   return sonuc;
 }
 
+// Bu dönem aldıklarının hepsini geçersen kartlara eklenecekler. Ortalama ve staj tahmin edilmez.
+// İngilizce dersin kodu E ile biter.
+export function donemKazanci(kalan) {
+  const l = kalan.filter((r) => r.suruyor), topla = (x) => x.reduce((t, r) => t + (r.kredi ?? 0), 0);
+  return { "Kredi": topla(l), "Ders": l.length, "İngilizce kredisi": topla(l.filter((r) => /\d[A-Z]*E$/.test(r.alinanKod))) };
+}
+
 // Kalanlar, önem sırasıyla. oncelik: 0 kalınan ders, 1 geride kalan zorunlu, 2 sıradaki yarıyıl, 3 daha sonrası.
 export function kalanlar(satirlar, gecmis) {
   const simdi = yariyil(satirlar, gecmis), secilen = secmeliEsle(satirlar, gecmis);
@@ -65,7 +72,7 @@ export function kalanlar(satirlar, gecmis) {
     const s = r.grup == null ? suren(r, gecmis) : secilen.get(r), kayit = r.kodlar.map((k) => gecmis?.get(kok(k))).find(Boolean), harf = r.harf || kayit?.harf || kayit?.oncekiHarf || "";
     const secmeli = r.grup != null, kaldi = !secmeli && !!harf && !gectiMi(harf);
     const oncelik = kaldi ? 0 : r.donem <= simdi ? 1 : r.donem === simdi + 1 ? 2 : 3;
-    return { ...r, secmeli, suruyor: !!s, surenKod: s && !r.kodlar.some((k) => kok(k) === kok(s.kod)) ? s.kod : "", kaldi, harf, oncelik,
+    return { ...r, secmeli, suruyor: !!s, alinanKod: s?.kod ?? "", surenKod: s && !r.kodlar.some((k) => kok(k) === kok(s.kod)) ? s.kod : "", kaldi, harf, oncelik,
       neden: kaldi ? `${harf} ile kalmıştın` : secmeli ? `${r.donem}. yarıyıl seçmelin eksik` : `${r.donem}. yarıyıl zorunlusu` };
   }).sort((a, b) => a.oncelik - b.oncelik || a.donem - b.donem || a.sira - b.sira);
 }

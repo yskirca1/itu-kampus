@@ -129,11 +129,14 @@ export async function gecmisAl() {
 const tamamMi = (c) => { if (c?.statusCode) throw new Error(c.resultMessage || "Kepler bu bilgiyi vermedi."); return c; };
 // Herkese açık sayfalar çerezsiz ve Türkçe istenir: Kepler'in ya da tarayıcının dili İngilizceyse bile bölüm, dönem ve başlık adları tutar.
 export const ACIK_ISTEK = { credentials: "omit", headers: { "Accept-Language": "tr-TR,tr;q=0.9" } };
-// Ders bilgisi sayfasındaki "Ders Denklikleri".
-export async function denkDersler(kod) {
+export async function dersBilgiSayfasi(kod) {
   const [brans, no] = kod.split(" "), yanit = await fetch(`${OBS}/public/DersBilgi/DersBilgiSearch?bransKodu=${encodeURIComponent(brans)}&dersNo=${encodeURIComponent(no)}`, ACIK_ISTEK);
   if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
-  const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
+  return new DOMParser().parseFromString(await yanit.text(), "text/html");
+}
+// Ders bilgisi sayfasındaki "Ders Denklikleri".
+export async function denkDersler(kod) {
+  const doc = await dersBilgiSayfasi(kod);
   const tablo = [...doc.querySelectorAll("table")].find((t) => /^Ders Denklikleri$|Equivalen/i.test(t.rows[0]?.textContent.trim() ?? "") && t.rows.length > 1);
   return [...new Set([...(tablo?.rows[1].textContent.matchAll(/\b[A-ZÇĞİÖŞÜ]{2,4} \d{3,4}[A-Z]*/g) ?? [])].map((m) => dersKoku(m[0])))];
 }
@@ -161,6 +164,15 @@ export async function stajAl() {
 export async function danismanAl() {
   const al = await oturumlu();
   return (tamamMi(await al("DanismanBilgi")).ogrenciDanismanBilgiList ?? []).map((d) => ({ ad: `${d.adi ?? ""} ${d.soyadi ?? ""}`.replace(/\s+/g, " ").trim(), tur: d.danismanTipiTR ?? "", birim: d.akademikBirimAdiTR ?? "" }));
+}
+
+// Bütün dönemlerin dersleri ve harf notları, en yeni dönem önce.
+export async function alinanlarAl() {
+  const al = await oturumlu(), donemler = await donemleriAl();
+  return Promise.all(donemler.map(async (d) => {
+    const harfler = new Map(((await al(`Sinif/SinifHarfNotuListesi/${d.id}`)).sinifHarfNotuResultList ?? []).map((x) => [String(x.crn), String(x.harfNotu ?? "").trim()]));
+    return { id: d.id, ad: d.ad.replace(/^(\d{4}) (\d{4})/, "$1-$2"), dersler: d.dersler.map((x) => ({ kod: x.kod, ad: x.ad, crn: String(x.crn), harf: harfler.get(String(x.crn)) ?? "" })) };
+  }));
 }
 
 export async function donemNotlari(donem) {

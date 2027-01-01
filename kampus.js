@@ -77,7 +77,7 @@ const TON = { "Panelde": 200, "Öğrenci işleri": 255, "Hizmetler": 155 };
 // Bugün ekranının iki büyük simgesi
 export const hizliSimgeler = () => h("div.hizli",
   h("button", { type: "button", stil: { "--ton": 50 }, onclick: (e) => yemekAc(e.currentTarget) }, ikon("yemek"), h("span", "Yemekhane")),
-  h("button", { type: "button", stil: { "--ton": 200 }, onclick: (e) => kartAc(e.currentTarget) }, ikon("kart"), h("span", model.v.portal?.bakiye != null ? `₺${model.v.portal.bakiye}` : "Kart")));
+  h("button", { type: "button", stil: { "--ton": 262 }, onclick: (e) => kartAc(e.currentTarget) }, ikon("kart"), h("span", model.v.portal?.bakiye != null ? `₺${model.v.portal.bakiye}` : "Kart")));
 
 const kisayol = ([metin, hedef, simge]) => {
   const ic = [h("i", ikon(simge)), metin];

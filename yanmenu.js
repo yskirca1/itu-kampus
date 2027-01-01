@@ -6,6 +6,9 @@ const dar = matchMedia("(max-width: 760px)"); // telefonda menü alttadır, aç�
 let sabit = false, en = EN.ilk, uzerinde = false, sayac;
 
 const sinirla = (n) => Math.min(EN.cok, Math.max(EN.az, Math.round(n) || EN.ilk));
+// Çekmece açıkken fare menünün dışındadır ama menü açık kalmalıdır.
+let ac = () => {};
+export const menuyuTut = (acik) => ac(acik, acik ? 0 : 220);
 const kaydet = () => chrome.storage.local.set({ yanMenu: { sabit, en } });
 
 export async function yanMenuKur() {
@@ -23,7 +26,7 @@ export async function yanMenuKur() {
     raptiye.setAttribute("aria-label", raptiye.title);
     tutamac.setAttribute("aria-valuenow", String(en));
   }
-  const ac = (acik, gecikme) => { clearTimeout(sayac); sayac = setTimeout(() => { uzerinde = acik; uygula(); }, gecikme); };
+  ac = (acik, gecikme) => { clearTimeout(sayac); sayac = setTimeout(() => { uzerinde = acik; uygula(); }, gecikme); };
   yan.addEventListener("pointerenter", (e) => e.pointerType !== "touch" && ac(true, 90));
   yan.addEventListener("pointerleave", () => ac(false, 220));
   yan.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && ac(true, 0));

@@ -28,6 +28,8 @@ const YOLLAR = {
   yildiz: "M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z",
   mesaj: "M4 5h16v11.500H11L6.500 20v-3.500H4zM8 9h8M8 12.500h5",
   odev: "M6 5h12v15.500H6zM9.500 5V3.500h5V5M9 10h6M9 13.500h6M9 17h3.500",
+  onay: "M5 12.500l4.500 4.500L19 7.500",
+  zarfAcik: "M3.5 10 12 4l8.500 6v9.500h-17zM3.500 10l8.500 6 8.500-6",
   posta: "M3.500 6h17v12.500h-17zM4 6.800l8 6.200 8-6.200",
   kampus: "M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z",
   yenile: "M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.300h-4.300",
@@ -69,6 +71,7 @@ const YOLLAR = {
   kisiler: "M9 5a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7zM2.500 19.500c.5-3.500 3-5 6.500-5s6 1.500 6.500 5M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .7 3.200 2.200 3.500 4.700",
   liste: "M8.500 6h12M8.500 12h12M8.500 18h12M4 6h.5M4 12h.5M4 18h.5",
   kucukler: "M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z",
+  ayarlar: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10.3 3.5h3.4l.5 2.4 1.7 1 2.3-.8 1.7 2.9-1.8 1.6v2.8l1.8 1.6-1.7 2.9-2.3-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.3.8-1.7-2.9 1.8-1.6v-2.8L4.1 9l1.7-2.9 2.3.8 1.7-1z",
   palet: "M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.4-2.800 2-2.800h2c1.800 0 2.900-1.300 2.900-3.300 0-4.900-3.800-8.700-8.500-8.700zM8 12.500v.01M9.500 8.500v.01M14 7.500v.01M17 10.500v.01",
   ekran: "M3.500 5h17v11.500h-17zM8.500 20h7M12 16.500V20",
   zil: "M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4",
@@ -82,6 +85,15 @@ export function ikon(ad) {
   yol.setAttribute("d", YOLLAR[ad] ?? YOLLAR.dosya);
   svg.append(yol);
   return svg;
+}
+
+// Yanlış alanları kırmızı çerçeveler ve ilkine gider; kutuya dokunulunca işaret kalkar.
+export function hataliAlanlar(alanlar) {
+  for (const a of alanlar) {
+    a.setAttribute("aria-invalid", "true");
+    for (const olay of ["input", "change"]) a.addEventListener(olay, () => a.removeAttribute("aria-invalid"), { once: true });
+  }
+  alanlar[0]?.focus();
 }
 
 export const dis = (url, ...ic) => h("a", { href: url, target: "_blank", rel: "noreferrer" }, ...ic);

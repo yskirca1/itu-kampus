@@ -1,0 +1,26 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>İTÜ Kampüs · Ana buton</title>
+<style>
+body { margin: 0; padding: 32px; font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; background: #fff; color: #10201f; max-width: 820px; }
+h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 28px 0 2px; font-size: 19px; } p { margin: 0 0 12px; color: #566361; }
+.b { --mavi: #1456c8; --ust: #0f49ad; --halka-koyu: #6ea2ff; }
+.zemin { border-radius: 16px; padding: 22px; margin-bottom: 10px; } .acik { background: #fff; border: 1px solid #dbe4e2; --bosluk: #fff; --halka: var(--mavi); --pasif: #e4e7eb; --pasif-yazi: #4a5260; }
+.koyu { background: #0e1517; color: #e6eeec; --bosluk: #0e1517; --halka: var(--halka-koyu); --pasif: #2a3236; --pasif-yazi: #a7b1b4; }
+.sira { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; } figure { margin: 0; display: grid; justify-items: center; gap: 14px; } figcaption { display: grid; text-align: center; line-height: 1.35; } figcaption span { font-size: 13px; opacity: .65; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 156px; height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--mavi); color: #fff; font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; }
+.btn:hover:not(:disabled, .yukleniyor) { background: var(--ust); }
+.btn:focus-visible, .btn.odak { outline: none; box-shadow: 0 0 0 2px var(--bosluk), 0 0 0 4px var(--halka); }
+.btn:disabled { background: var(--pasif); color: var(--pasif-yazi); cursor: not-allowed; }
+.btn.yukleniyor { background: color-mix(in srgb, var(--mavi) 82%, var(--bosluk)); cursor: progress; }
+.cark { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .4); border-top-color: #fff; animation: don .7s linear infinite; }
+@keyframes don { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .cark { animation-duration: 2s; } }
+@media (max-width: 640px) { .sira { grid-template-columns: 1fr 1fr; } }
+</style>
+<h1>Ana buton</h1><p>Normal, pasif, odaklanmış ve yükleniyor. Normal butona basınca yüklenmeyi dener; Tab ile gezince odak halkası çıkar.</p>
+<section class="b"><h2>Marka mavisi</h2><p>#1456c8 · üzerine gelince #0f49ad · koyu zeminde odak halkası #6ea2ff</p><div class="zemin acik"><div class="sira"><figure><button type="button"  class="btn">Kaydet</button><figcaption><b>Normal</b><span>default</span></figcaption></figure><figure><button type="button" disabled class="btn">Kaydet</button><figcaption><b>Pasif</b><span>disabled</span></figcaption></figure><figure><button type="button" class="btn odak">Kaydet</button><figcaption><b>Odaklanmış</b><span>focus</span></figcaption></figure><figure><button type="button" class="btn yukleniyor" aria-busy="true"><i class="cark" aria-hidden="true"></i>Kaydediliyor</button><figcaption><b>Yükleniyor</b><span>loading</span></figcaption></figure></div></div><div class="zemin koyu"><div class="sira"><figure><button type="button"  class="btn">Kaydet</button><figcaption><b>Normal</b><span>default</span></figcaption></figure><figure><button type="button" disabled class="btn">Kaydet</button><figcaption><b>Pasif</b><span>disabled</span></figcaption></figure><figure><button type="button" class="btn odak">Kaydet</button><figcaption><b>Odaklanmış</b><span>focus</span></figcaption></figure><figure><button type="button" class="btn yukleniyor" aria-busy="true"><i class="cark" aria-hidden="true"></i>Kaydediliyor</button><figcaption><b>Yükleniyor</b><span>loading</span></figcaption></figure></div></div></section>
+<script>
+for (const b of document.querySelectorAll(".btn:not([disabled], .odak, .yukleniyor)")) b.onclick = () => {
+  if (b.classList.contains("yukleniyor")) return;
+  b.classList.add("yukleniyor"); b.setAttribute("aria-busy", "true"); b.innerHTML = '<i class="cark" aria-hidden="true"></i>Kaydediliyor';
+  setTimeout(() => { b.classList.remove("yukleniyor"); b.removeAttribute("aria-busy"); b.textContent = "Kaydet"; }, 2000);
+};
+</script></html>
