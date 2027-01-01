@@ -95,8 +95,9 @@ async function dersDurumunuAl(r) {
       const id = l.find((b) => b.kod === kod.split(" ")[0])?.id;
       const metin = id && (await onsartlar(id)).get(kod)?.metin, agac = metin ? onsartCozumle(metin) : null;
       if (!agac) continue;
-      sonuc.durum = degerlendir(agac, gecmis);
-      sonuc.gereken = sonuc.durum === "var" ? "" : gerekenler(agac, gecmis, sonuc.durum === "suruyor" ? "suruyor" : "yok");
+      const g = await denklerle(agac).then((x) => x.gecmisli, () => gecmis);
+      sonuc.durum = degerlendir(agac, g);
+      sonuc.gereken = sonuc.durum === "var" ? "" : gerekenler(agac, g, sonuc.durum === "suruyor" ? "suruyor" : "yok");
       break;
     }
   } catch { /* şart okunamadıysa yorumlanmaz */ }
@@ -133,7 +134,8 @@ function kalanBolumu() {
   if (!l.length) return false;
   const sube = (s, baska) => {
     const cakisma = cakisanDersler(s, alinan);
-    return h("li", h("b", `${s.kod}, ${s.dilimler.length ? s.dilimler.map(zaman).join(", ") : "gün ve saat yazmıyor"}`),
+    const ekli = plan().some((y) => y.crn === s.crn);
+    return h(ekli ? "li.ekli" : "li", ekli && h("small.ekliYazi", "Takviminde"), h("b", `${s.kod}, ${s.dilimler.length ? s.dilimler.map(zaman).join(", ") : "gün ve saat yazmıyor"}`),
       h("small", [`CRN ${s.crn}`, `kontenjan ${s.yazilan}/${s.kontenjan}`, baska && `yalnız ${s.programlar.join(", ")} programlarına açık, dilekçe gerekir`].filter(Boolean).join(", ")),
       cakisma.length > 0 && h("small.cakisma", `${cakisma.join(", ")} ile çakışıyor.`));
   };
@@ -255,20 +257,25 @@ async function kosullariHesapla(ek = []) {
     kosullar.set(s.kod, sonuc);
   }));
 }
+// Ders sayfasındaki "Ders Denklikleri" resmî listedir: denk dersi geçtiysen eksik görünen ders geçilmiş sayılır.
+async function denklerle(ifade) {
+  const eksik = [...new Set(yapraklar(ifade).filter((y) => degerlendir(y, gecmis) === "yok").map((y) => dersKoku(y.ders)))];
+  let okunamadi = false;
+  const denk = (await Promise.all(eksik.map(async (k) => [k, (await denkler(k).catch(() => { okunamadi = true; return []; })).find((x) => gectiMi(gecmis.get(x)?.harf))]))).filter(([, x]) => x);
+  return { eksik, okunamadi, gecmisli: new Map([...gecmis, ...denk.map(([k, x]) => [k, gecmis.get(x)])]) };
+}
 async function onsartUyarisi(ifade) {
   const durum = degerlendir(ifade, gecmis);
   if (durum === "var") return null;
   if (durum === "suruyor") return ["uyari", `${gerekenler(ifade, gecmis, "suruyor")} dersini bu dönem alıyorsun, geçersen alabilirsin`];
   if (durum === "belirsiz") return ["uyari", `Önşart notun yorumlanamadı: ${gerekenler(ifade, gecmis, "belirsiz")}`];
-  const eksik = [...new Set(yapraklar(ifade).filter((y) => degerlendir(y, gecmis) === "yok").map((y) => dersKoku(y.ders)))];
-  // Denk sayılan bir ders geçilmişse kesin konuşulmaz; kalan eksikler yine söylenir.
-  let okunamadi = false;
-  const denk = (await Promise.all(eksik.map(async (k) => [k, (await denkler(k).catch(() => { okunamadi = true; return []; })).find((x) => gectiMi(gecmis.get(x)?.harf))]))).filter(([, x]) => x);
-  const sayilirsa = new Map([...gecmis, ...denk.map(([k, x]) => [k, gecmis.get(x)])]);
-  const denkNotu = denk.length ? `${denk.map(([k, x]) => `${k} yerine ${x}`).join(", ")} geçmişsin, denk sayılıp sayılmadığını danışmanına sor` : "";
-  if (denk.length && degerlendir(ifade, sayilirsa) !== "yok") return ["uyari", denkNotu];
+  const { eksik, gecmisli: sayilirsa, okunamadi } = await denklerle(ifade);
+  const son = degerlendir(ifade, sayilirsa);
+  if (son === "var") return null;
+  if (son === "suruyor") return ["uyari", `${gerekenler(ifade, sayilirsa, "suruyor")} dersini bu dönem alıyorsun, geçersen alabilirsin`];
+  if (son === "belirsiz") return ["uyari", `Önşart notun yorumlanamadı: ${gerekenler(ifade, sayilirsa, "belirsiz")}`];
   const notlu = eksik.map((k) => !sayilirsa.has(k) || !gecmis.get(k)?.harf ? "" : `${k} notun ${gecmis.get(k).harf}`).filter(Boolean);
-  const neden = [gerekenler(ifade, sayilirsa, "yok"), ...(notlu.length ? [notlu.join(", ")] : []), ...(denkNotu ? [denkNotu] : [])].join(". ");
+  const neden = [gerekenler(ifade, sayilirsa, "yok"), ...(notlu.length ? [notlu.join(", ")] : [])].join(". ");
   return okunamadi ? ["uyari", `Önşart eksik görünüyor: ${neden}. Denk dersler okunamadı, Kepler'den bak`] : ["hata", `Alamazsın. Önce şunu geçmen gerekiyor: ${neden}`];
 }
 
@@ -379,11 +386,11 @@ function sonucCiz() {
 function dersKutusu(kod, l, acikGelsin, neden = "") {
   const secilen = plan(), anahtar = neden ? `o:${kod}` : kod, k = kosullar.get(kod), alinamaz = k?.uyari?.[0] === "hata", g = gecmis?.get(dersKoku(kod));
   const e = h("details", { open: acikDers.has(anahtar) || acikGelsin, ontoggle: () => acikDers[e.open ? "add" : "delete"](anahtar) },
-    h("summary", h("b", kod), h("span", l[0].ad, neden && h("small.neden", neden)), alinamaz ? h("small.hata", "Önşart eksik") : g?.suruyor ? h("small", "Şu an alıyorsun") : g?.harf && gectiMi(g.harf) ? h("small", `Geçtin, ${g.harf}`) : h("small", `${l.length} şube`), ikon("asagi")),
+    h("summary", h("b", kod), h("span", l[0].ad, neden && h("small.neden", neden)), alinamaz ? h("small.hata", "Önşart eksik") : g?.suruyor ? h("small", "Şu an alıyorsun") : g?.harf && gectiMi(g.harf) ? h("small", `Geçtin, ${g.harf}`) : l.some((s) => secilen.some((x) => x.crn === s.crn)) ? h("small.ekliYazi", "Takviminde") : h("small", `${l.length} şube`), ikon("asagi")),
     k?.uyari && sorunListesi([k.uyari]),
     h("ul", l.map((s) => {
       const var_ = secilen.some((x) => x.crn === s.crn), notlar = sorunlar(s, secilen).filter((x) => x !== k?.uyari);
-      return h("li.sube", h("div", h("b", s.dilimler.length ? s.dilimler.map(zaman).join(", ") : "Saati belli değil"), h("span", s.hoca || "Hoca yazmıyor"), h("small", [`CRN ${s.crn}`, ...new Set(s.dilimler.map((z) => z.yer).filter(Boolean)), /Sanal|Online/.test(s.yontem) && "Çevrimiçi", `${s.yazilan}/${s.kontenjan} kişi`].filter(Boolean).join(", ")), sorunListesi(notlar)),
+      return h(var_ ? "li.sube.ekli" : "li.sube", h("div", var_ && h("small.ekliYazi", "Takviminde"), h("b", s.dilimler.length ? s.dilimler.map(zaman).join(", ") : "Saati belli değil"), h("span", s.hoca || "Hoca yazmıyor"), h("small", [`CRN ${s.crn}`, ...new Set(s.dilimler.map((z) => z.yer).filter(Boolean)), /Sanal|Online/.test(s.yontem) && "Çevrimiçi", `${s.yazilan}/${s.kontenjan} kişi`].filter(Boolean).join(", ")), sorunListesi(notlar)),
         h(`button.${var_ ? "ikincil" : "ana"}`, { type: "button", "aria-label": `${s.kod} CRN ${s.crn} ${var_ ? "çıkar" : "ekle"}`, onclick: () => (var_ ? cikar(s) : ekle(s)) }, var_ ? "Çıkar" : "Ekle"));
     })));
   return e;

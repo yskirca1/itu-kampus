@@ -1,8 +1,8 @@
 {
- "surum": "1.12.5",
+ "surum": "1.12.6",
  "yenilikler": [
   "Güncelle düğmesi çıkmıyorsa (Brave): ZIP'i indirip aç, içindeki dosyaların hepsini kopyala, itu-kampus klasörünün içine yapıştır (Değiştir de), sonra bu sayfayı yenile",
-  "Akademik takvimde gün ayrıntıları artık yanda, daha okunur"
+  "Program taslağı: denk dersi geçtiysen önşart tamam sayılır, takvime eklediğin şubeler yeşil çerçeveli"
  ],
  "dosyalar": {
   "GIZLILIK.md": "507b55d8e9c89a8bfa60264c50d1e78aee0d1fa1da2db32c0cbcde9b111e4bef",
@@ -36,7 +36,7 @@
   "logolar/ninova.png": "2145e73f682b53bbaeee2c3b6b7173e59e3cc96fab2a2318ddd3db0ce64ad6c6",
   "logolar/yardim.png": "1cf61cdb3f470ca293c83e1620d91211497fb5fef2e55e5813890387b41b1c0c",
   "mail.js": "e493a1e426eb786c5aaad66148c45d6320d4519c6c2be874c5960fa2866c2e37",
-  "manifest.json": "b5939bca930342d15d6083949ba6414e9fa4746c17bbbb763a5586cb080b2ae5",
+  "manifest.json": "6d2b7e19825b5c6fe5460b5963681ad47c138debadc9e52e54e6301cb6bef81e",
   "mesaj.js": "db6b60fd320d46327196113775eec1bf2a2f54133d11786934495ec50ba6983d",
   "mezuniyet.js": "cbf2eb59df3af84d4b66bf62ccdd89c75e365eaaf4fad0a621819c340314e1e5",
   "ninova.js": "8ae7466081065545775da662dcd4718317c9e0622d9b2c219f3057e6347c64b5",
@@ -51,14 +51,14 @@
   "oku.js": "a0b4a1e703b4e6db047e0364f98c3f0fab7aab42a97ab62a6fbd80ff58810c41",
   "onsart.js": "1893b9912436ea6564cd9aa9f2d7d31fd815cfa79a8b62d8c30a1eec96eb00c0",
   "ortam.js": "075f4c6ae6ba2594978956e3ad8a3462cbb0f97ea58bd9772bb778210e68565f",
-  "panel.css": "32cd8c6ca237c8322c79b6cfb766fe8d82b48122e319bf0883bd470314c3c77a",
+  "panel.css": "693616c13e5e10ed20432a992b2d5f2583456cbe4248790aad35ca249f2e8bf8",
   "panel.html": "1159afeaaae3890f3f777cc3172e35f61413f7f37ec56c5cc97a3d5ee1607820",
   "panel.js": "6865927689cc64193b767f03b7edf4a9043816e5309d0902c196a5d65e8ff747",
   "portal.js": "9391d58ec524c38f8363d729fa7aee132d16c54c892e72aff42a2b954815e7e9",
   "posta.js": "70f89c3af82973899a0ef1b4fd822ac7720edc08854e493e9560917b8f026379",
   "sinavyeri.js": "1e92cb0d0d1addd26ef253ff66363e39d9e726eaaaf17ede0dac71b83a0b54ca",
   "takvim.js": "219a9b40d7f7865259f7694ce185f340ac71eaa5dbf9037ab374323da158ad42",
-  "taslak.js": "deda825553a261acc7a134b89d03cf4dbc75c8b717955237dec21a6cf71fc54a",
+  "taslak.js": "2acb0f24a2c59df2fc2af7a9484f3a5c48858fb3fddf6294a5c2712e999fb5e9",
   "tema.js": "092db4ad08f7c91d70e598f7c863f0534360a49f74ec421bd0fd3410138a6048",
   "tetik.js": "2c5143376b7f20261b81dfe32289bceb597be3586c1647e64b244ed81d504954",
   "veri.js": "255ed6b1e38531bac91ed80bfe0a5b594a9d56e3664cc74f02ebf9e2d1724030",
