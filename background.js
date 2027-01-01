@@ -85,12 +85,20 @@ async function calistir() {
   const nabiz = setInterval(canli, 5000);
   try {
     await canli();
+    // İlk okumada açılış ekranı hangi sitenin bittiğini buradan izler.
+    const ilk = !(await chrome.storage.local.get("sonKontrol")).sonKontrol, asama = {};
+    if (ilk) await chrome.storage.local.set({ okumaAsama: asama });
+    const okundu = (ad) => async (s) => {
+      asama[ad] = s.hata ? "hata" : s.giris === true ? "tamam" : s.giris === false ? "giris" : "hata";
+      if (ilk) await chrome.storage.local.set({ okumaAsama: { ...asama } });
+      return s;
+    };
     // Kepler'in oturumu aşağıda erken kaydedilir; "kapandı" bildirimi taramadan önceki duruma bakar.
     const { bilgiler = {}, ...onceki } = await chrome.storage.local.get(["bilgiler", "oturumNinova", "oturumKepler", "oturumPortal"]);
     const [ninova, kepler, portal] = await Promise.all([
-      sureli(ninovaOku(bilgiler, canli), "Ninova"),
-      sureli(obsYenile().catch(() => {}).then(() => obsTara(canli)), "Kepler").then((k) => keplerErken(k, basi)),
-      sureli(portalTara(canli), "Portal"),
+      sureli(ninovaOku(bilgiler, canli), "Ninova").then(okundu("Ninova")),
+      sureli(obsYenile().catch(() => {}).then(() => obsTara(canli)), "Kepler").then((k) => keplerErken(k, basi)).then(okundu("Kepler")),
+      sureli(portalTara(canli), "Portal").then(okundu("Portal")),
     ]);
     if (SAFARI) await chrome.storage.local.set({ sureler });
     await isle(ninova, await keplerGuncel(kepler, basi), portal, onceki);

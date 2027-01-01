@@ -26,7 +26,7 @@ import { OBS_NOTLAR } from "./obs.js";
 import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, ogrenciYenile, hocaBaglari } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
-import { acilisAc, acilisBitir, acilisVar } from "./acilis.js";
+import { acilisAc, acilisBitir, acilisIlerle, acilisVar } from "./acilis.js";
 
 // Sekmeyi yenilemek yalnız ekranı tazeler, arka plan eski sürümde kalır. Dosyalar daha yeniyse eklenti kendini yeniden başlatır.
 const diskteki = SAFARI ? null : await fetch("manifest.json", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
@@ -439,6 +439,7 @@ function durumCiz(v) {
 // Açılış ekranı yalnız hiç veri yokken: ilk kurulumda hemen, sonradan giriş yapılınca okuma 4 saniyeyi geçerse.
 let okumaBasi = 0;
 function acilisDenetle(v) {
+  acilisIlerle(v);
   if (v.sonKontrol) return acilisBitir();
   const hicOkunmadi = !["oturumNinova", "oturumKepler", "oturumPortal"].some((k) => k in v) && !v.hata;
   if (taraniyorMu(v)) {
