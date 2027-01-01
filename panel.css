@@ -889,3 +889,13 @@ button.ana[aria-busy="true"] .ikon { display: none; }
   .ogrenci > :has(> .kalanDonem ~ .kalanDonem) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; align-items: start; }
   .ogrenci > * > :not(.kalanDonem) { grid-column: 1 / -1; }
 }
+
+/* Mezuniyet'ten programa ekleme: satırın tamamı tıklanır */
+button.kalanDers, .grupEkle { width: 100%; border-width: 1px 0 0; background: none; text-align: left; cursor: pointer; }
+button.kalanDers:hover, .grupEkle:hover { background: var(--ustune); box-shadow: -8px 0 0 var(--ustune), 8px 0 0 var(--ustune); }
+.grupDers li:has(> .grupEkle) { display: block; padding: 0; } .grupEkle { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 48px; padding: 4px 0; border: 0; } .grupEkle > span { display: grid; }
+.kalanDers .ekleYazi, .grupEkle .ekleYazi { display: inline-flex; align-items: center; gap: 8px; justify-content: center; min-width: 136px; padding: 4px 12px; border-radius: 8px; background: var(--ustune); color: var(--bag); font-size: 14px; font-weight: 600; white-space: nowrap; } .ekleYazi .ikon { width: 16px; height: 16px; }
+:is(button.kalanDers, .grupEkle):hover .ekleYazi { background: var(--koyu); color: var(--koyuYazi); }
+.planda .ekleYazi { background: color-mix(in srgb, light-dark(#1f8a4c, #5fd08a) 12%, transparent); color: light-dark(#17703c, #7fdca4); }
+.programaEkle h3 { margin: 16px 0 4px; font-size: 16px; } .programaEkle h3 small { font-weight: 500; color: var(--soluk); } .programaEkle .planSec { margin: 12px 0; } .programaEkle .dugmeler { margin-top: 16px; }
+@media (max-width: 760px) { .kalanDers .ekleYazi, .grupEkle .ekleYazi { min-width: 0; padding: 8px; } .ekleSatir:not(.planda) .eklePlan, .grupEkle:not(.planda) .eklePlan { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } button.kalanDers { grid-template-columns: 80px minmax(0, 1fr) auto auto; gap: 8px; } }

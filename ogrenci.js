@@ -5,7 +5,8 @@ import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danisma
 import { OturumKapali, rehberAra, GELEN_KUTUSU } from "./mail.js";
 import { yazmaAc } from "./posta.js";
 import { portalStajAl, portalTablolariAl, PORTAL_STAJ, PORTAL_ANA, PORTAL_BURS, PORTAL_OTOPARK } from "./portal.js";
-import { kalanlar, donemKazanci, donemNo } from "./mezuniyet.js";
+import { programaEkleAc, planlari } from "./taslak.js";
+import { kalanlar, butunKodlar, donemKazanci, donemNo } from "./mezuniyet.js";
 import { kova } from "./su.js";
 import { gecmisKur, kok as dersKoku, gectiMi, harfSirasi } from "./onsart.js";
 import { krediAl } from "./kredi.js";
@@ -44,23 +45,34 @@ function ekran(anahtar, al, ciz) {
 // ---- Mezuniyet ----
 let secili = 0;
 const gruplar = new Map(), acik = new Set();
+// Programa ekle: derse tıklayınca şubeleri açılır, eklenince satırda hangi planda olduğu yazar.
+const eklenir = (r) => ({ type: "button", title: "Program taslağına ekle", "data-kodlar": butunKodlar(r).join("|"), onclick: (e) => programaEkleAc(e.currentTarget, r, planlariYaz) });
+async function planlariYaz() {
+  const bul = await planlari();
+  for (const e of document.querySelectorAll("[data-kodlar]")) { const p = bul(e.dataset.kodlar.split("|")); e.querySelector(".eklePlan").textContent = p.length ? `Plan ${p.join(", ")}` : "Programa ekle"; e.classList.toggle("planda", p.length > 0); }
+}
+const ekleYazi = () => h("span.ekleYazi", ikon("takvim"), h("span.eklePlan", "Programa ekle"));
 const kodYaz = (r) => (r.kodlar.length ? r.kodlar.join(" / ") : "Seçmeli");
 
 function grupIci(kutu, r, gecmis) {
   if (!gruplar.has(r.grup)) gruplar.set(r.grup, grupDersleriAl(r.grup).catch((hata) => { gruplar.delete(r.grup); throw hata; }));
-  gruplar.get(r.grup).then((l) => kutu.replaceChildren(...(l.length ? [h("ul.grupDers", l.map((d) => {
+  gruplar.get(r.grup).then((l) => (setTimeout(planlariYaz), kutu.replaceChildren(...(l.length ? [h("ul.grupDers", l.map((d) => {
     const g = gecmis?.get(dersKoku(d.kod));
-    return h("li", h("b", d.kod), h("span", d.ad), g?.suruyor ? h("small", "Bu dönem alıyorsun") : g?.harf && h(`small${gectiMi(g.harf) ? "" : ".hata"}`, g.harf));
-  }))] : [h("p.bosluk", "Bu grupta ders görünmüyor.")])), (hata) => kutu.replaceChildren(keplerUyarisi(hata instanceof OturumKapali ? "Kepler oturumun kapalı." : `Dersler şu an okunamadı (${hata.message}).`, () => { kutu.replaceChildren(iskelet()); grupIci(kutu, r, gecmis); })));
+    const not_ = g?.suruyor ? h("small", "Bu dönem alıyorsun") : g?.harf && h(`small${gectiMi(g.harf) ? "" : ".hata"}`, g.harf);
+    // Geçtiğin ya da aldığın seçmeli eklenmez.
+    return g?.suruyor || gectiMi(g?.harf) ? h("li", h("b", d.kod), h("span", d.ad), not_) : h("li", h("button.grupEkle", eklenir({ kodlar: [d.kod], ad: d.ad }), h("b", d.kod), h("span", d.ad, not_), ekleYazi()));
+  }))] : [h("p.bosluk", "Bu grupta ders görünmüyor.")]))), (hata) => kutu.replaceChildren(keplerUyarisi(hata instanceof OturumKapali ? "Kepler oturumun kapalı." : `Dersler şu an okunamadı (${hata.message}).`, () => { kutu.replaceChildren(iskelet()); grupIci(kutu, r, gecmis); })));
 }
 function kalanSatir(r, gecmis) {
   const ozet = [h("b.dersKod", kodYaz(r)), h("span", h("b", r.ad), h("small", r.suruyor ? (r.secmeli ? `Bu dönem ${r.surenKod} dersini alıyorsun` : r.surenKod ? `Yerine denk sayılan ${r.surenKod} dersini alıyorsun` : "Bu dönem alıyorsun") : r.kaldi ? r.neden : r.secmeli ? "Bu gruptan bir ders seçeceksin" : null)), h("small.kredi", r.kredi != null && `${yazSayi(r.kredi, 1)} kredi`)];
+  if (!r.secmeli && !r.suruyor && r.kodlar.length) return h(`button.kalanDers.ekleSatir${r.kaldi ? ".kaldi" : ""}`, eklenir(r), ozet, ekleYazi());
   if (!r.secmeli) return h(`div.kalanDers${r.kaldi ? ".kaldi" : r.suruyor ? ".suruyor" : ""}`, ozet);
   const ic = h("div", iskelet()), anahtar = `${r.grup}#${r.donem}#${r.sira}`;
   const e = h("details.kalanGrup", { open: acik.has(anahtar), ontoggle: () => { acik[e.open ? "add" : "delete"](anahtar); if (e.open) grupIci(ic, r, gecmis); } }, h(`summary.kalanDers${r.suruyor ? ".suruyor" : ""}`, ozet, ikon("asagi")), ic);
   return e;
 }
 function mezuniyetCiz({ programlar, dersler }, yaz) {
+  setTimeout(planlariYaz);
   const p = programlar[secili] ?? programlar[0], gecmis = dersler && gecmisKur(dersler);
   const kalan = kalanlar(p.satirlar, gecmis), tamam = p.satirlar.filter((r) => r.tamam), suren = kalan.filter((r) => r.suruyor).length, kazanc = donemKazanci(kalan);
   const donemler = [...Map.groupBy([...kalan].sort((a, b) => a.donem - b.donem || a.sira - b.sira), (r) => r.donem)];
@@ -181,7 +193,7 @@ const alinan = ekran("alinanDersler", async () => {
 
 export const alinanGorunumu = () => alinan.goster();
 export const durumGorunumu = () => durum.goster();
-export const mezuniyetGorunumu = () => mezuniyet.goster();
+export const mezuniyetGorunumu = () => { setTimeout(planlariYaz); return mezuniyet.goster(); };
 export const stajGorunumu = () => staj.goster();
 export const ogrenciYenile = (sekme) => ({ staj, durum, alinan }[sekme] ?? mezuniyet).yenile();
 

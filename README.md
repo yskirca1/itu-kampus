@@ -18,7 +18,7 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
 - **Ödevler:** açıklaması, istenen dosya biçimi, panelden yükleme. Bir hafta kalınca sarı, son gün kırmızı yanar
 - **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
-- **Program taslağı:** yeni dönemin derslerinden haftalık plan, seçtiğin dersleri okula en az gün gideceğin şekilde otomatik yerleştirme, CRN'leri Kepler'in kayıt sayfasına tek tuşla doldurma (kaydı sen gönderirsin), çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler, şu an aldığın ve önşartla bağlı dersler
+- **Program taslağı:** yeni dönemin derslerinden haftalık plan, seçtiğin dersleri okula en az gün gideceğin şekilde otomatik yerleştirme, CRN'leri Kepler'in kayıt sayfasına tek tuşla doldurma (kaydı sen gönderirsin), çakışma ve önşart uyarıları, eksik derslerinden açılanlar için öneriler, şu an aldığın ve önşartla bağlı dersler. Mezuniyet sayfasındaki eksik derse tıklayınca da plana eklenir
 - **Mezuniyet ve staj:** Kepler'in hesabıyla kalan derslerin, kredilerin ve sayılan staj günlerin
 - **Akademik durum:** dönem dönem kredi ve ortalamaların, transkript, mikrokredi, borç, ders kayıt geçmişi, burs, otopark ve danışman
 - **Notlar:** geçmiş dönemler ve sınıfın harf dağılımı
