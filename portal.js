@@ -26,12 +26,13 @@ export async function menuAl(gun) {
   return { ogle, aksam };
 }
 
+const portalMi = (url) => { const son = new URL(url); return son.origin === PORTAL && !son.pathname.toLowerCase().includes("login"); };
+export const portalGorunuyorMu = async () => { const y = await fetch(PORTAL_ANA, { credentials: "include" }); return y.ok && portalMi(y.url); };
 export async function portalTara(ilerleme = () => {}) {
   try {
     // Ana sayfa önce istenir: portal oturumu düşmüşse İTÜ girişi burada yenileyebilir ya da giriş sayfası döner.
     const ana = await fetch(PORTAL_ANA, { credentials: "include" });
-    const son = new URL(ana.url);
-    if (son.origin !== PORTAL || son.pathname.toLowerCase().includes("login")) return { giris: false };
+    if (!portalMi(ana.url)) return { giris: false };
     if (!ana.ok) throw new Error(`Portal ${ana.status}`);
 
     const al = (yol) => servis(yol).finally(ilerleme);

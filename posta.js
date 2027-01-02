@@ -1,6 +1,7 @@
 // Panel içi mail ortamı: klasörler, liste, okuma ve sağ altta açılan yazma penceresi.
 import { h, ikon, dis, tost, yakinlik, yazSayi, hataliAlanlar } from "./arac.js";
-import { kutulariAl, listele, oku, rehberAra, mailIsaretle, mailHepsiOkundu, mailTasi, OturumKapali, GELEN_KUTUSU, WEBMAIL } from "./mail.js";
+import { kutulariAl, listele, oku, rehberAra, mailIsaretle, mailHepsiOkundu, mailTasi, klasorAc, OturumKapali, GELEN_KUTUSU, WEBMAIL } from "./mail.js";
+import { pencere as pencereAc } from "./kampus.js";
 import { menuAc, menuKapat } from "./sagtik.js";
 import { formHazirla, gonder, ekYukle, ekSil } from "./gonder.js";
 import { baglantilariTut } from "./ortam.js";
@@ -64,6 +65,31 @@ async function baslat(uid) {
 
 export const postaYenile = () => kok && listeAc({ sayfa: durum.sayfa });
 
+let digerAcik = false;
+// mailler verilirse klasör açılınca oraya taşınır.
+function klasorPenceresi(kaynak, mailler = null) {
+  const girdi = h("input", { type: "text", maxlength: 60, required: true, placeholder: "Örneğin: Staj", "aria-label": "Klasör adı" }), hata = h("p.odevHata", { role: "alert" });
+  const dugme = h("button.ana", { type: "submit" }, mailler ? "Aç ve taşı" : "Klasörü aç");
+  const gonder = async (e) => {
+    e.preventDefault();
+    const ad = girdi.value.trim();
+    if (!ad) return girdi.focus();
+    if (durum.kutular.some((k) => kutuAdi(k.id).toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) return void (hata.textContent = "Bu adda bir klasör zaten var.");
+    hata.textContent = ""; dugme.disabled = girdi.disabled = true;
+    try {
+      const { yeni, kutular } = await klasorAc(ad);
+      durum.kutular = kutular; digerAcik = true; rayCiz();
+      document.getElementById("ayrinti").close();
+      if (mailler) await tasi(mailler, yeni.id); else tost(`"${kutuAdi(yeni.id)}" klasörü açıldı.`);
+    } catch (h_) {
+      hata.textContent = h_ instanceof OturumKapali ? "Webmail oturumun kapalı. Giriş yapıp yeniden dene." : h_.message;
+      dugme.disabled = girdi.disabled = false; girdi.focus();
+    }
+  };
+  pencereAc(kaynak, "klasor", "Yeni klasör", h("form.formAlan.klasorForm", { onsubmit: gonder }, girdi, mailler && h("small", mailler.length > 1 ? `Seçtiğin ${mailler.length} mail bu klasöre taşınır.` : "Mail bu klasöre taşınır."), hata, h("div.dugmeler", dugme)));
+  girdi.focus();
+}
+
 function rayCiz() {
   const bilinen = ["INBOX", "Sent", "Drafts", "Trash"];
   const digerleri = durum.kutular.filter((k) => !bilinen.includes(k.id));
@@ -72,7 +98,8 @@ function rayCiz() {
     onclick: () => { location.hash = "#posta"; listeAc({ kutu: id, ara: "" }); },
   }, ikon(simge), h("span", kutuAdi(id)));
   rayEl.replaceChildren(...bilinen.map((id) => dugme(id, ADLAR[id][1])),
-    ...(digerleri.length ? [h("details", { open: digerleri.some((k) => k.id === durum.kutu) }, h("summary", "Diğer klasörler"), digerleri.map((k) => dugme(k.id, "klasor")))] : []));
+    ...(digerleri.length ? [h("details", { open: digerAcik || digerleri.some((k) => k.id === durum.kutu), ontoggle: (e) => { digerAcik = e.target.open; } }, h("summary", "Diğer klasörler"), digerleri.map((k) => dugme(k.id, "klasor")))] : []),
+    ...(durum.kutular.length ? [h("button.yeniKlasor", { type: "button", onclick: (e) => klasorPenceresi(e.currentTarget) }, ikon("arti"), h("span", "Yeni klasör"))] : []));
 }
 
 const iskelet = () => h("div.iskelet", { "aria-label": "Yükleniyor" }, Array.from({ length: 9 }, () => h("i")));
@@ -174,7 +201,7 @@ function listeTusu(e) {
 }
 
 const klasorler = (l) => [["INBOX", "gelen"], ...durum.kutular.filter((k) => !["INBOX", "Sent", "Drafts", "Trash"].includes(k.id)).map((k) => [k.id, "klasor"]), ["Trash", "cop"]]
-  .filter(([id]) => id !== durum.kutu).map(([id, simge]) => ({ ad: kutuAdi(id), simge, is: () => tasi(l, id) }));
+  .filter(([id]) => id !== durum.kutu).map(([id, simge]) => ({ ad: kutuAdi(id), simge, is: () => tasi(l, id) })).concat(["-", { ad: "Yeni klasör", simge: "arti", is: () => klasorPenceresi(null, l) }]);
 
 function mailMenusu(e, m) {
   // Seçimin içinden bir maile sağ tıklanınca işlem bütün seçime uygulanır.

@@ -3,6 +3,18 @@ import { trTarih, sayi, gunEkle, haftaGunu, gunBasi } from "./arac.js";
 import { yoklamaOzeti, yoklamaKur } from "./oku.js";
 
 const TONLAR = [255, 30, 155, 310, 75, 200, 350, 115, 280, 50, 175, 330];
+// Ders rengi koduna bağlıdır: takvim, ödev, not, duyuru ve taslakta aynı ders hep aynı renktir.
+// Türkçe ve İngilizce kodu (END 305, END 305E) aynı ders sayılır.
+const tonlar = new Map(), tonKok = (kod) => String(kod ?? "").replace(/\s+/g, " ").trim().replace(/E$/, "");
+const tonSirasi = (kod) => { let n = 0; for (const c of tonKok(kod)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n % TONLAR.length; };
+// dolu: aynı listede kullanılan renkler. Boş renk varsa iki ders aynı renge düşmez.
+export function dersTonu(kod, dolu = new Set()) {
+  const bilinen = tonlar.get(tonKok(kod));
+  if (bilinen != null && !dolu.has(bilinen)) return bilinen;
+  const ilk = tonSirasi(kod), bos = TONLAR.map((_, i) => TONLAR[(ilk + i * 5) % TONLAR.length]).filter((t) => !dolu.has(t));
+  const uzak = (t) => [...dolu].every((u) => { const f = Math.abs(t - u); return Math.min(f, 360 - f) >= 35; });
+  return bos.find(uzak) ?? bos[0] ?? TONLAR[ilk];
+}
 // Siteler CRN'yi kimi yerde sayı, kimi yerde metin verir; hep metin olarak karşılaştırılır.
 const crnAl = (d) => String(d.crn ?? d.sube?.match(/CRN:\s*(\d+)/)?.[1] ?? "") || null;
 
@@ -40,7 +52,9 @@ export function modelKur(v) {
     };
   });
   dersler.sort((a, b) => a.eski - b.eski || a.kod.localeCompare(b.kod, "tr"));
-  dersler.forEach((d, i) => (d.ton = TONLAR[i % TONLAR.length]));
+  tonlar.clear();
+  const dolu = new Set();
+  for (const d of dersler) { d.ton = dersTonu(d.kod, dolu); dolu.add(d.ton); if (!tonlar.has(tonKok(d.kod))) tonlar.set(tonKok(d.kod), d.ton); }
   const bul = new Map(dersler.map((d) => [d.url, d]));
 
   for (const o of Object.values(v.ogeler ?? {})) {

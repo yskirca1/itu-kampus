@@ -1,10 +1,12 @@
 // Karne: seçilen dönemin bütün dersleri, sınav notları ve harfleri tek sayfada.
+import { dersTonu } from "./veri.js";
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, sayi, yazSayi } from "./arac.js";
-import { donemleriAl, donemNotlari, OBS_NOTLAR } from "./obs.js";
+import { donemleriAl, donemNotlari, OBS_GIRIS } from "./obs.js";
 import { OturumKapali } from "./mail.js";
 import { notlariBirlestir } from "./veri.js";
 import { kepleriGoster } from "./yanmenu.js";
+import { dagilimCiz } from "./dagilim.js";
 
 let kok, model, donemler, secili, acik = new Set(), istek = 0, girisBekliyor = false;
 const notlar = new Map(); // dönem no -> dersler; önce depodaki son hâl gösterilir, sonra tazelenir
@@ -57,7 +59,7 @@ function hataCiz(hata) {
   const kapali = hata instanceof OturumKapali;
   girisBekliyor = kapali;
   const uyari = h("div.bosDurum", h("h3", kapali ? (SAFARI ? "Açık bir Kepler sekmesi gerekiyor" : "Kepler'e giriş yapman gerekiyor") : "Notlar okunamadı"), h("p", kapali ? (SAFARI ? "Kepler yeni sekmede açılır, açık kalsın. Dönünce notların gelir." : "Giriş yeni sekmede açılır. Dönünce notların gelir.") : hata.message),
-    h("div.dugmeler", kapali && h("a.ana", { href: OBS_NOTLAR, target: "_blank" }, SAFARI ? KEPLER_GIRIS : "Giriş yap"), !kapali && h("button.ikincil", { type: "button", onclick: kepleriGoster }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"), h("button.ikincil", { type: "button", onclick: baslat }, "Tekrar dene")));
+    h("div.dugmeler", kapali && h("a.ana", { href: OBS_GIRIS, target: "_blank" }, SAFARI ? KEPLER_GIRIS : "Giriş yap"), !kapali && h("button.ikincil", { type: "button", onclick: kepleriGoster }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"), h("button.ikincil", { type: "button", onclick: baslat }, "Tekrar dene")));
   if (donemler && notlar.has(secili)) { ciz(); kok.append(uyari); } else { if (donemler) ciz(); else kok.replaceChildren(); kok.querySelector(".iskelet")?.remove(); kok.append(uyari); }
 }
 
@@ -93,25 +95,12 @@ function tablo(dersler) {
 
 const hucre = (n, adli = true) => h("span.not", h("b", n.puan != null ? yazSayi(n.puan, 1) : n.metin), adli && h("small", n.ad));
 function satir(d) {
-  const ozet = [h("span.karneDers", h("b", d.ad), h("small", d.kod)),
+  const ozet = [h("span.karneDers", { stil: { "--ton": d.ders?.ton ?? dersTonu(d.kod) } }, h("b", d.ad), h("small", d.kod)),
     h("span.karneNotlar", d.hepsi.filter((n) => n !== d.final).map((n) => hucre(n)), !d.hepsi.length && !d.harf && h("small", "Henüz not yok")),
     h("span.karneFinal", d.final ? hucre(d.final) : h("small.yok", "–")),
-    h("span.karneHarf", d.harf ? h("strong", d.harf) : h("small.yok", "–"))];
+    h("span.karneHarf", d.harf ? h(`strong${/^(FF|VF|BZ)$/.test(d.harf) ? ".kotu" : ""}`, d.harf) : h("small.yok", "–"))];
   if (!d.hepsi.length && !d.dagilim) return h("div.karneSatir.duz", ozet);
   return h("details.karneSatir", { open: acik.has(d.crn), ontoggle: (e) => acik[e.target.open ? "add" : "delete"](d.crn) }, h("summary", ozet), h("div.karneAyrinti", d.hepsi.length > 0 && notAyrintilari(d.hepsi), d.dagilim && dagilimCiz(d)));
-}
-
-function dagilimCiz({ dagilim, harf, ad }) {
-  const toplam = dagilim.reduce((t, x) => t + x.sayi, 0), enCok = Math.max(...dagilim.map((x) => x.sayi));
-  const yer = dagilim.findIndex((x) => x.harf === harf);
-  // Geçti/kaldı (BL, BZ) dağılımında sıralama anlamsız.
-  const ust = yer >= 0 && dagilim.some((x) => x.harf === "AA") ? dagilim.slice(0, yer).reduce((t, x) => t + x.sayi, 0) : null;
-  return h("section.dagilim", h("h3", "Harf dağılımı"),
-    h("p", `${yazSayi(toplam)} öğrenci`, ust != null && `, senden yüksek alan ${yazSayi(ust)}`, yer >= 0 && `, seninle aynı notu alan ${yazSayi(dagilim[yer].sayi - 1)}`),
-    h("ul", { "aria-label": `${ad} harf dağılımı` }, dagilim.map((x, i) => {
-      const metin = `${x.harf}: ${yazSayi(x.sayi)} öğrenci, %${yazSayi(x.sayi / toplam * 100, 1)}${i === yer ? ", senin notun" : ""}`;
-      return h(`li${i === yer ? ".benim" : ""}`, { title: metin, "aria-label": metin, stil: { "--o": x.sayi / enCok } }, h("small", yazSayi(x.sayi)), h("i"), h("b", x.harf));
-    })));
 }
 
 const y = (n) => `${Math.max(0, Math.min(100, n))}%`;

@@ -1,5 +1,5 @@
 // Ders programı ve finallerin ortak gün-saat ızgarası.
-import { h, saat, bicim, gunBasi, gunEkle, haftaGunu } from "./arac.js";
+import { h, saat, bicim, gunBasi, gunEkle, haftaGunu, onlineRozet } from "./arac.js";
 import { finalOlayi } from "./veri.js";
 
 const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
@@ -38,7 +38,7 @@ export function izgara(gunler, olaylar, ac, { ilk, son }, isik = "") {
               "--ton": o.ders.ton, "--y": (o.bas - ilk) / 60, "--boy": (o.bit - o.bas) / 60,
               "--serit": o.serit, "--seritler": o.seritSayisi,
             },
-          }, h("span.olaySaat", `${saat(o.bas)} – ${saat(o.bit)}`), h("b", o.ders.ad), h("span.olayAlt", o.ders.kod), o.yer && h("span.olayAlt", o.yer)))));
+          }, h("span.olaySaat", `${saat(o.bas)} – ${saat(o.bit)}`), h("b", o.ders.ad), h("span.olayAlt", o.ders.kod), o.online ? onlineRozet() : o.yer && h("span.olayAlt", o.yer)))));
     }));
 }
 

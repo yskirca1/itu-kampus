@@ -76,3 +76,11 @@ export function kalanlar(satirlar, gecmis) {
       neden: kaldi ? `${harf} ile kalmıştın` : secmeli ? `${r.donem}. yarıyıl seçmelin eksik` : `${r.donem}. yarıyıl zorunlusu` };
   }).sort((a, b) => a.oncelik - b.oncelik || a.donem - b.donem || a.sira - b.sira);
 }
+
+// Seçmeli grubun anlaşılır adı: "5th Semester Elective Course (Functional-MT)" → { tur: "Fonksiyonel seçmeli", alt: "5. yarıyıldan eksiğin" }
+const SECMELI_TUR = [[/functional|fonksiyonel/i, "Fonksiyonel seçmeli"], [/analyti[ck]|analitik/i, "Analitik seçmeli"], [/\bITB\b|social|sosyal|humanit/i, "Sosyal seçmeli (ITB)"]];
+export function secmeliAdi(ad, yariyili) {
+  const tur = SECMELI_TUR.find(([k]) => k.test(ad))?.[1];
+  const sade = duz(ad).replace(/^\d+(st|nd|rd|th)\s+Semester\s+/i, "").replace(/^\d+\.\s*Yarıyıl\s+/i, "").replace(/Elective Courses?/i, "Seçmeli ders");
+  return { tur: tur ?? sade, alt: yariyili > 0 ? `${yariyili}. yarıyıldan eksiğin` : "" };
+}

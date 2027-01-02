@@ -1,9 +1,9 @@
-import { kutuBirlestir } from "./bildirim.js";
+import { kutuBirlestir, notlariTopla, notBasligi } from "./bildirim.js";
 import { yayinlariAl } from "./yayin.js";
 import { karsilastir } from "./fark.js";
-import { obsTara, obsYenile } from "./obs.js";
+import { obsTara, obsYenile, keplerGorunuyorMu } from "./obs.js";
 import { birlestir } from "./birlestir.js";
-import { portalTara, PORTAL_SAYFA } from "./portal.js";
+import { portalTara, portalGorunuyorMu, PORTAL_SAYFA } from "./portal.js";
 import { mailTara } from "./mail.js";
 import { tara as ninovaTara, yoklamaKur, yoklamaOgeleri } from "./oku.js";
 import { yananOdevler, kalanSure, teslimMetni } from "./odev.js";
@@ -72,8 +72,8 @@ const sureli = (is, ad) => {
 // Yeni dönem programı masaüstünde de bildirilir; geliştirici mesajı yalnız zil kutusuna düşer.
 async function yayinlariIsle() {
   const { haber, mesajlar } = await yayinlariAl();
-  const { bildirimKutusu, bildirimSilinen } = await chrome.storage.local.get(["bildirimKutusu", "bildirimSilinen"]);
-  await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir(bildirimKutusu, bildirimSilinen, [...(haber ? [haber] : []), ...mesajlar]) });
+  const { bildirimKutusu } = await chrome.storage.local.get("bildirimKutusu");
+  await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir(bildirimKutusu, [...(haber ? [haber] : []), ...mesajlar]) });
   if (haber) bildir(`${PANEL}#takvim/taslak`, haber.baslik, haber.ayrinti, haber.id);
 }
 
@@ -123,13 +123,38 @@ async function keplerGuncel(kepler, basi) {
 async function keplerErken(kepler, basi) {
   const k = await keplerGuncel(kepler, basi);
   if (typeof k.giris === "boolean" && !k.hata) await chrome.storage.local.set({ oturumKepler: k.giris });
+  await keplerYaz(k); // ders programı da Ninova'yı beklemez
   return k;
+}
+
+async function keplerYaz(k) {
+  if (k.giris !== true || !k.ekler || !k.dersler.length) return;
+  const { kepler: eski } = await chrome.storage.local.get("kepler");
+  await chrome.storage.local.set({ kepler: { ...k.ekler, program: k.ekler.program ?? eski?.program ?? [] } });
+}
+
+// Başka sekmede giriş yapılıp panele dönülünce: yalnız kapalı görünen sitelere birer küçük istekle bakılır, açılan varsa hepsi okunur.
+const BAKILAN = { oturumNinova: ninovaGorunuyorMu, oturumKepler: keplerGorunuyorMu, oturumPortal: portalGorunuyorMu };
+const kapalilar = async () => { const v = await chrome.storage.local.get(Object.keys(BAKILAN)); return Object.keys(BAKILAN).filter((k) => v[k] !== true); };
+let surenBakis = null;
+const girisBak = () => (surenBakis ??= girisBakIsle().finally(() => (surenBakis = null)));
+async function girisBakIsle() {
+  const postaKapali = (await chrome.storage.local.get("oturumMail")).oturumMail !== true;
+  const acildi = async () => {
+    const liste = await kapalilar(), acik = await Promise.all(liste.map((k) => BAKILAN[k]().catch(() => false)));
+    return liste.filter((_, i) => acik[i]);
+  };
+  const [acilan] = await Promise.all([acildi(), postaKapali && mail()]);
+  if (!acilan.length) return;
+  // Girişten önce başlamış tarama onu görmemiş olabilir: bitince hâlâ kapalı görünen varsa yeniden okunur.
+  if (suren) { await suren; const hala = await kapalilar(); if (!acilan.some((k) => hala.includes(k))) return; }
+  await tara();
 }
 
 const KAYNAKLAR = [["Ninova", "oturumNinova"], ["Kepler", "oturumKepler"], ["Portal", "oturumPortal"]];
 
 async function isle(ninova, kepler, portal, onceki) {
-  const eski = { ...await chrome.storage.local.get(["ogeler", "sayfalar", "dersler", "keplerDersleri", "degisiklikler", "portal", "kepler", "surum"]), ...onceki };
+  const eski = { ...await chrome.storage.local.get(["ogeler", "sayfalar", "dersler", "keplerDersleri", "degisiklikler", "portal", "surum"]), ...onceki };
   // Eski sürüm Ninova not adlarını betik metniyle kaydetmişti: not sayfaları sessizce baştan okunur.
   if (eski.surum !== SURUM) {
     const notSayfasi = (s) => s?.endsWith("/Notlar");
@@ -168,9 +193,7 @@ async function isle(ninova, kepler, portal, onceki) {
       bildirimler: portal.bildirimler ?? eski.portal?.bildirimler ?? [],
     } });
   }
-  if (kepler.giris === true && kepler.ekler && kepler.dersler.length) {
-    await chrome.storage.local.set({ kepler: { ...kepler.ekler, program: kepler.ekler.program ?? eski.kepler?.program ?? [] } });
-  }
+  await keplerYaz(kepler);
   if (ninova.giris === true) {
     const { yoklama } = await chrome.storage.local.get("yoklama");
     await chrome.storage.local.set({ bilgiler: ninova.bilgiler, yoklama: { ...yoklama, ...ninova.yoklama } });
@@ -181,8 +204,8 @@ async function isle(ninova, kepler, portal, onceki) {
   const degisen = hepsi.filter((d) => !(d.tur === "portal" && ninova.giris === true && d.baslik.startsWith("Sınıf")));
   const zaman = Date.now();
   const degisiklikler = [...degisen.map((d) => ({ ...d, zaman })), ...(eski.degisiklikler ?? [])].slice(0, 100);
-  const { bildirimKutusu, bildirimSilinen } = await chrome.storage.local.get(["bildirimKutusu", "bildirimSilinen"]);
-  await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir(bildirimKutusu, bildirimSilinen, [...degisen.map((d) => ({ ...d, zaman })), ...(portal.gecmis ?? []), ...(portal.bildirimler ?? [])]) });
+  const { bildirimKutusu } = await chrome.storage.local.get("bildirimKutusu");
+  await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir(bildirimKutusu, [...degisen.map((d) => ({ ...d, zaman })), ...(portal.gecmis ?? []), ...(portal.bildirimler ?? [])]) });
 
   await chrome.storage.local.set({
     ogeler, sayfalar, degisiklikler, sonKontrol: zaman,
@@ -192,8 +215,13 @@ async function isle(ninova, kepler, portal, onceki) {
   });
 
   const adlar = new Map(tarama.dersler.map((d) => [d.url, d.kod || d.ad]));
-  if (degisen.length > 4) bildir(PANEL, "İTÜ Kampüs", `${degisen.length} yeni değişiklik var.`);
-  else for (const d of degisen) {
+  const bildirilecek = notlariTopla(degisen);
+  if (bildirilecek.length > 4) bildir(PANEL, "İTÜ Kampüs", `${bildirilecek.length} yeni değişiklik var.`);
+  else for (const d of bildirilecek) {
+    if (d.notlar) {
+      bildir(`${PANEL}#ders/${encodeURIComponent(d.ders)}/notlar`, notBasligi(adlar.get(d.ders), d), d.notlar.map((n) => `${n.ad}: ${n.puan}`).join(", "), d.id);
+      continue;
+    }
     if (d.tur === "portal") {
       bildir(d.url, `Portal: ${d.baslik}`, d.ayrinti, d.id);
       continue;
@@ -215,7 +243,7 @@ async function isle(ninova, kepler, portal, onceki) {
     if (ninova.ad) await chrome.storage.local.set({ ad: ninova.ad, tamAd: ninova.tamAd });
   }
   const { gorulme = 0 } = await chrome.storage.local.get("gorulme");
-  const okunmamis = degisiklikler.filter((d) => d.zaman > gorulme).length;
+  const okunmamis = notlariTopla(degisiklikler).filter((d) => d.zaman > gorulme).length;
   const kapali = Object.values(oturum).includes(false);
   await chrome.action.setBadgeText({ text: kapali ? "!" : okunmamis ? String(okunmamis) : "" });
 }
@@ -329,6 +357,7 @@ function dinle() {
       })().then(() => yanitla({ tamam: true }), (hata) => yanitla({ hata: hata.message }));
       return true;
     }
+    if (mesaj.tip === "girisBak") { girisBak().finally(() => yanitla(true)); return true; }
     Promise.all([tara(), mail()]).then(() => yanitla(true));
     return true;
   });

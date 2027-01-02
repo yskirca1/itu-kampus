@@ -39,17 +39,28 @@ async function takvimAl(tur) {
 
 let kok = null, tur = 15, liste = null, hata = null, ay = null, secili = null, istek = 0;
 export const akademikGorunumu = () => { if (!kok) { kok = h("div.akademikAy"); const s = gunBasi(new Date()); secili = +s; ay = new Date(s.getFullYear(), s.getMonth(), 1); yukle(); } return kok; };
+const GUNLUK = 864e5;
+// Ana sayfa için: önce saklanan liste, bir günden eskiyse siteden tazelenmişi verilir. Okunamazsa sessiz kalır.
+export async function akademikOku(ver) {
+  const { akademikTur: t = 15, akademikZaman = 0 } = await chrome.storage.local.get(["akademikTur", "akademikZaman"]), anahtar = `akademik${t}`;
+  const eski = (await chrome.storage.local.get(anahtar))[anahtar];
+  if (eski) ver(eski);
+  if (eski && Date.now() - akademikZaman < GUNLUK) return;
+  try { const yeni = await takvimAl(t); chrome.storage.local.set({ [anahtar]: yeni, akademikZaman: Date.now() }); ver(yeni); } catch { /* sonraki açılışta yeniden denenir */ }
+}
 export const akademikYenile = () => { if (kok) yukle(); };
 
 // Önce saklanan liste gösterilir, sonra siteden tazelenir.
 async function yukle() {
-  const no = ++istek, anahtar = `akademik${tur}`;
+  const no = ++istek;
+  if (no === 1) tur = (await chrome.storage.local.get("akademikTur")).akademikTur ?? 15;
+  const anahtar = `akademik${tur}`;
   hata = null; liste = (await chrome.storage.local.get(anahtar))[anahtar] ?? null; ciz();
   try {
     const yeni = await takvimAl(tur);
     if (no !== istek) return;
     liste = yeni;
-    chrome.storage.local.set({ [anahtar]: yeni });
+    chrome.storage.local.set({ [anahtar]: yeni, akademikZaman: Date.now() });
   } catch (h_) { if (no !== istek) return; hata = h_; }
   ciz();
 }
@@ -60,7 +71,7 @@ function ciz() {
   const bugun = +gunBasi(new Date()), yil = ay.getFullYear(), no = ay.getMonth();
   const gunSayisi = new Date(yil, no + 1, 0).getDate(), bosluk = (ay.getDay() + 6) % 7;
   const git = (n) => () => { ay = new Date(yil, no + n, 1); secili = +(n === 0 ? gunBasi(new Date()) : ay); if (n === 0) ay = new Date(new Date().getFullYear(), new Date().getMonth(), 1); ciz(); };
-  const turSec = h("select", { "aria-label": "Takvim türü", onchange: (e) => { tur = Number(e.target.value); yukle(); } }, TURLER.map(([id, ad]) => h("option", { value: id, selected: id === tur }, ad)));
+  const turSec = h("select", { "aria-label": "Takvim türü", onchange: (e) => { tur = Number(e.target.value); chrome.storage.local.set({ akademikTur: tur, akademikZaman: 0 }); yukle(); } }, TURLER.map(([id, ad]) => h("option", { value: id, selected: id === tur }, ad)));
   const gunler = Array.from({ length: gunSayisi }, (_, i) => {
     const g = +new Date(yil, no, i + 1), o = (liste ?? []).filter((x) => x.bas <= g && x.bit >= g), uclar = o.filter((x) => x.bas === g || x.bit === g);
     return h(`button.ayGun${g === bugun ? ".bugun" : ""}${o.length > uclar.length ? ".surenVar" : ""}`, { type: "button", "aria-pressed": String(g === secili), "aria-label": `${bicim(new Date(g), { day: "numeric", month: "long" })}, ${o.length} iş`, onclick: () => { secili = g; ciz(); } },

@@ -68,7 +68,7 @@ export const bildirimDene = async (e) => {
   dugme.disabled = true;
   const yanit = await Promise.race([chrome.runtime.sendMessage({ hedef: "arka", tip: "dene" }).catch(() => null), new Promise((r) => setTimeout(r, 5000))]);
   dugme.disabled = false;
-  tost(yanit?.tamam ? "Gönderildi. Ekranda çıkmadıysa Windows'ta Rahatsız etme açık olabilir." : yanit?.hata ?? "Eklentinin arka planı yanıt vermedi. brave://extensions sayfasından yeniden yükle.");
+  tost(yanit?.tamam ? "Gönderildi. Ekranda çıkmadıysa bilgisayarında " + (/Mac/.test(navigator.platform) ? "Odak (Rahatsız Etme) açık ya da tarayıcının bildirim izni kapalı olabilir." : "Rahatsız etme açık olabilir.") : yanit?.hata ?? "Eklentinin arka planı yanıt vermedi. brave://extensions sayfasından yeniden yükle.");
 };
 
 export const PENCERELER = [["Yemekhane", "yemek", yemekAc], ["Kart", "kart", kartAc]];

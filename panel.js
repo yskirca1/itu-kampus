@@ -6,13 +6,18 @@ import { yardimGorunumu, biletleriYenile } from "./destek.js";
 import { ISLEMLER } from "./islemler.js";
 import { karneGorunumu, karneYenile, notAyrintilari } from "./karne.js";
 import { kampusGorunumu, kampusModeli, hizliSimgeler, PENCERELER, pencere, KAHVE, bildirimDene } from "./kampus.js";
-import { kutuBirlestir, bildirimAnahtari } from "./bildirim.js";
+import { kutuBirlestir, notlariTopla, notBasligi, portalKopyasiz } from "./bildirim.js";
 import { yoklamaIcerigi } from "./yoklama.js";
 import { odevUyarisiCiz, odevlerGorunumu, odevAdresi } from "./odevler.js";
 import { panolarGorunumu, dersPanosu, mesajAdresi } from "./mesaj.js";
 import { taslakGorunumu, taslakYenile } from "./taslak.js";
 import { SAFARI, KEPLER_GIRIS, sekmeAc } from "./ortam.js";
-import { taraIste, safariDongusu } from "./tetik.js";
+import { taraIste, safariDongusu, girisIzle } from "./tetik.js";
+import { cekYenileKur } from "./cekyenile.js";
+import { ikiHafta } from "./ikihafta.js";
+import { yeniKutusu } from "./yenikutu.js";
+import { bildirimlerSayfasi } from "./bildirimler.js";
+import { dagilimKutusu } from "./dagilim.js";
 import { guncellemeDenetle } from "./guncelle.js";
 import { geriBildirimAcik, geriBildirimAc } from "./geribildirim.js";
 import { YILDIZ, yildizDenetle, yildizBasildi } from "./yildiz.js";
@@ -23,7 +28,7 @@ import { yanMenuKur } from "./yanmenu.js";
 import { cekmeceKur, altSekmeler, altEkran, ALT } from "./cekmece.js";
 import { yerCumleleri, finalIle, sinavBasligi, baskaSinav } from "./sinavyeri.js";
 import { NINOVA } from "./ninova.js";
-import { OBS_NOTLAR } from "./obs.js";
+import { OBS_NOTLAR, OBS_GIRIS } from "./obs.js";
 import { mezuniyetGorunumu, durumGorunumu, stajGorunumu, alinanGorunumu, ogrenciYenile, hocaBaglari } from "./ogrenci.js";
 import { PORTAL_ANA } from "./portal.js";
 import { GELEN_KUTUSU } from "./mail.js";
@@ -44,11 +49,11 @@ if (diskteki && diskteki.version !== chrome.runtime.getManifest().version) {
 
 safariDongusu();
 const $ = (id) => document.getElementById(id);
-const MENU = [["bugun", "Bugün"], ["takvim", "Takvim"], ["dersler", "Dersler", "ders"], ["odevler", "Ödevler", "odev"], ["notlar", "Notlar", "not"], ["mezuniyet", "Mezuniyet", "mezun"], ["posta", "Mail"], ["kampus", "Kampüs"], ["yardim", "Yardım"]];
+const MENU = [["bugun", "Bugün"], ["bildirimler", "Bildirimler", "zil"], ["takvim", "Takvim"], ["dersler", "Dersler", "ders"], ["odevler", "Ödevler", "odev"], ["notlar", "Notlar", "not"], ["mezuniyet", "Mezuniyet", "mezun"], ["posta", "Mail"], ["kampus", "Kampüs"], ["yardim", "Yardım"]];
 // Safari'de Kepler ancak açık bir Kepler sekmesinden okunur.
 const KEPLER_SEKME = { yok: "Kepler'i aç", sessiz: "Kepler sekmesini yenile" };
 const GIRIS = [
-  ["Ninova", "oturumNinova", `${NINOVA}/Login.aspx?ReturnUrl=%2fKampus1`], ["Kepler", "oturumKepler", OBS_NOTLAR],
+  ["Ninova", "oturumNinova", `${NINOVA}/Login.aspx?ReturnUrl=%2fKampus1`], ["Kepler", "oturumKepler", OBS_GIRIS],
   ["Portal", "oturumPortal", PORTAL_ANA], ["Mail", "oturumMail", GELEN_KUTUSU],
 ];
 const TUR = { program: ["Ders programı", "takvim"], gelistirici: ["İTÜ Kampüs", "zil"], duyuru: ["Duyuru", "duyuru"], dosya: ["Dosya", "dosya"], not: ["Not", "not"], harf: ["Harf notu", "not"], final: ["Final", "takvim"], portal: ["Portal", "zil"], yoklama: ["Yoklama", "tik"], odev: ["Ödev", "odev"], mesaj: ["Mesaj panosu", "mesaj"] };
@@ -121,8 +126,8 @@ function bugunGorunumu() {
   const gunAdi = (o) => ["bugün", "yarın"][gunFarki(bugun, o.gun)] ?? bicim(o.gun, { weekday: "long", ...(gunFarki(bugun, o.gun) > 6 && { day: "numeric", month: "long" }) });
   const ilkFinal = model.finaller.find((d) => d.final.bit > simdi);
   const kalan = ilkFinal && gunFarki(bugun, ilkFinal.final.bas);
-  // Yalnız hafta içi: cumartesi biten haftanın sağı, pazar gelecek haftanın solu parlar.
-  const hg = haftaGunu(bugun), pazartesi = gunEkle(bugun, hg === 6 ? 1 : -hg);
+  // Yalnız hafta içi; hafta sonu gelecek hafta gösterilir.
+  const hg = haftaGunu(bugun), pazartesi = gunEkle(bugun, hg > 4 ? 7 - hg : -hg);
   const gunler = Array.from({ length: 5 }, (_, i) => gunEkle(pazartesi, i));
   const hafta = olaylar(model, pazartesi, 5);
   const { ilk, son } = sinirlar(hafta);
@@ -134,7 +139,7 @@ function bugunGorunumu() {
         h("strong", siradaki.ders.ad), siradaki.yer && h("span", siradaki.yer))
         : h("div.siradaki", h("strong", model.hazir ? "Önünde ders ya da final yok" : model.v.oturumKepler === false ? `Ders programın için ${KEPLER_GIRIS}` : "Ders programın okunuyor")),
       ilkFinal && h("a.geriSayim", { href: "#takvim/finaller" }, h("strong", kalan > 0 ? String(kalan) : "Bugün"), h("span", kalan > 0 ? "gün sonra ilk final" : "final var"))),
-    (model.hazir || model.finaller.length > 0) && h(`div.gunSeridi${{ 5: ".sagIsik", 6: ".solIsik" }[hg] ?? ""}`, { role: "group", "aria-label": "Haftalık program", stil: { "--saatler": (son - ilk) / 60 } },
+    (model.hazir || model.finaller.length > 0) && h("div.gunSeridi", { role: "group", "aria-label": "Haftalık program", stil: { "--saatler": (son - ilk) / 60 } },
       h("div.seritSaat", { "aria-hidden": "true" }, Array.from({ length: (son - ilk) / 60 + 1 }, (_, i) => h("span", { stil: { "--y": i } }, saat(ilk + i * 60)))),
       gunler.map((g) => {
         const bugunMu = +g === +bugun, o = seritle(hafta.filter((x) => +x.gun === +g));
@@ -148,13 +153,6 @@ function bugunGorunumu() {
             x.bit - x.bas >= 90 && h(`small.dersAdi${x.bit - x.bas >= 150 ? ".uzun" : ""}`, x.ders.ad), h("span", h("i", saat(x.bas)), " – ", h("i", saat(x.bit)))))));
       })));
 
-  // Yenilikler: önce tarayıcının yakaladığı değişiklikler, azsa son duyurular.
-  const yeniler = (model.v.degisiklikler ?? []).slice(0, 7).map((d) => ({ ...d, dersi: model.bul.get(d.ders), t: new Date(d.zaman), yeni: d.zaman > sonGorulme }));
-  const gorulen = new Set(yeniler.map((d) => d.id));
-  const dolgu = model.dersler.flatMap((d) => [...d.duyurular, ...d.dosyalar]).filter((o) => o.tarih && !gorulen.has(o.id))
-    .sort((a, b) => b.tarih - a.tarih).slice(0, Math.max(0, 7 - yeniler.length)).map((o) => ({ ...o, t: o.tarih }));
-  const akis = [...yeniler, ...dolgu];
-
   const { mail } = model.v;
   // Eski kayıt gösterilmez: oturum kapanmış olabilir.
   const { uzaktan } = model.v, canli = uzaktan && simdi - uzaktan.zaman < 60 * 60000 ? uzaktan.liste : [];
@@ -162,56 +160,39 @@ function bugunGorunumu() {
     h("a.ana", { href: o.url ?? `${NINOVA}/Kampus1`, target: "_blank", rel: "noreferrer" }, o.url ? "Aç" : "Ninova'da aç", ikon("dis"))));
 
   return h("div", canliDers, ufuk, h("div.ikili.anaAlt",
-    kart("zil", "Yeni", null, akis.length ? h("ul.akis", akis.map(akisSatiri)) : bosluk("Yeni duyuru, dosya ve notlar burada görünecek.")),
+    h("div.yigin", yeniKutu(),
+      kart("takvim", "Önümüzdeki 2 hafta", h("a", { href: "#takvim/akademik" }, "Takvim"), ikiHafta(model, ayrintiAc))),
     h("div.yigin", hizliSimgeler(),
       kart("posta", "Mail", h("a", { href: "#posta" }, mail?.okunmamis ? `${mail.okunmamis} okunmamış` : "Tümü"),
         mail?.mailler?.length ? h("ul.miniMail", mail.mailler.slice(0, 4).map((m) => h("li", h(`a${m.okundu ? "" : ".okunmamis"}`, { href: `#posta/${m.uid}` }, h("b", m.gonderen), h("span", m.konu || "(konusuz)")))))
           : bosluk(model.v.oturumMail === false ? "Webmail oturumu kapalı." : "Henüz okunmadı.")))));
 }
 
-// ---- Bildirim kutusu (üst çubuktaki zil) ----
+// ---- Bildirimler ----
 let bildirimGorulme = 0;
-const kutudakiler = () => kutuBirlestir(model.v.bildirimKutusu, model.v.bildirimSilinen, [...(model.v.degisiklikler ?? []), ...(model.v.portal?.bildirimler ?? [])]);
+const kutudakiler = () => portalKopyasiz(kutuBirlestir(model.v.bildirimKutusu, [...(model.v.degisiklikler ?? []), ...(model.v.portal?.bildirimler ?? [])]),
+  Object.values(model.v.ogeler ?? {}).map((o) => ({ kod: model.bul.get(o.ders)?.kod, baslik: o.baslik })));
 function zilCiz() {
-  const yeni = kutudakiler().filter((o) => o.zaman > bildirimGorulme).length, d = $("zil");
+  const yeni = notlariTopla(kutudakiler()).filter((o) => o.zaman > bildirimGorulme).length, d = $("zil");
   d.replaceChildren(ikon("zil"), ...(yeni ? [h("small", { "aria-hidden": "true" }, yeni > 99 ? "99+" : String(yeni))] : []));
   d.setAttribute("aria-label", yeni ? `Bildirimler, ${yeni} yeni` : "Bildirimler");
 }
-async function bildirimSil(anahtarlar) {
-  const sil = new Set(anahtarlar);
-  model.v.bildirimSilinen = [...(model.v.bildirimSilinen ?? []), ...sil].slice(-2000);
-  model.v.bildirimKutusu = kutudakiler();
-  await chrome.storage.local.set({ bildirimSilinen: model.v.bildirimSilinen, bildirimKutusu: model.v.bildirimKutusu });
-}
-// Silinen satırlar yukarıdan aşağıya sırayla sağa kayar; kutunun kenarında kaybolur.
-async function kaydirarakSil(satirlar) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !satirlar.length) return;
-  // Sıra ekranda görünen ilk satırdan başlar; görünmeyenler beklenmez.
-  const liste = satirlar[0].parentElement, ust = liste.getBoundingClientRect(), ilk = Math.max(0, satirlar.findIndex((li) => li.getBoundingClientRect().bottom > ust.top));
-  // Sekme çizilmiyorsa animasyon hiç bitmeyebilir; silme en geç bir saniyede yapılır.
-  await Promise.race([new Promise((r) => setTimeout(r, 1000)), Promise.all(satirlar.map((li, i) => li.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(110%)", opacity: 0 }],
-    { duration: 260, delay: Math.min(Math.max(0, i - ilk), 9) * 60, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" }).finished.catch(() => {})))]);
-}
-function bildirimAc(kaynak) {
-  const govde = h("div");
-  const ciz_ = () => {
-    const l = kutudakiler();
-    govde.replaceChildren(l.length ? h("ul.akis.kutu", l.map((o) => {
-      const li = akisSatiri({ ...o, dersi: model.bul.get(o.ders), t: o.zaman ? new Date(o.zaman) : null, yeni: o.zaman > oncekiGorulme });
-      li.firstChild.addEventListener("click", () => $("ayrinti").close());
-      const adres = o.baglanti ?? o.url ?? (o.tur === "harf" || o.tur === "final" || o.tur === "yoklama" ? OBS_NOTLAR : null);
-      if (adres) li.append(h("a.simge", { href: adres, target: "_blank", rel: "noreferrer", title: "Tarayıcıda aç", "aria-label": `${o.baslik} bildirimini tarayıcıda aç` }, ikon("dis")));
-      li.append(h("button.simge", { type: "button", "aria-label": `${o.baslik} bildirimini sil`, onclick: async (e) => { e.currentTarget.disabled = true; await kaydirarakSil([li]); await bildirimSil([bildirimAnahtari(o)]); ciz_(); zilCiz(); } }, ikon("kapat")));
-      return li;
-    })) : h("p.bosluk", "Bildirim yok."), h("div.dugmeler",
-      l.length > 0 && h("button.ana", { type: "button", onclick: async (e) => { e.currentTarget.disabled = true; await kaydirarakSil([...govde.querySelectorAll(".kutu li")]); await bildirimSil(l.map(bildirimAnahtari)); ciz_(); zilCiz(); } }, "Hepsini temizle"),
-      h("button.ikincil", { type: "button", onclick: bildirimDene }, "Deneme bildirimi gönder")));
-  };
-  const oncekiGorulme = bildirimGorulme;
+// Ana sayfada son 3 gün, Bildirimler sekmesinde hepsi.
+const akisOgesi = (d, gorulme) => ({ ...d, dersi: d.dersi ?? model.bul.get(d.ders), t: d.zaman ? new Date(d.zaman) : d.tarih ?? null, yeni: d.zaman > gorulme });
+// Eklenti kurulmadan önceki duyuru ve dosyaların da tarihi Ninova'da yazar.
+const ninovaGecmisi = (olan) => model.dersler.flatMap((d) => [...d.duyurular, ...d.dosyalar]).filter((o) => o.tarih && !olan.has(o.id)).map((o) => akisOgesi(o, Infinity));
+const sirala = (l) => l.sort((a, b) => (b.t ?? 0) - (a.t ?? 0));
+const yeniKutu = () => {
+  const l = model.v.degisiklikler ?? [];
+  return yeniKutusu({ akis: sirala([...notlariTopla(l).map((d) => akisOgesi(d, sonGorulme)), ...ninovaGecmisi(new Set(l.map((d) => d.id)))]), satir: akisSatiri, gorulen: (model.v.yeniGorulen ??= []), sonGorulme, kart });
+};
+let bildirimOnceki = 0;
+function bildirimlerGorunumu() {
+  if (sonYol !== location.hash) bildirimOnceki = bildirimGorulme; // sayfada kaldıkça yeniler koyu kalsın
   bildirimGorulme = Date.now();
   chrome.storage.local.set({ bildirimGorulme });
-  ciz_(); zilCiz();
-  pencere(kaynak, "zil", "Bildirimler", govde);
+  const l = kutudakiler();
+  return bildirimlerSayfasi({ liste: sirala([...notlariTopla(l).map((d) => akisOgesi(d, bildirimOnceki)), ...ninovaGecmisi(new Set(l.map((d) => d.id)))]), satir: akisSatiri });
 }
 
 function akisSatiri(o) {
@@ -220,6 +201,8 @@ function akisSatiri(o) {
   const hedef = o.tur === "program" ? { href: "#takvim/taslak" } : o.tur === "gelistirici" ? (o.baglanti ? { href: o.baglanti, target: "_blank", rel: "noreferrer" } : {}) : ders && o.tur === "duyuru" ? { href: dersAdresi(ders, "duyurular"), onclick: () => acikDuyurular.add(o.id) }
     : ders && o.tur === "not" ? { href: dersAdresi(ders, "notlar") }
       : o.tur === "odev" ? { href: odevAdresi(o) } : o.tur === "mesaj" ? { href: mesajAdresi(o) } : o.tur === "final" ? { href: "#takvim/finaller" } : o.tur === "harf" ? { href: "#notlar" } : o.tur === "portal" ? { href: o.url, target: "_blank", rel: "noreferrer" } : o.tur === "yoklama" ? { href: ders ? dersAdresi(ders, "yoklama") : "#dersler" } : { href: o.url, target: "_blank" };
+  if (o.notlar) return h("li", h(`a.notSatiri${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 262 } }, h("i.simgeKutu", ikon(simge)),
+    h("span.akisMetin", h("b", notBasligi(ders?.kod, o)), h("span.notDizi", o.notlar.map((n) => h("span", h("strong", n.puan), h("small", { title: n.ad }, n.ad))))), o.t && h("time", yakinlik(o.t))));
   const puan = o.tur === "not" ? o.olcu?.puan ?? o.ayrinti : o.tur === "harf" ? o.ayrinti : null;
   return h("li", h(`a${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 262 } },
     h("i.simgeKutu", ikon(simge)), h("span.akisMetin", h("b", o.baslik), h("small", [ders?.kod, o.durum === "güncellendi" ? `${ad} güncellendi` : ad, o.tur === "portal" || o.tur === "program" || o.tur === "gelistirici" ? o.ayrinti : null].filter(Boolean).join(", "))),
@@ -305,7 +288,7 @@ function dersGorunumu(url, bolum) {
       return e;
     })) : bosluk("Bu derste duyuru yok."),
     dosyalar: () => dosyaListesi(d),
-    notlar: () => h("div", notIcerigi(d)), yoklama: () => yoklamaIcerigi(d), mesajlar: () => dersPanosu(d),
+    notlar: () => h("div", notIcerigi(d), dagilimKutusu(d.kod)), yoklama: () => yoklamaIcerigi(d), mesajlar: () => dersPanosu(d),
   }[bolum] ?? (() => bosluk("Böyle bir bölüm yok."));
   return h("div.dersSayfasi", { stil: { "--ton": d.ton } },
     h("header.dersUst", h("a.geri", { href: "#dersler" }, ikon("sol"), "Dersler"), h("h2", d.ad),
@@ -342,7 +325,6 @@ function aramaAc() {
     { ad: KAHVE[0], alt: "İsteğe bağlı destek", simge: KAHVE[2], href: KAHVE[1] },
     { ad: "Ayarlar", alt: "Tema, menü, gizlilik", simge: "ayarlar", ac: ayarlarAc },
     ...PENCERELER.map(([ad, simge, ac]) => ({ ad, alt: "Kampüs", simge, ac })),
-    { ad: "Bildirimler", alt: "Yenilikler", simge: "zil", ac: bildirimAc },
     ...model.dersler.map((d) => ({ ad: d.ad, alt: [d.kod, d.hoca].filter(Boolean).join(", "), simge: "ders", href: dersAdresi(d) })),
     { ad: "Mesaj panoları", alt: "Dersler", simge: "mesaj", href: "#dersler/mesajlar" },
     ...Object.values(ISLEMLER).flat().map(([ad, hedef, simge]) => (typeof hedef === "function" ? { ad, alt: "Kampüs", simge, ac: hedef } : { ad, alt: hedef.startsWith("#") ? "Notlar" : "İTÜ sayfası", simge, href: hedef })),
@@ -407,6 +389,7 @@ function ayarlarAc(kaynak) {
     ["palet", "Görünüm", () => [h("div.temaSec", { role: "group", "aria-label": "Görünüm" }, gorunumler), h("div.renkSec", { role: "group", "aria-label": "Renk" }, renkler), h("div.ozelSec", seciciler.map((s) => s.el)), sifirla,
       h("label.ayarSatir.camSec", h("input", { type: "checkbox", checked: temaOku().cam, onchange: (e) => temaKaydet({ cam: e.target.checked }) }), h("span", "Cam tuşlar"))]],
     raptiye && !matchMedia("(max-width: 760px)").matches && ["liste", "Menü", () => [h("label.ayarSatir", h("input", { type: "checkbox", checked: raptiye.getAttribute("aria-pressed") === "true", onchange: () => raptiye.click() }), h("span", "Sol menü hep açık dursun"))]],
+    ["zil", "Bildirim", () => [h("div.dugmeler", h("button.ikincil", { type: "button", onclick: bildirimDene }, "Deneme bildirimi gönder"))]],
     ["kilit", "Gizlilik", () => [sayacAyari(), h("p.taslakNot", dis("https://github.com/yskirca1/itu-kampus/blob/main/GIZLILIK.md", "Verilerin nerede? ", ikon("dis")))]],
     ["yardim", "Hakkında", () => [h("p.taslakNot", `İTÜ Kampüs ${chrome.runtime.getManifest().version}`), h("div.dugmeler", geriBildirimAcik && h("button.ikincil", { type: "button", onclick: (e) => geriBildirimAc(e.currentTarget) }, "Geri bildirim gönder"), dis("https://github.com/yskirca1/itu-kampus", "GitHub ", ikon("dis")))]],
   ].filter(Boolean);
@@ -453,7 +436,7 @@ function ciz() {
   const gorunumler = {
     bugun: () => [bicim(new Date(), { day: "numeric", month: "long", weekday: "long" }), bugunGorunumu()],
     takvim: () => ["Takvim", takvimGorunumu(parca)], dersler: () => ["Dersler", derslerGorunumu(parca, b && decodeURIComponent(b))], ders: () => ["Dersler", dersGorunumu(parca, b)],
-    odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => ["Notlar", karneGorunumu(model)], mezuniyet: () => ["Mezuniyet", mezuniyetSayfasi(parca)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()],
+    odevler: () => ["Ödevler", odevlerGorunumu(model, parca)], notlar: () => ["Notlar", karneGorunumu(model)], mezuniyet: () => ["Mezuniyet", mezuniyetSayfasi(parca)], posta: () => ["Mail", postaGorunumu(Number(parca) || null)], kampus: () => ["Kampüs", kampusGorunumu(geriBildirimAcik && ["Geri bildirim", "mesaj", geriBildirimAc])], yardim: () => ["Yardım", yardimGorunumu()], bildirimler: () => ["Bildirimler", bildirimlerGorunumu()],
   };
   const [baslik, icerik] = (gorunumler[yol] ?? gorunumler.bugun)();
   // Sekmeler çekmecede olduğundan hangi alt ekranda olunduğu başlıkta yazar.
@@ -528,7 +511,8 @@ $("yenile").append(ikon("yenile"));
 $("ayarlar").append(ikon("ayarlar"));
 $("ayarlar").addEventListener("click", (e) => model && ayarlarAc(e.currentTarget));
 $("araDugme").addEventListener("click", aramaAc);
-$("yenile").addEventListener("click", () => { taraIste(); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "mezuniyet") ogrenciYenile(location.hash.split("/")[1]); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); if (location.hash === "#takvim/akademik") akademikYenile(); });
+const hepsiniYenile = () => { taraIste(); if (document.body.dataset.gorunum === "notlar") karneYenile(); if (document.body.dataset.gorunum === "mezuniyet") ogrenciYenile(location.hash.split("/")[1]); if (document.body.dataset.gorunum === "posta") postaYenile(); if (document.body.dataset.gorunum === "yardim") biletleriYenile(); if (location.hash === "#takvim/taslak") taslakYenile(); if (location.hash === "#takvim/akademik") akademikYenile(); };
+$("yenile").addEventListener("click", hepsiniYenile);
 addEventListener("hashchange", () => model && ciz());
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (model) aramaAc(); }
@@ -546,8 +530,9 @@ chrome.storage.onChanged.addListener((degisen = {}) => {
 
 ({ gorulme: sonGorulme = 0 } = await chrome.storage.local.get("gorulme"));
 ({ bildirimGorulme = Date.now() } = await chrome.storage.local.get("bildirimGorulme"));
-$("zil").onclick = (e) => bildirimAc(e.currentTarget);
+$("zil").onclick = () => (location.hash = "#bildirimler");
 yanMenuKur();
+cekYenileKur(hepsiniYenile);
 cekmeceKur();
 // Araç çubuğu simgesi tarayıcının temasına uyar: açıkta lacivert, koyuda sarı. Panel açılana kadar turuncu durur.
 const koyuTarayici = matchMedia("(prefers-color-scheme: dark)");
@@ -558,6 +543,7 @@ chrome.action.setBadgeText({ text: "" });
 chrome.storage.local.set({ gorulme: Date.now() });
 await yukle();
 if (Date.now() - (model.v.sonKontrol ?? 0) > 5 * 60000) taraIste();
+girisIzle();
 setInterval(() => document.body.dataset.gorunum === "bugun" && !document.querySelector("dialog[open]") && yukle(), 60000);
 setInterval(() => odevUyarisiCiz(model.v, model.bul), 60000);
 if (!SAFARI) guncellemeDenetle();

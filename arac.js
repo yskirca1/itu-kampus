@@ -21,6 +21,7 @@ export function h(secici, ozellik, ...cocuk) {
 const YOLLAR = {
   igne: "M9 3.500h6l-.800 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500v6",
   bugun: "M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20",
+  sirala: "M7.5 5v14M4 15.500l3.500 3.500 3.500-3.500M14 7h6M14 12h4.500M14 17h3",
   takvim: "M4 6.5h16V20H4zM4 10.5h16M8 3.5v4M16 3.5v4",
   ders: "M4 5.5c3-1.3 5.700-1 8 .8 2.300-1.800 5-2.100 8-.8V19c-3-1.300-5.700-1-8 .8-2.300-1.800-5-2.100-8-.8zM12 6.300V19.800",
   not: "M3 19 8.500 5 14 19M5 14.500h7M18.500 5v6M15.500 8h6",
@@ -34,7 +35,7 @@ const YOLLAR = {
   kampus: "M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z",
   yenile: "M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4.300h-4.300",
   ara: "M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500 20.500 20.500",
-  kapat: "M6 6l12 12M18 6 6 18",
+  kapat: "M6 6l12 12M18 6 6 18", arti: "M12 5v14M5 12h14",
   yanit: "M9.500 6 4 11.500 9.500 17M4.500 11.500H14c3.500 0 6 2.200 6 6.500",
   hepsi: "M7.500 6.500 2.500 11.500l5 5M12 6.500 7 11.500l5 5M7.500 11.500H15c3.500 0 6 2 6 6",
   ilet: "M14.500 6 20 11.500 14.500 17M19.500 11.500H10c-3.500 0-6 2.200-6 6.500",
@@ -87,6 +88,9 @@ export function ikon(ad) {
   svg.append(yol);
   return svg;
 }
+
+// Online dersin her yerdeki işareti: ekran simgesi ve turkuaz rozet.
+export const onlineRozet = (yazi = "Online") => h("em.onlineRozet", ikon("ekran"), yazi);
 
 // Yanlış alanları kırmızı çerçeveler ve ilkine gider; kutuya dokunulunca işaret kalkar.
 export function hataliAlanlar(alanlar) {

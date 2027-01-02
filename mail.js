@@ -132,6 +132,17 @@ async function komut(eylem, alanlar, yeniden = true) {
 // bayrak: read, unread, flagged, unflagged
 export const mailIsaretle = (kutu, uidler, bayrak) => komut("mark", { _uid: uidler.join(","), _mbox: kutu, _flag: bayrak });
 export const mailHepsiOkundu = (kutu) => komut("mark", { _uid: "*", _mbox: kutu, _flag: "read", _folders: "cur" });
+// Yeni klasör: webmail'in Ayarlar > Klasörler formunun gönderdiği istek. Sonuç yazıdan değil, yeniden okunan listeden anlaşılır.
+export async function klasorAc(ad) {
+  const once = new Set((await kutulariAl()).map((k) => k.id)); // jetonu da tazeler
+  const yanit = await fetch(`${WEBMAIL}/?_task=settings&_action=save-folder`, {
+    method: "POST", credentials: "include", body: new URLSearchParams({ _token: jeton, _framed: "1", _name: ad, _parent: "", _mbox: "" }),
+  });
+  const metin = await yanit.text(), kutular = await kutulariAl(), yeni = kutular.find((k) => !once.has(k.id));
+  if (yeni) return { yeni, kutular };
+  const hata = /display_message\("((?:[^"\\]|\\.)*)","error"/.exec(metin);
+  throw new Error(hata ? JSON.parse(`"${hata[1]}"`) : yanit.ok ? "Webmail klasörü oluşturmadı." : `Webmail ${yanit.status} döndü.`);
+}
 export const mailTasi = (kutu, uidler, hedef) => komut("move", { _uid: uidler.join(","), _mbox: kutu, _target_mbox: hedef });
 
 export async function oku(uid, kutu = "INBOX") {
@@ -159,7 +170,7 @@ export async function oku(uid, kutu = "INBOX") {
       ad: (a.querySelector(".attachment-name") ?? a).textContent.trim(),
       boyut: a.querySelector(".attachment-size")?.textContent.trim() ?? "",
       url: new URL(a.getAttribute("href"), WEBMAIL).href,
-    })),
+    })).filter((e) => e.url.startsWith(`${WEBMAIL}/`)),
   };
 }
 

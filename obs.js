@@ -6,6 +6,9 @@ import { mezuniyetKur } from "./mezuniyet.js";
 import { kok as dersKoku } from "./onsart.js";
 
 export const OBS = "https://obs.itu.edu.tr";
+// Giriş bağlantısı: oturum kapalı ya da süresi dolmuşsa İTÜ girişi açılır, açıksa Kepler'in ana sayfası. Notlar sayfası
+// süresi dolmuş oturumda girişe yönlenmeyip boş kalabiliyor; "giriş yap" bağlantıları bu yüzden oraya gitmez.
+export const OBS_GIRIS = `${OBS}/login/auth/login?ReturnUrl=%2Fogrenci%2F`;
 export const OBS_NOTLAR = `${OBS}/ogrenci/NotBilgileri/DonemIciNotlari`;
 
 export const OBS_HARF = `${OBS}/ogrenci/NotBilgileri/DonemSonuNotlari`;
@@ -24,12 +27,14 @@ export async function obsYenile(hemen = false) {
   if (SAFARI) return; // oturumu Kepler sekmesi kendisi yeniler
   const { keplerYenileme = 0 } = await chrome.storage.local.get("keplerYenileme");
   if (!hemen && Date.now() - keplerYenileme < YENILE_MS) return;
-  const yanit = await fetch(`${OBS}/login/auth/login?ReturnUrl=%2Fogrenci%2F`, { credentials: "include" });
+  const yanit = await fetch(OBS_GIRIS, { credentials: "include" });
   if (yanit.ok && new URL(yanit.url).origin === OBS) await chrome.storage.local.set({ keplerYenileme: Date.now() });
 }
 
 // Süre dolmuşsa ilk istek oturumu yeniler ama jeton yerine ana sayfaya düşer; jeton ikinci istekte gelir.
 const jeton = async () => (SAFARI ? sekmeJetonu() : (await jetonIste()) ?? jetonIste());
+
+export const keplerGorunuyorMu = async () => !!(await jeton());
 
 // Safari: anahtarı açık bir Kepler sekmesi verir (safari/sekme.js). Yalnız tarayıcının belleğinde durur, diske yazılmaz.
 const bitis = (a) => { try { return JSON.parse(atob(a.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp * 1000; } catch { return 0; } };

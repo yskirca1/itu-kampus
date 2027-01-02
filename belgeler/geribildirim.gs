@@ -64,7 +64,7 @@ function doPost(e) {
   }
 }
 // Kullanım ölçümü: "Ziyaretler"de her ziyaret bir satır, "Sayfalar"da gün ve sayfa başına toplam. Sayfaları kendisi açar, "kur" gerekmez.
-const SAYFA_ADLARI = { "bugun": "Bugün", "takvim": "Ders programı", "takvim/finaller": "Finaller", "takvim/taslak": "Program taslağı", "takvim/akademik": "Akademik takvim", "dersler": "Dersler", "dersler/mesajlar": "Mesaj panoları", "odevler": "Ödevler", "notlar": "Notlar", "mezuniyet": "Kalan dersler", "mezuniyet/alinan": "Aldığın dersler", "mezuniyet/durum": "Akademik durum", "mezuniyet/staj": "Staj", "mail": "Mail", "kampus": "Kampüs", "yardim": "Yardım" };
+const SAYFA_ADLARI = { "bugun": "Bugün", "bildirimler": "Bildirimler", "takvim": "Ders programı", "takvim/finaller": "Finaller", "takvim/taslak": "Program taslağı", "takvim/akademik": "Akademik takvim", "dersler": "Dersler", "dersler/mesajlar": "Mesaj panoları", "odevler": "Ödevler", "notlar": "Notlar", "mezuniyet": "Kalan dersler", "mezuniyet/alinan": "Aldığın dersler", "mezuniyet/durum": "Akademik durum", "mezuniyet/staj": "Staj", "mail": "Mail", "kampus": "Kampüs", "yardim": "Yardım" };
 const DUGME_ADLARI = { "ara": "Ara", "bildirimler": "Bildirimler", "ayarlar": "Ayarlar", "yenile": "Yenile", "geribildirim": "Geri bildirim" };
 const KULLANIM_GUNLUK_SINIR = 5000;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;

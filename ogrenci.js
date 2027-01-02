@@ -1,12 +1,12 @@
 // Kepler'den okunan öğrenci ekranları: mezuniyet, akademik durum, staj ve pencereler.
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, bicim, yazSayi, tost } from "./arac.js";
-import { OBS, OBS_NOTLAR, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl, alinanlarAl } from "./obs.js";
+import { OBS, OBS_GIRIS, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl, alinanlarAl } from "./obs.js";
 import { OturumKapali, rehberAra, GELEN_KUTUSU } from "./mail.js";
 import { yazmaAc } from "./posta.js";
 import { portalStajAl, portalTablolariAl, PORTAL_STAJ, PORTAL_ANA, PORTAL_BURS, PORTAL_OTOPARK } from "./portal.js";
 import { programaEkleAc, planlari } from "./taslak.js";
-import { kalanlar, butunKodlar, donemKazanci, donemNo } from "./mezuniyet.js";
+import { kalanlar, butunKodlar, donemKazanci, donemNo, secmeliAdi } from "./mezuniyet.js";
 import { kova } from "./su.js";
 import { gecmisKur, kok as dersKoku, gectiMi, harfSirasi } from "./onsart.js";
 import { krediAl } from "./kredi.js";
@@ -19,7 +19,7 @@ function uyari(hata, tekrar) {
   const kapali = hata instanceof OturumKapali;
   return h("div.bosDurum", h("h3", kapali ? (SAFARI ? "Açık bir Kepler sekmesi gerekiyor" : "Kepler'e giriş yapman gerekiyor") : "Kepler'den okunamadı"),
     h("p", kapali ? "Kepler yeni sekmede açılır. Giriş yapıp dönünce burası dolar." : hata.message),
-    h("div.dugmeler", kapali ? h("a.ana", { href: OBS_NOTLAR, target: "_blank", rel: "noreferrer" }, KEPLER_GIRIS) : h("button.ikincil", { type: "button", onclick: kepleriGoster }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"), h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene")));
+    h("div.dugmeler", kapali ? h("a.ana", { href: OBS_GIRIS, target: "_blank", rel: "noreferrer" }, KEPLER_GIRIS) : h("button.ikincil", { type: "button", onclick: kepleriGoster }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"), h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene")));
 }
 
 // Önce depodaki son hâl gösterilir, sonra Kepler'den tazelenir. Giriş yapılıp dönülünce kendiliğinden yeniden dener.
@@ -64,7 +64,7 @@ function grupIci(kutu, r, gecmis) {
   }))] : [h("p.bosluk", "Bu grupta ders görünmüyor.")]))), (hata) => kutu.replaceChildren(keplerUyarisi(hata instanceof OturumKapali ? "Kepler oturumun kapalı." : `Dersler şu an okunamadı (${hata.message}).`, () => { kutu.replaceChildren(iskelet()); grupIci(kutu, r, gecmis); })));
 }
 function kalanSatir(r, gecmis) {
-  const ozet = [h("b.dersKod", kodYaz(r)), h("span", h("b", r.ad), h("small", r.suruyor ? (r.secmeli ? `Bu dönem ${r.surenKod} dersini alıyorsun` : r.surenKod ? `Yerine denk sayılan ${r.surenKod} dersini alıyorsun` : "Bu dönem alıyorsun") : r.kaldi ? r.neden : r.secmeli ? "Bu gruptan bir ders seçeceksin" : null)), h("small.kredi", r.kredi != null && `${yazSayi(r.kredi, 1)} kredi`)];
+  const ozet = [h("b.dersKod", kodYaz(r)), h("span", h("b", r.secmeli && { title: r.ad }, r.secmeli ? secmeliAdi(r.ad, 0).tur : r.ad), h("small", r.suruyor ? (r.secmeli ? `Bu dönem ${r.surenKod} dersini alıyorsun` : r.surenKod ? `Yerine denk sayılan ${r.surenKod} dersini alıyorsun` : "Bu dönem alıyorsun") : r.kaldi ? r.neden : r.secmeli ? "Bu gruptan bir ders seçeceksin" : null)), h("small.kredi", r.kredi != null && `${yazSayi(r.kredi, 1)} kredi`)];
   if (!r.secmeli && !r.suruyor && r.kodlar.length) return h(`button.kalanDers.ekleSatir${r.kaldi ? ".kaldi" : ""}`, eklenir(r), ozet, ekleYazi());
   if (!r.secmeli) return h(`div.kalanDers${r.kaldi ? ".kaldi" : r.suruyor ? ".suruyor" : ""}`, ozet);
   const ic = h("div", iskelet()), anahtar = `${r.grup}#${r.donem}#${r.sira}`;
@@ -90,7 +90,7 @@ function mezuniyetCiz({ programlar, dersler }, yaz) {
     h("div.dugmeler", h("a.ana", { href: "#takvim/taslak" }, ikon("takvim"), "Önümüzdeki dönemi planla"), h("a.ikincil", { href: `${OBS}/ogrenci/MezuniyetIslemleri/MezuniyetimeNeKaldi`, target: "_blank", rel: "noreferrer" }, "Kepler'de aç", ikon("dis"))),
     donemler.map(([d, l]) => h("section.kalanDonem", h("h2.araBaslik", d ? `${d}. yarıyıl` : "Diğer"), l.map((r) => kalanSatir(r, gecmis)))),
     tamam.length > 0 && h("details.tamamlar", { open: acik.has("tamam"), ontoggle: (e) => acik[e.target.open ? "add" : "delete"]("tamam") }, h("summary", h("b", `Tamamladıkların (${tamam.length})`), ikon("asagi")),
-      h("ul.grupDers", tamam.map((r) => h("li", h("b", kodYaz(r)), h("span", r.ad), h("small", r.harf || "Sayıldı"))))),
+      h("ul.grupDers", tamam.map((r) => h("li", h("b", kodYaz(r)), h("span", r.grup != null ? secmeliAdi(r.ad, 0).tur : r.ad), h("small", r.harf || "Sayıldı"))))),
     h("p.taslakNot", [p.plan && `Ders planın: ${p.plan}.`, "Hesap Kepler'indir. Muafiyet, denk ders ve çift anadal gibi durumlarda son sözü danışmanın ve Öğrenci İşleri söyler."].filter(Boolean).join(" ")));
 }
 const mezuniyet = ekran("mezuniyet", async () => {

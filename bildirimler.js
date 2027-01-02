@@ -1,0 +1,112 @@
+// Bildirimler sekmesi: yakalanan her şey tek listede, gün gün. Üstte tür sekmeleri, sağda ders ve tarih seçimi.
+// Aynı dersten aynı gün gelen üç ve daha çok dosya tek satırda toplanır; tıklayınca açılır.
+import { h, ikon, bicim, gunBasi, gunFarki, gunEkle, haftaGunu } from "./arac.js";
+
+const PARCA = 30, TOPLA = 3;
+const TURLER = [
+  ["not", "Notlar", ["not", "harf"]], ["duyuru", "Duyurular", ["duyuru"]], ["dosya", "Dosyalar", ["dosya"]], ["odev", "Ödevler", ["odev"]],
+  ["yoklama", "Yoklamalar", ["yoklama"]], ["final", "Finaller", ["final"]], ["mesaj", "Mesaj panosu", ["mesaj"]], ["portal", "Portal", ["portal"]], ["diger", "Diğer", null],
+];
+const turu = (o) => (TURLER.find(([, , l]) => l?.includes(o.tur)) ?? TURLER.at(-1))[0];
+const TARIHLER = [["", "Bütün tarihler", () => true], ["bugun", "Bugün", (f) => f <= 0], ["hafta", "Son 7 gün", (f) => f < 7], ["ay", "Son 30 gün", (f) => f < 30], ["eski", "30 günden eski", (f) => f >= 30 && f < Infinity], ["aralik", "Aralık seç…"]];
+const fark = (o) => (o.t ? gunFarki(o.t, gunBasi(new Date())) : Infinity);
+function gunBasligi(o) {
+  const f = fark(o);
+  if (!o.t) return "Tarihi yazmayanlar";
+  return f <= 0 ? "Bugün" : f === 1 ? "Dün" : bicim(o.t, { day: "numeric", month: "long", weekday: "long", ...(o.t.getFullYear() !== new Date().getFullYear() && f > 60 ? { year: "numeric" } : {}) });
+}
+
+let tur = "", ders = "", tarih = "", kac = PARCA, eskiden = false; // eskiden: en eski üstte
+// Seçilen aralık [ilk gün, son gün]; takvim açıkken bas ilk basılan gün, ay gösterilen ayın ilk günü.
+let aralik = null, takvimAcik = false, bas = null, ay = null, kapat = null;
+const ayBasi = (t) => new Date(t.getFullYear(), t.getMonth(), 1);
+// Yıl yalnız gerekince yazılır: 18 Ara – 31 Ara 2026.
+const aralikYazisi = ([a, b]) => {
+  const yaz = (t, yil) => bicim(t, { day: "numeric", month: "short", ...(yil && { year: "numeric" }) }), ayri = a.getFullYear() !== b.getFullYear(), eski = ayri || b.getFullYear() !== new Date().getFullYear();
+  return +a === +b ? yaz(b, eski) : `${yaz(a, ayri)} – ${yaz(b, eski)}`;
+};
+document.addEventListener("click", (e) => { if (takvimAcik && !e.composedPath().some((x) => x.matches?.(".aralikKutu, .bildirimSec"))) kapat?.(); });
+
+// Aralık takvimi: ilk basış başlangıç, ikinci basış bitiş; ters sırada basılırsa yer değiştirir.
+function aralikTakvimi(bitti) {
+  const kok = h("div.aralikTakvim", { role: "dialog", "aria-label": "Tarih aralığı seç" }), bugun = gunBasi(new Date());
+  const boya = (uc) => {
+    const [a, b] = bas ? (uc && uc < bas ? [uc, bas] : [bas, uc ?? bas]) : aralik ?? [];
+    for (const d of kok.querySelectorAll("[data-gun]")) { const t = +d.dataset.gun; d.classList.toggle("arada", !!a && t >= +a && t <= +b); d.classList.toggle("uc", !!a && (t === +a || t === +b)); d.classList.toggle("ilk", !!a && t === +a); d.classList.toggle("son", !!a && t === +b); d.setAttribute("aria-pressed", String(!!a && t >= +a && t <= +b)); }
+  };
+  const ciz = (odak) => {
+    const ilk = gunEkle(ay, -haftaGunu(ay)), son = new Date(ay.getFullYear(), ay.getMonth() + 1, 0), n = Math.ceil((haftaGunu(ay) + son.getDate()) / 7) * 7;
+    const git = (k) => h("button.simge", { type: "button", "data-git": k, "aria-label": k < 0 ? "Önceki ay" : "Sonraki ay", disabled: k > 0 && +ay >= +ayBasi(bugun), onclick: () => { ay = new Date(ay.getFullYear(), ay.getMonth() + k, 1); ciz(`[data-git="${k}"]`); } }, ikon(k < 0 ? "sol" : "sag"));
+    kok.replaceChildren(
+      h("div.aralikAy", git(-1), h("b", { "aria-live": "polite" }, bicim(ay, { month: "long", year: "numeric" })), git(1)),
+      h("div.aralikGunler", ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((x) => h("span", x)), Array.from({ length: n }, (_, i) => { const g = gunEkle(ilk, i);
+        return g.getMonth() !== ay.getMonth() ? h("i") : h(`button${+g === +bugun ? ".bugun" : ""}`, { type: "button", "data-gun": String(+g), disabled: g > bugun, "aria-label": bicim(g, { day: "numeric", month: "long", weekday: "long" }), onpointerenter: () => bas && boya(g), onfocus: () => bas && boya(g),
+          onclick: () => { if (!bas) { bas = g; ciz(`[data-gun="${+g}"]`); } else { aralik = g < bas ? [g, bas] : [bas, g]; bas = null; bitti(); } } }, String(g.getDate())); })),
+      h("p.aralikNot", bas ? `${bicim(bas, { day: "numeric", month: "long" })} seçildi. Son güne bas.` : "İlk güne bas."));
+    boya();
+    kok.querySelector(odak)?.focus({ preventScroll: true });
+  };
+  ciz();
+  return kok;
+}
+
+// Günün satırları: kalabalık dosyalar ilk dosyanın yerinde tek satır olur.
+function toplu(gun) {
+  const dosyalar = Map.groupBy(gun.filter((o) => o.tur === "dosya" && o.dersi && o.t), (o) => o.dersi.url), yazilan = new Set();
+  return gun.flatMap((o) => {
+    const l = o.tur === "dosya" && o.dersi && o.t ? dosyalar.get(o.dersi.url) : null;
+    if (!l || l.length < TOPLA) return [o];
+    if (yazilan.has(l)) return [];
+    yazilan.add(l);
+    return [{ dosyalar: l, dersi: o.dersi, yeni: l.some((x) => x.yeni) }];
+  });
+}
+
+// liste: yeniden eskiye bütün bildirimler ({ tur, t, dersi, yeni, ... }).
+export function bildirimlerSayfasi({ liste, satir }) {
+  const kutu = h("section.kart.bildirimHepsi");
+  const dersler = [...new Map(liste.filter((o) => o.dersi).map((o) => [o.dersi.url, o.dersi])).values()].sort((a, b) => a.eski - b.eski || a.kod.localeCompare(b.kod, "tr"));
+  const sekmeler = TURLER.filter(([id]) => liste.some((o) => turu(o) === id));
+  if (!dersler.some((d) => d.url === ders)) ders = "";
+  if (!sekmeler.some(([id]) => id === tur)) tur = "";
+
+  const satirKur = (o) => o.dosyalar
+    ? h("li", h("details.dosyaToplu", h(`summary${o.yeni ? ".yeni" : ""}`, { stil: { "--ton": o.dersi.ton } }, h("i.simgeKutu", ikon("dosya")),
+      h("span.akisMetin", h("b", `${o.dersi.kod} dersine ${o.dosyalar.length} dosya eklendi`), h("small", `${o.dosyalar.slice(0, 2).map((x) => x.baslik).join(", ")} ve ${o.dosyalar.length - 2} dosya daha`)), ikon("asagi")), h("ul.akis", o.dosyalar.map(satir))))
+    : satir(o);
+
+  // Seçili aralığın düğmesi, açıkken yanında takvim. Aralık seçilmeden kapanırsa "Bütün tarihler"e dönülür.
+  function aralikKutusu() {
+    const dugme = h("button.aralikDugme", { type: "button", "aria-haspopup": "dialog", "aria-expanded": String(takvimAcik), onclick: () => { if (takvimAcik) return kapat(); takvimAcik = true; ay = ayBasi(aralik?.[1] ?? new Date()); ciz(".aralikTakvim [data-gun].uc, .aralikTakvim .bugun"); } }, ikon("takvim"), aralik ? aralikYazisi(aralik) : "Gün seç");
+    return h("div.aralikKutu", { onkeydown: (e) => { if (e.key === "Escape" && takvimAcik) { e.stopPropagation(); kapat(); } } }, dugme, takvimAcik && aralikTakvimi(() => { takvimAcik = false; kac = PARCA; ciz(".aralikDugme"); }));
+  }
+  kapat = () => { takvimAcik = false; bas = null; if (!aralik) tarih = ""; ciz(aralik ? ".aralikDugme" : '[data-ad="Tarih"]'); };
+
+  function ciz(odak) {
+    const uyar = TARIHLER.find(([id]) => id === tarih)[2] ?? (() => true);
+    const arada = (o) => !aralik || (o.t && gunBasi(o.t) >= aralik[0] && gunBasi(o.t) <= aralik[1]);
+    const suzulen = liste.filter((o) => (!tur || turu(o) === tur) && (!ders || o.dersi?.url === ders) && (tarih === "aralik" ? arada(o) : !tarih || uyar(fark(o))));
+    // Ters sırada da tarihi yazmayanlar en sonda kalır.
+    const sirali = eskiden ? [...suzulen.filter((o) => o.t).reverse(), ...suzulen.filter((o) => !o.t)] : suzulen;
+    const gunler = [...Map.groupBy(sirali, gunBasligi)].map(([ad, l]) => [ad, toplu(l)]), toplam = gunler.reduce((t, [, l]) => t + l.length, 0);
+    let kalan = kac;
+    const gorunen = gunler.map(([ad, l]) => { const x = l.slice(0, Math.max(0, kalan)); kalan -= l.length; return [ad, x]; }).filter(([, l]) => l.length);
+    const sec = (ad, degerler, deger, is) => h(`select.bildirimSec`, { "aria-label": ad, "data-ad": ad, onchange: (e) => { is(e.target.value); kac = PARCA; ciz(`[data-ad="${ad}"]`); } }, degerler.map(([id, x]) => h("option", { value: id, selected: id === deger }, x)));
+    const suzgecVar = tur || ders || tarih;
+    kutu.replaceChildren(
+      h("div.bildirimUst",
+        h("div.bildirimSekme", { role: "group", "aria-label": "Tür" }, [["", "Hepsi"], ...sekmeler].map(([id, ad]) => h("button", { type: "button", "data-id": id, "aria-pressed": String(tur === id), onclick: () => { tur = id; kac = PARCA; ciz(`[data-id="${id}"]`); } }, ad))),
+        h("button.bildirimSira", { type: "button", "aria-label": `Sıralama: ${eskiden ? "en eski üstte" : "en yeni üstte"}. Ters çevir.`, title: eskiden ? "En yeniyi üste al" : "En eskiyi üste al", onclick: () => { eskiden = !eskiden; kac = PARCA; ciz(".bildirimSira"); } }, ikon("sirala"), eskiden ? "En eski üstte" : "En yeni üstte"),
+        h("div.bildirimSecler", dersler.length > 1 && sec("Ders", [["", "Bütün dersler"], ...dersler.map((d) => [d.url, `${d.kod} ${d.ad}`])], ders, (x) => { ders = x; }), sec("Tarih", TARIHLER, tarih, (x) => { tarih = x; aralik = bas = null; takvimAcik = x === "aralik"; ay = ayBasi(new Date()); }), tarih === "aralik" && aralikKutusu())),
+      ...(gorunen.length ? gorunen.map(([ad, l]) => h("section.bildirimGrup", h("h3", ad), h("ul.akis", l.map(satirKur))))
+        : [h("p.bosluk", suzgecVar ? "Burada bildirim yok." : "Henüz bildirim yok. Yeni not, duyuru, dosya ve ödevler burada görünecek."), suzgecVar ? h("button.metinDugme", { type: "button", onclick: () => { tur = ders = tarih = ""; aralik = null; kac = PARCA; ciz('[data-id=""]'); } }, "Hepsini göster") : ""]),
+      ...(toplam > kac ? [h("button.dahaDugme", { type: "button", onclick: () => { kac += PARCA; ciz(); } }, h("span", eskiden ? "Daha yenileri göster" : "Daha eskileri göster"), ikon("asagi"))] : []),
+    );
+    if (odak) kutu.querySelector(odak)?.focus({ preventScroll: true });
+    // Sağda yer yoksa takvim düğmenin altına, sağ kenara dayalı açılır.
+    const t = kutu.querySelector(".aralikTakvim");
+    if (t) requestAnimationFrame(() => t.classList.toggle("altta", t.getBoundingClientRect().right > innerWidth - 16));
+  }
+  ciz();
+  return h("div.bildirimSayfa", kutu);
+}

@@ -4,7 +4,10 @@
 import { cakisanlar, kok } from "./onsart.js";
 
 export const onlineMi = (s) => /Sanal|Online|Uzaktan/i.test(s.yontem);
-export const doluMu = (s) => s.kontenjan > 0 && s.yazilan >= s.kontenjan;
+// Kontenjanı 0 olup öğrenci yazılmış şube de doludur; ikisi de 0 ise kontenjan henüz girilmemiştir.
+export const doluMu = (s) => s.yazilan >= s.kontenjan && (s.kontenjan > 0 || s.yazilan > 0);
+// Bitirme (4901, 4902): Kepler'de haftalık günü ve saati hiç olmaz.
+export const bitirmeMi = (s) => / 490[12]/.test(s.kod);
 const gunler = (s) => s.dilimler.reduce((m, z) => m | (1 << z.gun), 0);
 const say = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 export const gunListesi = (m) => [0, 1, 2, 3, 4, 5, 6].filter((g) => m & (1 << g));

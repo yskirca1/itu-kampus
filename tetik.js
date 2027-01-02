@@ -53,6 +53,21 @@ async function cikisYapildi(zaman) {
   await sonrasiniTara(zaman);
 }
 
+// Chrome, Brave ve Edge: başka sekmede giriş yapılıp panele dönülünce arka plana haber verilir, yenile düğmesi beklenmez.
+export async function girisIzle() {
+  if (SAFARI) return;
+  let son = 0;
+  const bak = async () => {
+    if (document.hidden || Date.now() - son < 2000) return;
+    son = Date.now();
+    const v = await chrome.storage.local.get(["oturumNinova", "oturumKepler", "oturumPortal", "oturumMail"]);
+    if (Object.values(v).includes(false)) Promise.resolve(chrome.runtime.sendMessage({ hedef: "arka", tip: "girisBak" })).catch(() => {});
+  };
+  document.addEventListener("visibilitychange", bak);
+  addEventListener("focus", bak);
+  await bak();
+}
+
 // Safari'de panel açık kaldıkça düzenli okur; başka sekmede giriş yapılıp dönülünce de hemen bakar.
 export function safariDongusu() {
   if (!SAFARI) return;

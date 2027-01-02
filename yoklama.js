@@ -3,7 +3,7 @@
 import { KEPLER_GIRIS } from "./ortam.js";
 import { h, dis } from "./arac.js";
 import { yoklamaGetir, yoklamaOzeti, yoklamaKur, OturumKapali } from "./oku.js";
-import { keplerYoklamaAl, OBS_NOTLAR } from "./obs.js";
+import { keplerYoklamaAl, OBS_GIRIS } from "./obs.js";
 import { OturumKapali as KeplerKapali } from "./mail.js";
 import { NINOVA } from "./ninova.js";
 
@@ -42,7 +42,7 @@ export function yoklamaIcerigi(ders) {
     const veri = yoklamaKur(kayit[ders.url], kepler[ders.crn]), o = veri && yoklamaOzeti(veri, { bas: ders.dersBasi, bit: ders.dersSonu });
     const yeniden = (ad) => h("button.metinDugme", { type: "button", onclick: oku }, ad);
     kok.replaceChildren(...[
-      keplerKapali && h("p.bosluk", "Hangi haftaların girildiğini görmek için ", dis(OBS_NOTLAR, KEPLER_GIRIS), ", sonra ", yeniden("yeniden dene"), "."),
+      keplerKapali && h("p.bosluk", "Hangi haftaların girildiğini görmek için ", dis(OBS_GIRIS, KEPLER_GIRIS), ", sonra ", yeniden("yeniden dene"), "."),
       sorun === "kapali" && !kepler[ders.crn] && h("p.bosluk", "Ninova oturumun kapanmış. ", dis(`${NINOVA}/Kampus1`, "Giriş yap"), ", sonra ", yeniden("yeniden dene"), "."),
       sorun === "hata" && h("p.bosluk", "Yoklama okunamadı. ", yeniden("Yeniden dene")),
       ...(o ? tablo(o).flat() : veri ? [h("p.bosluk", "Bu derse henüz yoklama girilmedi.")] : sorun || !ninovali ? [!ninovali && h("p.bosluk", "Bu dersin yoklaması bulunamadı.")] : [h("div.iskelet", h("i"), h("i"), h("i"))]),

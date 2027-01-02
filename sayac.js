@@ -5,7 +5,7 @@ import { h } from "./arac.js";
 import { SAYAC_ADRES } from "./geribildirim.js";
 
 // Yalnız bu listedeki adlar yazılır: "#posta/123" yalnız "mail" olur.
-const SAYFALAR = ["bugun", "takvim", "takvim/finaller", "takvim/taslak", "takvim/akademik", "dersler", "dersler/mesajlar", "odevler", "notlar", "mezuniyet", "mezuniyet/alinan", "mezuniyet/durum", "mezuniyet/staj", "mail", "kampus", "yardim"];
+const SAYFALAR = ["bugun", "bildirimler", "takvim", "takvim/finaller", "takvim/taslak", "takvim/akademik", "dersler", "dersler/mesajlar", "odevler", "notlar", "mezuniyet", "mezuniyet/alinan", "mezuniyet/durum", "mezuniyet/staj", "mail", "kampus", "yardim"];
 const DUGMELER = { araDugme: "ara", zil: "bildirimler", ayarlar: "ayarlar", yenile: "yenile", geri: "geribildirim" };
 const DK = 6e4, DURGUN = 5 * DK, YENI = 30 * DK; // 5 dk dokunulmayan süre sayılmaz; 30 dk ara yeni ziyarettir
 const ON = "olcum:", EN_COK_ADIM = 80, EN_COK_YAZI = 9000;
