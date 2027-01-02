@@ -4,6 +4,13 @@ import { sayi, yazSayi } from "./arac.js";
 // Bildirim kutusu: eklentinin yakaladığı yenilikler ve portal bildirimleri, en yeni 2000 tanesi durur.
 export const bildirimAnahtari = (o) => `${o.id}|${o.imza ?? ""}`;
 
+// Kullanıcının sildiği bildirimler ve artık takvimde olmayan vizelerin hatırlatmaları listelenmez. Kayıt başka kaynaktan
+// yeniden gelebildiği için silinenlerin anahtarı ayrıca tutulur ("bildirimSilinen"); öğe sonra güncellenirse yeni bildirim olarak çıkar.
+export function silinmisleriAt(liste, silinen = [], sinavlar = []) {
+  const yok = new Set(silinen), vize = new Set(sinavlar.map((k) => `sinav:vize-${k.id}-${k.gun}`));
+  return liste.filter((o) => !yok.has(bildirimAnahtari(o)) && !(String(o.id).startsWith("sinav:vize-") && !vize.has(o.id)));
+}
+
 // yeniler: zamanlı ya da zamansız öğeler. Aynı öğe iki kez yazılmaz.
 export function kutuBirlestir(kutu = [], yeniler = []) {
   const m = new Map();

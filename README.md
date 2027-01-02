@@ -6,6 +6,8 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 
 > **Verilerin sende kalır.** İTÜ Kampüs'ün kendi sunucusu yok; sen izin vermedikçe kullanım ölçülmez. Şifreni istemez. Notların, maillerin ve ayarların yalnız senin tarayıcında durur; eklenti sadece İTÜ'nün kendi siteleriyle konuşur. Ayrıntısı: [GIZLILIK.md](GIZLILIK.md)
 
+**[Chrome Web Mağazası'ndan kur](https://chromewebstore.google.com/detail/mmnlihlonlnmkoalkpclfbcbondljddf)** · [Elle kurulum](#kurulum)
+
 <img src="belgeler/bugun.png" width="800" alt="Bugün ekranı, örnek verilerle">
 <img src="belgeler/dersler.png" width="800" alt="Ders yoklaması, örnek verilerle">
 
@@ -30,7 +32,11 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - Açık ve koyu görünüm, hazır renkler, kendi renklerini seçme
 
 ## Kurulum
-Bilgisayarda çalışır: Windows, Mac ve Linux. Yaklaşık iki dakika sürer.
+Bilgisayarda çalışır: Windows, Mac ve Linux.
+
+**En kolayı: [Chrome Web Mağazası'ndan kur](https://chromewebstore.google.com/detail/mmnlihlonlnmkoalkpclfbcbondljddf).** Chrome, Brave ve Edge'de tek tuşla kurulur, kendiliğinden güncellenir. Mağazadaki sürüm, inceleme yüzünden buradakinden birkaç gün geride olabilir.
+
+En yeni sürümü hemen istiyorsan ya da Safari kullanıyorsan aşağıdaki adımlarla elle kur, yaklaşık iki dakika sürer.
 
 ### 1. İndir
 **[itu-kampus.zip dosyasını indir](https://github.com/yskirca1/itu-kampus/releases/latest/download/itu-kampus.zip)**

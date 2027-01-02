@@ -1,5 +1,5 @@
 // Ana sayfadaki "Yeni" kutusu: günlere bölünür, bugün açık, eskiler kapalı gelir. "Gördüm" denen satır yalnız buradan
-// kalkar; Bildirimler sekmesinde durur. Üç günden eskiler kendiliğinden gider.
+// kalkar; Bildirimler sekmesinde silik durur. Üç günden eskiler kendiliğinden gider.
 import { cv } from "./dil.js";
 import { h, ikon, gunBasi, gunFarki, tost } from "./arac.js";
 import { bildirimAnahtari } from "./bildirim.js";
@@ -21,7 +21,7 @@ function gunAdi(t) {
 export function yeniKutusu({ akis: hepsi, satir, gorulen, sonGorulme, kart }) {
   const akis = hepsi.filter((o) => o.t && gunOnce(o.t) < GUN);
   const kutu = h("div.yeniKutu"), sayac = h("small.yeniSayi"), kok = kart("zil", cv("Yeni"), h("div.yeniSag", sayac, h("a", { href: "#bildirimler" }, cv("Tümü"))), kutu);
-  const sakla = () => { gorulen.splice(0, Math.max(0, gorulen.length - 1000)); return chrome.storage.local.set({ yeniGorulen: gorulen }); };
+  const sakla = () => { gorulen.splice(0, Math.max(0, gorulen.length - 4000)); return chrome.storage.local.set({ yeniGorulen: gorulen }); };
 
   async function gordum(liste, satirlar = []) {
     const eklenen = liste.flatMap(anahtarlari);
