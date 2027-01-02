@@ -41,7 +41,9 @@ Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya, y�
 **Kullanım ölçümü** isteğe bağlıdır. İlk açılışta sorulur; **Evet** demedikçe hiçbir şey ölçülmez ve gönderilmez. Açarsan günde en çok bir kez geliştiricinin Google tablosuna (`script.google.com`) şunlar gider:
 - hangi sayfada kaç saniye kaldığın, sayfaları hangi sırayla gezdiğin ve en son hangisinden çıktığın
 - ara, bildirimler, ayarlar, yenile ve geri bildirim düğmelerine kaç kez bastığın
-- gün, eklentinin sürümü ve her ziyaret ile bu kurulum için üretilen rastgele numaralar
+- panele girdiğin zaman (gün, saat, dakika ve saniye), eklentinin sürümü ve her ziyaret ile bu kurulum için üretilen rastgele numaralar
+
+Saat bilgisi sonradan eklendi: ölçüme daha önce izin verdiysen ayrıca sorulur, istemezsen yalnız gün gider.
 
 Kurulum numarası aynı tarayıcıdan gelen ziyaretleri birbirine bağlar; adınla, öğrenci numaranla ya da mailinle eşleştirilmez. Sayfalar yalnız genel adıyla yazılır ("Mail", "Notlar"); hangi dersi, notu ya da maili açtığın gitmez. Her sitede olduğu gibi bağlantıyı ve IP adresini Google görür; IP adresi geliştiriciye iletilmez, tabloya yazılmaz. Bu bilgiler yalnız İTÜ Kampüs'ü geliştirmek için kullanılır, satılmaz ve başkasıyla paylaşılmaz.
 

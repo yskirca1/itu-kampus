@@ -63,7 +63,7 @@ function doPost(e) {
     kilit.releaseLock();
   }
 }
-// Kullanım ölçümü: "Ziyaretler"de her ziyaret bir satır, "Sayfalar"da gün ve sayfa başına toplam. Sayfaları kendisi açar, "kur" gerekmez.
+// Kullanım ölçümü: "Ziyaretler"de her ziyaret bir satır, "Saatler"de saat başına ziyaret, "Sayfalar"da gün ve sayfa başına toplam. Sayfaları kendisi açar, "kur" gerekmez.
 const SAYFA_ADLARI = { "bugun": "Bugün", "bildirimler": "Bildirimler", "takvim": "Ders programı", "takvim/finaller": "Finaller", "takvim/taslak": "Program taslağı", "takvim/akademik": "Akademik takvim", "dersler": "Dersler", "dersler/mesajlar": "Mesaj panoları", "odevler": "Ödevler", "notlar": "Notlar", "mezuniyet": "Kalan dersler", "mezuniyet/alinan": "Aldığın dersler", "mezuniyet/durum": "Akademik durum", "mezuniyet/staj": "Staj", "mail": "Mail", "kampus": "Kampüs", "yardim": "Yardım" };
 const DUGME_ADLARI = { "ara": "Ara", "bildirimler": "Bildirimler", "ayarlar": "Ayarlar", "yenile": "Yenile", "geribildirim": "Geri bildirim" };
 const KULLANIM_GUNLUK_SINIR = 5000;
@@ -74,6 +74,25 @@ function tabloSayfasi(ad, baslik) {
   if (!s) { s = tablo.insertSheet(ad, tablo.getNumSheets()); s.appendRow(baslik); s.setFrozenRows(1); s.getRange("A:A").setNumberFormat("@"); }
   return s;
 }
+const ZIYARET_BASLIK = ["Gün", "Saat", "Sürüm", "Kurulum", "Toplam saniye", "Kaç sayfa", "Son sayfa", "Gezinti (saniye)", "Düğmeler", "Ziyaret"];
+// Sütunlar yerine göre değil başlığına göre bulunur. Eski tabloda "Saat" yoksa "Gün"ün yanına eklenir, eklenemezse en sona.
+function ziyaretSutunlari(s) {
+  const oku = function () { return s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(String); };
+  let b = oku();
+  if (b.indexOf("Saat") < 0) {
+    const gun = b.indexOf("Gün") + 1;
+    try { s.insertColumnAfter(gun); s.getRange(1, gun + 1).setValue("Saat"); } catch (hata) { s.getRange(1, b.length + 1).setValue("Saat"); }
+    SpreadsheetApp.flush();
+    b = oku();
+  }
+  return b;
+}
+function saatlerSayfasi(sutun) {
+  if (SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Saatler")) return;
+  const s = tabloSayfasi("Saatler", ["Saat", "Kaç ziyaret"]), harf = String.fromCharCode(64 + sutun), satirlar = [];
+  for (let i = 0; i < 24; i++) { const n = ("0" + i).slice(-2); satirlar.push(["'" + n + ":00-" + n + ":59", "=COUNTIF('Ziyaretler'!" + harf + ":" + harf + ",\"" + n + ":*\")"]); }
+  s.getRange(2, 1, 24, 2).setValues(satirlar);
+}
 function kullanimYaz(g, kilit) {
   const surum = yazi(g.surum, 20), sahip = function (o, k) { return typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); };
   if (!UUID.test(g.no) || !Array.isArray(g.ziyaretler)) return { hata: "bos" };
@@ -83,21 +102,24 @@ function kullanimYaz(g, kilit) {
       .map(function (a) { return [SAYFA_ADLARI[a[0]], Math.min(a[1], 86400)]; });
     const dugmeler = Object.keys(DUGME_ADLARI).filter(function (k) { return z.dugmeler && Number.isInteger(z.dugmeler[k]) && z.dugmeler[k] > 0; })
       .map(function (k) { return DUGME_ADLARI[k] + " " + Math.min(z.dugmeler[k], 999); });
-    return adimlar.length ? { id: z.id, gun: z.gun, adimlar: adimlar, dugmeler: dugmeler.join(", ") } : null;
+    return adimlar.length ? { id: z.id, gun: z.gun, saat: /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(z.saat) ? "'" + z.saat : "", adimlar: adimlar, dugmeler: dugmeler.join(", ") } : null;
   }).filter(Boolean);
   if (!gelen.length) return { hata: "bos" };
   kilit.waitLock(10000);
   const depo = PropertiesService.getScriptProperties(), bugun = new Date().toISOString().slice(0, 10), kayit = JSON.parse(depo.getProperty("kullanim") || "{}"), istek = kayit.gun === bugun ? kayit.sayi : 0;
   if (istek >= KULLANIM_GUNLUK_SINIR) return { hata: "dolu" };
-  const s = tabloSayfasi("Ziyaretler", ["Gün", "Sürüm", "Kurulum", "Toplam saniye", "Kaç sayfa", "Son sayfa", "Gezinti (saniye)", "Düğmeler", "Ziyaret"]);
+  const s = tabloSayfasi("Ziyaretler", ZIYARET_BASLIK), sutunlar = ziyaretSutunlari(s), idSutun = sutunlar.indexOf("Ziyaret") + 1;
+  if (!idSutun) return { hata: "baslik" };
+  saatlerSayfasi(sutunlar.indexOf("Saat") + 1);
   // Yanıtı kaybolan gönderim yeniden gelirse aynı ziyaret ikinci kez yazılmaz.
   const son = s.getLastRow(), ilk = Math.max(2, son - 1999), var_ = {};
-  if (son > 1) s.getRange(ilk, 9, son - ilk + 1, 1).getValues().forEach(function (r) { var_[r[0]] = true; });
+  if (son > 1) s.getRange(ilk, idSutun, son - ilk + 1, 1).getValues().forEach(function (r) { var_[r[0]] = true; });
   const yeni = gelen.filter(function (z) { const ilkKez = !var_[z.id]; var_[z.id] = true; return ilkKez; });
   if (!yeni.length) return { tamam: true };
-  s.getRange(son + 1, 1, yeni.length, 9).setValues(yeni.map(function (z) {
-    return [z.gun, surum, g.no, z.adimlar.reduce(function (t, a) { return t + a[1]; }, 0), z.adimlar.length, z.adimlar[z.adimlar.length - 1][0],
-      z.adimlar.map(function (a) { return a[0] + " " + a[1]; }).join(" → "), z.dugmeler, z.id];
+  s.getRange(son + 1, 1, yeni.length, sutunlar.length).setValues(yeni.map(function (z) {
+    const d = { "Gün": z.gun, "Saat": z.saat, "Sürüm": surum, "Kurulum": g.no, "Toplam saniye": z.adimlar.reduce(function (t, a) { return t + a[1]; }, 0), "Kaç sayfa": z.adimlar.length,
+      "Son sayfa": z.adimlar[z.adimlar.length - 1][0], "Gezinti (saniye)": z.adimlar.map(function (a) { return a[0] + " " + a[1]; }).join(" → "), "Düğmeler": z.dugmeler, "Ziyaret": z.id };
+    return sutunlar.map(function (ad) { return ad in d ? d[ad] : ""; });
   }));
   const o = tabloSayfasi("Sayfalar", ["Gün", "Sayfa", "Kaç kez açıldı", "Toplam saniye", "Kaç ziyaret burada bitti"]), toplam = {};
   yeni.forEach(function (z) { z.adimlar.forEach(function (a, i) {

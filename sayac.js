@@ -1,5 +1,5 @@
-// Kullanım ölçümü: yalnız kullanıcı "Evet" derse hangi sayfada ne kadar kalındığı, sayfaların sırası ve basılan
-// düğmeler tutulur; günde bir kez, rastgele kurulum numarasıyla geliştiricinin Google tablosuna yollanır.
+// Kullanım ölçümü: yalnız kullanıcı "Evet" derse panele girilen zaman, hangi sayfada ne kadar kalındığı, sayfaların sırası ve
+// basılan düğmeler tutulur; günde bir kez, rastgele kurulum numarasıyla geliştiricinin Google tablosuna yollanır.
 // Ad, öğrenci numarası, ders, not, mail ve adres çubuğundaki hiçbir numara eklenmez.
 import { cv } from "./dil.js";
 import { h } from "./arac.js";
@@ -14,14 +14,17 @@ const ON = "olcum:", EN_COK_ADIM = 80, EN_COK_YAZI = 9000;
 const depo = chrome.storage.local;
 
 const gunu = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const saati = (d) => [d.getHours(), d.getMinutes(), d.getSeconds()].map((x) => String(x).padStart(2, "0")).join(":");
 const sayfa = () => {
   const [a, b] = (location.hash.slice(1) || "bugun").split("/"), ad = a === "posta" ? "mail" : a;
   return SAYFALAR.includes(`${ad}/${b}`) ? `${ad}/${b}` : SAYFALAR.includes(ad) ? ad : null;
 };
 
+let saatli = false; // saat 1.19.0'dan sonra eklendi: eskiden "Evet" diyenlere ayrıca sorulur, istemezlerse yalnız gün gider
 let acik = false, ziyaret = null, etkin = 0, isaret = null; // isaret: sürenin işlediği an, sekme görünmüyorsa null
 const yeniZiyaret = () => {
-  ziyaret = { id: crypto.randomUUID(), gun: gunu(), adimlar: [], dugmeler: {} };
+  const simdi = new Date();
+  ziyaret = { id: crypto.randomUUID(), gun: gunu(simdi), ...(saatli && { saat: saati(simdi) }), adimlar: [], dugmeler: {} };
   const ad = sayfa();
   if (ad) ziyaret.adimlar.push([ad, 0]);
 };
@@ -61,7 +64,7 @@ async function gonder() {
   const giden = [], anahtar = [];
   let boy = 0;
   for (const [k, z] of biten) {
-    const o = { id: z.id, gun: z.gun, adimlar: z.adimlar.map(([ad, ms]) => [ad, Math.round(ms / 1000)]), dugmeler: z.dugmeler };
+    const o = { id: z.id, gun: z.gun, ...(z.saat && { saat: z.saat }), adimlar: z.adimlar.map(([ad, ms]) => [ad, Math.round(ms / 1000)]), dugmeler: z.dugmeler };
     boy += JSON.stringify(o).length;
     if (giden.length && boy > EN_COK_YAZI) break;
     giden.push(o); anahtar.push(k);
@@ -79,12 +82,12 @@ async function gonder() {
 
 async function karar(izin) {
   if (izin) izin = await veriIzni("technicalAndInteraction").catch(() => false);
-  if (izin) { await depo.set({ olcumIzni: true, olcumNo: crypto.randomUUID() }); return basla(); }
+  if (izin) { saatli = true; await depo.set({ olcumIzni: true, olcumSaat: true, olcumNo: crypto.randomUUID() }); return basla(); }
   acik = false; ziyaret = null; isaret = null;
   await depo.set({ olcumIzni: false });
-  await depo.remove(["olcumNo", "olcumSon", ...(await hepsi()).map(([k]) => k)]);
+  await depo.remove(["olcumNo", "olcumSon", "olcumSaat", ...(await hepsi()).map(([k]) => k)]);
 }
-const vaat = () => h("p.sayacVaat", cv("Adın, öğrenci numaran, notların ve maillerin "), h("strong", "TOPLANMAYACAKTIR."));
+const vaat = () => h("p.sayacVaat", cv("Adın, öğrenci numaran, notların ve maillerin "), h("strong", cv("TOPLANMAYACAKTIR.")));
 
 // İlk kurulumda önce açılış ekranı oynar; soru onun üstünü kapatmasın diye panel açılınca gelir.
 const acilistanSonra = (is) => {
@@ -92,14 +95,19 @@ const acilistanSonra = (is) => {
   const saat = setInterval(() => { bos = document.getElementById("acilis") || document.visibilityState !== "visible" ? 0 : bos + 1; if (bos >= 4) { clearInterval(saat); is(); } }, 300);
 };
 // İlk açılışta bir kez sorulur; iki düğmeden birine basınca panele geçilir.
-function sor() {
-  const sec = async (izin) => { kutu.remove(); await karar(izin); };
-  const kutu = h("dialog", { id: "sayacSor", "aria-labelledby": "sayacBaslik", oncancel: (e) => e.preventDefault() },
-    h("h2", { id: "sayacBaslik" }, cv("İTÜ Kampüs'ü geliştirmemize yardım etmek ister misin?")),
+const sor = () => soruAc(karar, cv("Evet, yardım ederim"), cv("Hayır, istemiyorum"), cv("İTÜ Kampüs'ü geliştirmemize yardım etmek ister misin?"), () => [
     h("p", cv("Evet dersen şunlar günde bir kez geliştiriciye gider:")),
-    h("ul", h("li", cv("hangi sayfada ne kadar kaldığın, sayfaları hangi sırayla gezdiğin ve en son hangisinden çıktığın")), h("li", cv("ara, bildirimler, ayarlar, yenile ve geri bildirim düğmelerine kaç kez bastığın")), h("li", cv("gün, eklentinin sürümü ve bu kuruluma verilen rastgele bir numara"))),
-    vaat(),
-    h("div.dugmeler", h("button.ana", { type: "button", onclick: () => sec(true) }, cv("Evet, yardım ederim")), h("button.ikincil", { type: "button", onclick: () => sec(false) }, cv("Hayır, istemiyorum"))),
+    h("ul", h("li", cv("hangi sayfada ne kadar kaldığın, sayfaları hangi sırayla gezdiğin ve en son hangisinden çıktığın")), h("li", cv("ara, bildirimler, ayarlar, yenile ve geri bildirim düğmelerine kaç kez bastığın")), h("li", cv("panele girdiğin zaman (gün, saat, dakika ve saniye), eklentinin sürümü ve bu kuruluma verilen rastgele bir numara")))]);
+// Ölçüme saatten önce "Evet" demiş olana bir kez sorulur. "Hayır" ölçümü kapatmaz.
+const saatSor = () => soruAc(async (izin) => { saatli = izin; await depo.set({ olcumSaat: izin }); if (izin && ziyaret) { ziyaret.saat = saati(new Date()); yaz(); } },
+  cv("Evet, gitsin"), cv("Hayır, yalnız gün"), cv("Panele girdiğin zaman da gitsin mi?"), () => [
+    h("p", cv("Kullanım ölçümüne daha önce izin verdin. Zaman olarak şimdiye kadar yalnız gün gidiyordu. Evet dersen panele girdiğin saat, dakika ve saniye de geliştiriciye gider.")),
+    h("p", cv("Hayır dersen ölçüm eskisi gibi sürer."))]);
+function soruAc(secince, evet, hayir, baslik, icerik) {
+  const sec = async (izin) => { kutu.remove(); await secince(izin); };
+  const kutu = h("dialog", { id: "sayacSor", "aria-labelledby": "sayacBaslik", oncancel: (e) => e.preventDefault() },
+    h("h2", { id: "sayacBaslik" }, baslik), ...icerik(), vaat(),
+    h("div.dugmeler", h("button.ana", { type: "button", onclick: () => sec(true) }, evet), h("button.ikincil", { type: "button", onclick: () => sec(false) }, hayir)),
     h("small", cv("Seçimini istediğin zaman Ayarlar > Gizlilik'ten değiştirebilirsin.")));
   // Esc iki kez basılınca tarayıcı yine de kapatır: seçim yapılmadıysa geri açılır.
   kutu.addEventListener("close", () => kutu.isConnected && kutu.showModal());
@@ -109,14 +117,16 @@ function sor() {
 
 // Ayarlar penceresindeki aç/kapat kutusu.
 export function sayacAyari() {
-  const no = h("small"), goster = async () => { const { olcumIzni, olcumNo } = await depo.get(["olcumIzni", "olcumNo"]); kutu.checked = olcumIzni === true; no.textContent = olcumNo ? cv`Kurulum numaran: ${olcumNo}. Gönderilenlerin silinmesini istersen bu numarayı geri bildirimden yaz. Ölçümü kapatınca numara silinir.` : ""; };
+  const no = h("small"), giden = h("small"), goster = async () => { const { olcumIzni, olcumNo, olcumSaat } = await depo.get(["olcumIzni", "olcumNo", "olcumSaat"]); kutu.checked = olcumIzni === true;
+    giden.textContent = olcumIzni === true && !olcumSaat ? cv("Gidenler: hangi sayfada ne kadar kaldığın, bastığın düğmeler ve girdiğin gün.") : cv("Gidenler: hangi sayfada ne kadar kaldığın, bastığın düğmeler ve panele girdiğin zaman (saniyesine kadar).");
+    no.textContent = olcumNo ? cv`Kurulum numaran: ${olcumNo}. Gönderilenlerin silinmesini istersen bu numarayı geri bildirimden yaz. Ölçümü kapatınca numara silinir.` : ""; };
   const kutu = h("input", { type: "checkbox", onchange: async (e) => { await karar(e.target.checked); goster(); } });
   goster();
-  return h("div.sayacAyar", h("label", kutu, h("span", cv("Geliştirmeye yardım et (kullanım ölçümü)"))), vaat(), no);
+  return h("div.sayacAyar", h("label", kutu, h("span", cv("Geliştirmeye yardım et (kullanım ölçümü)"))), giden, vaat(), no);
 }
 
 if (SAYAC_ADRES) {
-  depo.get("olcumIzni").then(({ olcumIzni }) => { if (olcumIzni === undefined) acilistanSonra(sor); else if (olcumIzni === true) { basla(); gonder(); } });
+  depo.get(["olcumIzni", "olcumSaat"]).then(({ olcumIzni, olcumSaat }) => { if (olcumIzni === undefined) acilistanSonra(sor); else if (olcumIzni === true) { saatli = olcumSaat === true; basla(); gonder(); if (olcumSaat === undefined) acilistanSonra(saatSor); } });
   // Başka sekmede kapatılırsa burada da durur.
   chrome.storage.onChanged.addListener((d, alan) => { if (alan === "local" && d.olcumIzni?.newValue === false) { acik = false; ziyaret = null; isaret = null; } });
   addEventListener("hashchange", sayfaDegisti);

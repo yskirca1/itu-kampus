@@ -1,12 +1,13 @@
 {
- "surum": "1.19.0",
+ "surum": "1.19.1",
  "yenilikler": [
   "Güncelle düğmesi çıkmıyorsa (Brave): ZIP'i indirip aç, içindeki dosyaların hepsini kopyala, itu-kampus klasörünün içine yapıştır (Değiştir de), sonra bu sayfayı yenile",
-  "Tek giriş: Ninova, Kepler ve Portal için tek düğme, Mail ayrı",
-  "Firefox desteği eklendi, mağaza bağlantısı Mozilla onaylayınca gelecek"
+  "İzin verirsen kullanım ölçümüne panele girdiğin zaman da eklenir; daha önce izin verdiysen ayrıca sorulur",
+  "İngilizce izin penceresinde Türkçe kalan yazı düzeltildi",
+  "1.19.0: Ninova, Kepler ve Portal için tek giriş"
  ],
  "dosyalar": {
-  "GIZLILIK.md": "1a070db70d32ec284bc257b08f73d178a7a82c05794245dfb54be6a5451b2f44",
+  "GIZLILIK.md": "b8e36cbbdeab8c2f75bf936a341336910a477d3f43af3cb063b031dcce24993f",
   "LICENSE": "4e0a3ae59331605c60dbccbef2f48c8e51dfc83bd08eaffaaf845e687462aece",
   "acilis.css": "ef0305d10eabb2d56b4b244c1830e8b8aa06b0c05db720a1bf5eee3f17388221",
   "acilis.js": "93936aeade7eb462d763a16504da1a3d8589dab2998e0b6c80d9ad3783d1c1ba",
@@ -19,7 +20,7 @@
   "birlestir.js": "0d343c57e473d4ecdafb0e5be6ca8eff6b1b2c680cca6c67d3b66250788f7b98",
   "cekmece.js": "26811a681df9e2fd71e1f0c18e0e08162aef21749f0ef2e57da6c5816fb92af1",
   "cekyenile.js": "ee4382228dc037c81ed83046d7d86cddd7248e7352e2b6481b99b08994cee37d",
-  "ceviri.js": "c656a0e2f81a09704e421d6de1c78aa83fbbe841c936ede904915f5f904965d6",
+  "ceviri.js": "1888211fe79db8d342ea03549146b19e435fa5124a6295de33f84354543cae0e",
   "cikis.js": "fabf5bbd1fcc0d43884f385cae8cff45e028961f56b69b6dba07576b4dbb3630",
   "dagilim.js": "7bf67f3dc1d10ad7f7113478c8ba35a0dbe376921c8cce70c956df156b6d3672",
   "destek.js": "12341aee06977d6fa561c59e124105078eb3b3841b4ae717834c3c0a4a3cf0ab",
@@ -49,7 +50,7 @@
   "logolar/ninova.png": "2145e73f682b53bbaeee2c3b6b7173e59e3cc96fab2a2318ddd3db0ce64ad6c6",
   "logolar/yardim.png": "1cf61cdb3f470ca293c83e1620d91211497fb5fef2e55e5813890387b41b1c0c",
   "mail.js": "164ad0431d3cc31c222c1445e3efb68932dab32d212677686b7da8761e304567",
-  "manifest.json": "eb1c6e0cdac2e58e7503f545a498b9acd042110edf8ba7ac38272cac1ff60bfd",
+  "manifest.json": "2306da17d087bc2c5535dd7a66f12735f74d112d870a372041891c5a00e383f4",
   "menuduzen.js": "48d1e66f81d93dd5b9d01032533035a908a36c0ba352b3d46eb0de067de5d983",
   "mesaj.js": "0cf96912f4f3e92c2e4f664ab72763232d82a62747eedee2b89be5fae6e70e0c",
   "mezuniyet.js": "7e9919d7f5fdc90c72ba97628175fcb035544422d27b9a1be9a6e4161e7e17d1",
@@ -73,7 +74,7 @@
   "portal.js": "270efee7ffb77f4ff6cdf63ba0fe5b3a38ffb17bcee3b7985170cdf6219ac946",
   "posta.js": "d0ee5e570eaaba9d65589ca98b386b41c0044e1652c17a43bf72459bf7a31f64",
   "sagtik.js": "fd8c6b51b23cbea369c2339e79f6d9c0bdd044a4998aa326c3a7d8ab1bd24938",
-  "sayac.js": "fd56d6b7dfb0028c50bf6dada23a461736035093781f007bd382e76ce318ef8f",
+  "sayac.js": "40436111e634520c0e6def633e4e9aab51159781f54511040587758fce2f6b54",
   "sekme.png": "2c4df49b047f6fb6467fe725c295a553cd40eac5f3bf56c30ff0146379804074",
   "sinavyeri.js": "1e92cb0d0d1addd26ef253ff66363e39d9e726eaaaf17ede0dac71b83a0b54ca",
   "su.js": "77a6c2fb926722fa6a65a3fd16f45f2e623c2ade10ce134306114555bee6fa27",
