@@ -1,7 +1,7 @@
 import { dilTusuKur } from "./diltusu.js";
 import { cv, YEREL, yuzdeYaz, cvKayit, EN, dilde, dilDegisince } from "./dil.js";
 import { h, ikon, dis, bicim, saat, gunBasi, gunEkle, gunFarki, haftaGunu, yakinlik, baglantili, tost } from "./arac.js";
-import { modelKur, olaylar, finalOlayi } from "./veri.js";
+import { modelKur, olaylar, finalOlayi, saatsizVizeler } from "./veri.js";
 import { dersProgrami, finalTakvimi, seritle, sinirlar } from "./takvim.js";
 import { postaGorunumu, postaYenile, yazmaAc } from "./posta.js";
 import { yardimGorunumu, biletleriYenile } from "./destek.js";
@@ -10,6 +10,8 @@ import { karneGorunumu, karneYenile, notAyrintilari } from "./karne.js";
 import { kampusGorunumu, kampusModeli, hizliSimgeler, PENCERELER, pencere, KAHVE, bildirimDene } from "./kampus.js";
 import { kutuBirlestir, notlariTopla, notBasligi, portalKopyasiz } from "./bildirim.js";
 import { yoklamaIcerigi } from "./yoklama.js";
+import { vizeAc, vizeSil, sinavUyarilari, hatirlatSecimi, sinavAdi, sinavSaati } from "./vizeekran.js";
+import { sinavListesi, gectiMi, programHaftasi } from "./vize.js";
 import { odevUyarisiCiz, odevlerGorunumu, odevAdresi } from "./odevler.js";
 import { panolarGorunumu, dersPanosu, mesajAdresi } from "./mesaj.js";
 import { taslakGorunumu, taslakYenile } from "./taslak.js";
@@ -27,7 +29,7 @@ import { duyuruMetni } from "./oku.js";
 import { listele } from "./mail.js";
 import { akademikGorunumu, akademikYenile } from "./akademik.js";
 import { yanMenuKur } from "./yanmenu.js";
-import { cekmeceKur, altSekmeler, altEkran, ALT } from "./cekmece.js";
+import { cekmeceKur, donemSekmesi, altSekmeler, altEkran, ALT } from "./cekmece.js";
 import { yerCumleleri, finalIle, sinavBasligi, baskaSinav } from "./sinavyeri.js";
 import { NINOVA } from "./ninova.js";
 import { OBS_NOTLAR, OBS_GIRIS } from "./obs.js";
@@ -65,7 +67,7 @@ const GIRIS = [
   ["Portal", "oturumPortal", PORTAL_ANA], ["Mail", "oturumMail", GELEN_KUTUSU],
 ];
 let TUR;
-dilde(() => { TUR = { program: [cv("Ders programı"), "takvim"], gelistirici: ["İTÜ Kampüs", "zil"], duyuru: [cv("Duyuru"), "duyuru"], dosya: [cv("Dosya"), "dosya"], not: [cv("Not"), "not"], harf: [cv("Harf notu"), "not"], final: [cv("Final"), "takvim"], portal: ["Portal", "zil"], yoklama: [cv("Yoklama"), "tik"], odev: [cv("Ödev"), "odev"], mesaj: [cv("Mesaj panosu"), "mesaj"] }; });
+dilde(() => { TUR = { program: [cv("Ders programı"), "takvim"], gelistirici: ["İTÜ Kampüs", "zil"], duyuru: [cv("Duyuru"), "duyuru"], dosya: [cv("Dosya"), "dosya"], not: [cv("Not"), "not"], harf: [cv("Harf notu"), "not"], final: [cv("Final"), "takvim"], sinav: [cv("Sınav hatırlatması"), "mezun"], portal: ["Portal", "zil"], yoklama: [cv("Yoklama"), "tik"], odev: [cv("Ödev"), "odev"], mesaj: [cv("Mesaj panosu"), "mesaj"] }; });
 const dersAdresi = (d, bolum = "") => `#ders/${encodeURIComponent(d.url)}${bolum && `/${bolum}`}`;
 
 let model, sonGorulme = 0;
@@ -107,21 +109,24 @@ function sinavYeriKutusu(ders, pencereKutusu) {
 
 function ayrintiAc(o) {
   const { ders } = o, kutu = $("ayrinti");
+  const sinav = o.tur !== "ders" && sinavListesi(model).find((s) => s.tur === o.tur && s.ders.url === ders.url && +s.gun === +o.gun && (!o.kayit || s.kayit.id === o.kayit.id));
   const satir = (simge, ad, deger) => deger && h("div", ikon(simge), h("dt", ad), h("dd", deger));
   const gunMetni = o.gun instanceof Date ? bicim(o.gun, { weekday: "long", day: "numeric", month: "long" })
     : [cv("Pazartesi"), cv("Salı"), cv("Çarşamba"), cv("Perşembe"), cv("Cuma"), cv("Cumartesi"), cv("Pazar")][o.gun];
   kutu.replaceChildren(h("div.ayrintiIc", { stil: { "--ton": ders.ton } },
-    h("header", h("div", h("span", o.tur === "final" ? cv`${ders.kod} final sınavı` : ders.kod), h("h2", ders.ad)),
+    h("header", h("div", h("span", o.tur === "final" ? cv`${ders.kod} final sınavı` : o.tur === "vize" ? cv`${ders.kod} vizesi` : ders.kod), h("h2", ders.ad)),
       h("button.simge", { type: "button", "aria-label": cv("Kapat"), onclick: () => kutu.close() }, ikon("kapat"))),
-    h("dl", satir("saat", cv("Zaman"), `${gunMetni}, ${saat(o.bas)} – ${saat(o.bit)}`),
+    h("dl", satir("saat", cv("Zaman"), o.tur === "vize" ? `${gunMetni}, ${sinavSaati(o)}` : `${gunMetni}, ${saat(o.bas)} – ${saat(o.bit)}`),
       satir("yer", cv("Yer"), [cvKayit(o.yer), o.kampus].filter(Boolean).join(", ") || cv("Belirtilmemiş")),
       satir("kisi", cv("Öğretim üyesi"), ders.hoca ? hocaBaglari(ders.hoca, ders.kod) : cv("Ninova'da belirtilmemiş")), satir("kisi", cv("Asistan"), ders.asistan && hocaBaglari(ders.asistan, ders.kod)),
       satir("ders", "CRN", ders.crn),
       o.tur === "ders" && ders.final && satir("takvim", cv("Final"), `${bicim(ders.final.bas, { day: "numeric", month: "long", weekday: "long" })} ${saat(finalOlayi(ders).bas)}`)),
     o.tur === "final" && sinavYeriKutusu(ders, kutu),
-    h("div.dugmeler", h("a.ana", { href: dersAdresi(ders), onclick: () => kutu.close() }, cv("Ders sayfasına git")),
+    sinav && hatirlatSecimi(model.v, sinav),
+    h("div.dugmeler", o.kayit && [h("button.ana", { type: "button", onclick: () => vizeAc(null, model, o.kayit) }, cv("Düzenle")), h("button.ikincil", { type: "button", onclick: async () => { if (await vizeSil(o.kayit)) kutu.close(); } }, cv("Sil"))],
+      h(`a.${o.kayit ? "ikincil" : "ana"}`, { href: dersAdresi(ders), onclick: () => kutu.close() }, cv("Ders sayfasına git")),
       ders.url.startsWith("http") && h("a.ikincil", { href: ders.url, target: "_blank" }, cv("Ninova'da aç"), ikon("dis")))));
-  kutu.showModal();
+  if (!kutu.open) kutu.showModal();
 }
 
 // ---- Bugün ----
@@ -135,31 +140,34 @@ function bugunGorunumu() {
   const gunAdi = (o) => [cv("bugün"), cv("yarın")][gunFarki(bugun, o.gun)] ?? bicim(o.gun, { weekday: "long", ...(gunFarki(bugun, o.gun) > 6 && { day: "numeric", month: "long" }) });
   const ilkFinal = model.finaller.find((d) => d.final.bit > simdi);
   const kalan = ilkFinal && gunFarki(bugun, ilkFinal.final.bas);
-  // Yalnız hafta içi; hafta sonu gelecek hafta gösterilir.
-  const hg = haftaGunu(bugun), pazartesi = gunEkle(bugun, hg > 4 ? 7 - hg : -hg);
-  const gunler = Array.from({ length: 5 }, (_, i) => gunEkle(pazartesi, i));
-  const hafta = olaylar(model, pazartesi, 5);
-  const { ilk, son } = sinirlar(hafta);
+  const vize = model.vizeler.find((v) => !gectiMi(v)), vizeKalan = vize && gunFarki(bugun, vize.gun), vizeOnce = vize && vizeKalan <= 21 && !(kalan < vizeKalan);
+  const { ilk: pazartesi, gunSayisi } = programHaftasi(model, simdi);
+  const gunler = Array.from({ length: gunSayisi }, (_, i) => gunEkle(pazartesi, i));
+  const hafta = olaylar(model, pazartesi, gunSayisi);
+  const { ilk, son } = sinirlar(hafta), saatsiz = saatsizVizeler(model, pazartesi, gunSayisi), enCok = Math.max(0, ...gunler.map((g) => saatsiz.filter((v) => +v.gun === +g).length));
 
   const ufuk = h("section.ufuk",
     h("div.ufukUst",
       siradaki ? h("button.siradaki", { type: "button", onclick: () => ayrintiAc(siradaki) },
-        h("span", suruyor ? cv`Şu an, ${saat(siradaki.bit)} bitiyor` : cv`Sıradaki ${siradaki.tur === "final" ? cv("final") : cv("ders")} ${gunAdi(siradaki)} ${saat(siradaki.bas)}`),
+        h("span", suruyor ? cv`Şu an, ${saat(siradaki.bit)} bitiyor` : cv`Sıradaki ${siradaki.tur === "final" ? cv("final") : siradaki.tur === "vize" ? cv("vize") : cv("ders")} ${gunAdi(siradaki)} ${saat(siradaki.bas)}`),
         h("strong", siradaki.ders.ad), siradaki.yer && h("span", cvKayit(siradaki.yer)))
-        : h("div.siradaki", h("strong", model.hazir ? cv("Önünde ders ya da final yok") : model.v.oturumKepler === false ? cv`Ders programın için ${KEPLER_GIRIS}` : cv("Ders programın okunuyor"))),
-      ilkFinal && h("a.geriSayim", { href: "#takvim/finaller" }, h("strong", kalan > 0 ? String(kalan) : cv("Bugün")), h("span", kalan > 0 ? cv("gün sonra ilk final") : cv("final var")))),
-    (model.hazir || model.finaller.length > 0) && h("div.gunSeridi", { role: "group", "aria-label": cv("Haftalık program"), stil: { "--saatler": (son - ilk) / 60 } },
+        : h("div.siradaki", h("strong", model.donemBitti && gunSayisi > 0 ? sinavAdi(sinavListesi(model).find((x) => !gectiMi(x))) : model.donemBitti ? cv("Dönem bitti, sınavın kalmadı") : model.hazir ? cv("Önünde ders ya da final yok") : model.v.oturumKepler === false ? cv`Ders programın için ${KEPLER_GIRIS}` : cv("Ders programın okunuyor"))),
+      h("div.ufukSag", vizeOnce ? h("button.geriSayim", { type: "button", onclick: () => ayrintiAc(vize) }, h("strong", vizeKalan > 0 ? String(vizeKalan) : cv("Bugün")), h("span", vizeKalan > 0 ? cv`gün sonra ${vize.ders.kod} vizesi` : cv`${vize.ders.kod} vizesi`))
+        : ilkFinal && h("a.geriSayim", { href: "#takvim/finaller" }, h("strong", kalan > 0 ? String(kalan) : cv("Bugün")), h("span", kalan > 0 ? cv("gün sonra ilk final") : cv("final var"))),
+        model.hazir && h("button.vizeArti", { type: "button", title: cv("Vize ekle"), "aria-label": cv("Vize ekle"), onclick: (e) => vizeAc(e.currentTarget, model) }, ikon("arti")))),
+    gunSayisi > 0 && (model.hazir || model.finaller.length > 0) && h(`div.gunSeridi${pazartesi > bugun ? ".solIsik" : ""}`, { role: "group", "aria-label": model.donemBitti ? cv("Sınav haftası") : cv("Haftalık program"), stil: { "--saatler": (son - ilk) / 60, "--tum": enCok, "--gun": gunSayisi } },
       h("div.seritSaat", { "aria-hidden": "true" }, Array.from({ length: (son - ilk) / 60 + 1 }, (_, i) => h("span", { stil: { "--y": i } }, saat(ilk + i * 60)))),
       gunler.map((g) => {
         const bugunMu = +g === +bugun, o = seritle(hafta.filter((x) => +x.gun === +g));
         return h(`div.gunKutu${bugunMu ? ".bugun" : g < bugun ? ".gecti" : ""}${o.length ? "" : ".bos"}`,
           h("header", h("b", String(g.getDate())), h("span", bugunMu ? cv("Bugün") : bicim(g, { weekday: "short" }))),
+          enCok > 0 && h("div.gunTum", saatsiz.filter((v) => +v.gun === +g).map((v) => h("button", { type: "button", title: `${v.ders.ad}, ${cv("saati belli değil")}`, stil: { "--ton": v.ders.ton }, onclick: () => ayrintiAc(v) }, cv`${v.ders.kod} vize`))),
           h("div.gunSaat", bugunMu && dkSimdi >= ilk && dkSimdi <= son && h("i.simdi", { stil: { "--y": (dkSimdi - ilk) / 60 } }),
-            o.map((x) => h(`button.${x.tur}`, { type: "button", title: `${x.ders.ad}, ${saat(x.bas)} – ${saat(x.bit)}`, onclick: () => ayrintiAc(x),
+            o.map((x) => h(`button.${x.tur}`, { type: "button", title: `${x.ders.ad}, ${saat(x.bas)}${x.tur === "vize" ? "" : ` – ${saat(x.bit)}`}`, onclick: () => ayrintiAc(x),
               stil: { "--ton": x.ders.ton, "--y": (x.bas - ilk) / 60, "--boy": (x.bit - x.bas) / 60, "--serit": x.serit, "--seritler": x.seritSayisi } },
-            h("b", x.tur === "final" ? cv`${x.ders.kod} final` : x.ders.kod),
+            h("b", x.tur === "final" ? cv`${x.ders.kod} final` : x.tur === "vize" ? cv`${x.ders.kod} vize` : x.ders.kod),
             // Ad, bir buçuk saatten uzun kutulara sığar; üç saat ve üstünde üç satıra kadar yazılır.
-            x.bit - x.bas >= 90 && h(`small.dersAdi${x.bit - x.bas >= 150 ? ".uzun" : ""}`, x.ders.ad), h("span", h("i", saat(x.bas)), " – ", h("i", saat(x.bit)))))));
+            x.bit - x.bas >= 90 && h(`small.dersAdi${x.bit - x.bas >= 150 ? ".uzun" : ""}`, x.ders.ad), h("span", h("i", saat(x.bas)), x.tur !== "vize" && [" – ", h("i", saat(x.bit))])))));
       })));
 
   const { mail } = model.v;
@@ -209,12 +217,12 @@ function akisSatiri(o) {
   const ders = o.dersi;
   const hedef = o.tur === "program" ? { href: "#takvim/taslak" } : o.tur === "gelistirici" ? (o.baglanti ? { href: o.baglanti, target: "_blank", rel: "noreferrer" } : {}) : ders && o.tur === "duyuru" ? { href: dersAdresi(ders, "duyurular"), onclick: () => acikDuyurular.add(o.id) }
     : ders && o.tur === "not" ? { href: dersAdresi(ders, "notlar") }
-      : o.tur === "odev" ? { href: odevAdresi(o) } : o.tur === "mesaj" ? { href: mesajAdresi(o) } : o.tur === "final" ? { href: "#takvim/finaller" } : o.tur === "harf" ? { href: "#notlar" } : o.tur === "portal" ? { href: o.url, target: "_blank", rel: "noreferrer" } : o.tur === "yoklama" ? { href: ders ? dersAdresi(ders, "yoklama") : "#dersler" } : { href: o.url, target: "_blank" };
+      : o.tur === "odev" ? { href: odevAdresi(o) } : o.tur === "mesaj" ? { href: mesajAdresi(o) } : o.tur === "sinav" ? { href: `#takvim/sinav/${encodeURIComponent(o.id.slice(6))}` } : o.tur === "final" ? { href: "#takvim/finaller" } : o.tur === "harf" ? { href: "#notlar" } : o.tur === "portal" ? { href: o.url, target: "_blank", rel: "noreferrer" } : o.tur === "yoklama" ? { href: ders ? dersAdresi(ders, "yoklama") : "#dersler" } : { href: o.url, target: "_blank" };
   if (o.notlar) return h("li", h(`a.notSatiri${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 262 } }, h("i.simgeKutu", ikon(simge)),
     h("span.akisMetin", h("b", notBasligi(ders?.kod, o)), h("span.notDizi", o.notlar.map((n) => h("span", h("strong", n.puan), h("small", { title: n.ad }, n.ad))))), o.t && h("time", yakinlik(o.t))));
   const puan = o.tur === "not" ? o.olcu?.puan ?? o.ayrinti : o.tur === "harf" ? o.ayrinti : null;
   return h("li", h(`a${o.yeni ? ".yeni" : ""}`, { ...hedef, stil: { "--ton": ders?.ton ?? 262 } },
-    h("i.simgeKutu", ikon(simge)), h("span.akisMetin", h("b", o.baslik), h("small", [ders?.kod, o.durum === "güncellendi" ? cv`${ad} güncellendi` : ad, o.tur === "portal" || o.tur === "program" || o.tur === "gelistirici" ? o.ayrinti : null].filter(Boolean).join(", "))),
+    h("i.simgeKutu", ikon(simge)), h("span.akisMetin", h("b", o.baslik), h("small", [ders?.kod, o.durum === "güncellendi" ? cv`${ad} güncellendi` : ad, o.tur === "portal" || o.tur === "program" || o.tur === "gelistirici" || o.tur === "sinav" ? o.ayrinti : null].filter(Boolean).join(", "))),
     puan && h("strong", puan), o.t && h("time", yakinlik(o.t))));
 }
 
@@ -223,7 +231,7 @@ function takvimGorunumu(sekme) {
   const final = sekme === "finaller", taslak = sekme === "taslak", akademik = sekme === "akademik";
   return h("div",
     altSekmeler("takvim", sekme),
-    akademik ? akademikGorunumu() : taslak ? taslakGorunumu() : final ? finalTakvimi(model, ayrintiAc) : dersProgrami(model, ayrintiAc));
+    akademik ? akademikGorunumu() : taslak ? taslakGorunumu() : final || model.donemBitti ? finalTakvimi(model, ayrintiAc, (k) => vizeAc(k, model)) : dersProgrami(model, ayrintiAc, (k) => vizeAc(k, model)));
 }
 
 // ---- Notlar ----
@@ -329,6 +337,7 @@ function aramaAc() {
   const ogeler = [
     ...MENU.map(([id, ad, simge]) => ({ ad, alt: cv("Bölüm"), simge: simge ?? id, href: `#${id}` })),
     { ad: cv("Finaller"), alt: cv("Takvim"), simge: "takvim", href: "#takvim/finaller" },
+    { ad: cv("Vize ekle"), alt: cv("Takvim"), simge: "arti", href: "#takvim/vize" },
     { ad: cv("Program taslağı"), alt: cv("Takvim"), simge: "takvim", href: "#takvim/taslak" },
     ...(geriBildirimAcik ? [{ ad: cv("Geri bildirim"), alt: cv("Puan ver, fikrini yaz"), simge: "mesaj", ac: geriBildirimAc }] : []),
     { ad: YILDIZ[0], alt: cv("Başkaları da bulsun"), simge: YILDIZ[2], href: YILDIZ[1], once: yildizBasildi },
@@ -441,7 +450,16 @@ function ayarlarAc(kaynak) {
 
 // ---- Çerçeve ----
 let sonYol = null;
+// Bildirimlerden gelen adresler: "#takvim/vize" ekleme penceresini, "#takvim/sinav/…" o sınavı açar.
+function pencereYolu() {
+  const [, tur, no = ""] = /^#takvim\/(vize|sinav)(?:\/(.+))?$/.exec(location.hash) ?? [];
+  if (!tur) return;
+  history.replaceState(null, "", "#takvim");
+  const s = tur === "sinav" && sinavListesi(model).find((x) => x.anahtar === decodeURIComponent(no));
+  setTimeout(() => (s ? ayrintiAc(s) : tur === "vize" ? vizeAc(null, model) : tost(cv("Bu sınav takvimde artık yok."))));
+}
 function ciz() {
+  pencereYolu();
   const [yol, a, b] = (location.hash.slice(1) || "bugun").split("/");
   const parca = a ? decodeURIComponent(a) : "";
   const bolum = yol === "ders" ? "dersler" : yol;
@@ -511,9 +529,10 @@ async function yukle(cizim = true) {
   acilisDenetle(v);
   model = modelKur(v);
   kampusModeli(model);
+  donemSekmesi(model.donemBitti);
   dersBicimi = GORUNUMLER.some(([id]) => id === v.dersBicimi) ? v.dersBicimi : "liste";
   durumCiz(v);
-  odevUyarisiCiz(v, model.bul);
+  odevUyarisiCiz(v, model.bul, sinavUyarilari(model, ayrintiAc));
   $("selam").replaceChildren(...(v.ad ? [h("b", cv`Hoş geldin ${v.ad}`), h("span", { "aria-hidden": "true" }, "( ◠‿◠ )")] : []));
   if (cizim) ciz();
 }
@@ -532,7 +551,7 @@ addEventListener("keydown", (e) => {
 for (const id of ["ayrinti", "arama"]) $(id).addEventListener("click", (e) => e.target === $(id) && $(id).close());
 
 // Tarama sırasında gelen ara kayıtlar yalnız durum satırını günceller; ekran veri değişince çizilir.
-const VERI = ["ogeler", "halledilen", "dersler", "degisiklikler", "kepler", "portal", "mail", "bilgiler", "yoklama", "keplerYoklama", "uzaktan"];
+const VERI = ["ogeler", "halledilen", "dersler", "degisiklikler", "kepler", "portal", "mail", "bilgiler", "yoklama", "keplerYoklama", "uzaktan", "sinavlar", "sinavUyari", "akademik15", "akademik19", "akademik18"];
 let bekleyen;
 chrome.storage.onChanged.addListener((degisen = {}) => {
   const veri = VERI.some((k) => k in degisen);
@@ -557,7 +576,7 @@ await yukle();
 if (Date.now() - (model.v.sonKontrol ?? 0) > 5 * 60000) taraIste();
 girisIzle();
 setInterval(() => document.body.dataset.gorunum === "bugun" && !document.querySelector("dialog[open]") && yukle(), 60000);
-setInterval(() => odevUyarisiCiz(model.v, model.bul), 60000);
+setInterval(() => odevUyarisiCiz(model.v, model.bul, sinavUyarilari(model, ayrintiAc)), 60000);
 if (!SAFARI) { guncellemeDenetle(); dilDegisince(guncellemeDenetle); }
 if (geriBildirimAcik) { const d = $("geri"); d.append(ikon("mesaj")); d.hidden = false; d.onclick = () => geriBildirimAc(d); }
 $("yildiz").href = YILDIZ[1];

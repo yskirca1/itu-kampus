@@ -7,7 +7,7 @@ const PARCA = 30, TOPLA = 3;
 let TURLER;
 dilde(() => { TURLER = [
   ["not", cv("Notlar"), ["not", "harf"]], ["duyuru", cv("Duyurular"), ["duyuru"]], ["dosya", cv("Dosyalar"), ["dosya"]], ["odev", cv("Ödevler"), ["odev"]],
-  ["yoklama", cv("Yoklamalar"), ["yoklama"]], ["final", cv("Finaller"), ["final"]], ["mesaj", cv("Mesaj panosu"), ["mesaj"]], ["portal", "Portal", ["portal"]], ["diger", cv("Diğer"), null],
+  ["yoklama", cv("Yoklamalar"), ["yoklama"]], ["final", cv("Sınavlar"), ["final", "sinav"]], ["mesaj", cv("Mesaj panosu"), ["mesaj"]], ["portal", "Portal", ["portal"]], ["diger", cv("Diğer"), null],
 ]; });
 const turu = (o) => (TURLER.find(([, , l]) => l?.includes(o.tur)) ?? TURLER.at(-1))[0];
 let TARIHLER;

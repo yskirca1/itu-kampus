@@ -5,11 +5,14 @@ import { h, ikon } from "./arac.js";
 import { menuyuTut } from "./yanmenu.js";
 
 export let ALT;
+// Dönem bitince haftalık program gösterilmez: ilk ekran sınavların takvimi olur, ayrı "Finaller" sekmesine gerek kalmaz.
+let bitti = false;
+const takvimKur = () => { ALT.takvim = [...(bitti ? [["", cv("Sınavlar"), "mezun"]] : [["", cv("Ders programı"), "takvim"], ["finaller", cv("Finaller"), "odev"]]), ["taslak", cv("Program taslağı"), "yaz"], ["akademik", cv("Akademik takvim"), "saat"]]; };
+export const donemSekmesi = (b) => { if (b !== bitti) { bitti = b; takvimKur(); } };
 dilde(() => { ALT = {
-  takvim: [["", cv("Ders programı"), "takvim"], ["finaller", cv("Finaller"), "odev"], ["taslak", cv("Program taslağı"), "yaz"], ["akademik", cv("Akademik takvim"), "saat"]],
   dersler: [["", cv("Derslerin"), "ders"], ["mesajlar", cv("Mesaj panoları"), "mesaj"]],
   mezuniyet: [["", cv("Kalan dersler"), "mezun"], ["alinan", cv("Aldığın dersler"), "liste"], ["durum", cv("Akademik durum"), "not"], ["staj", cv("Staj"), "canta"]],
-}; });
+}; takvimKur(); });
 const adres = (bolum, yol) => `#${bolum}${yol && `/${yol}`}`;
 export const altEkran = (bolum, yol) => ALT[bolum]?.find(([y]) => y === yol) ?? ALT[bolum]?.[0];
 export const altSekmeler = (bolum, yol) => h("nav.sekmeler.altSekmeler", { "aria-label": cv("Alt ekranlar") },

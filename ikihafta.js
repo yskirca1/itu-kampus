@@ -3,7 +3,7 @@
 // ders renkli nokta, ödev ve final renkli simge, akademik takvim gri simge. Yazı seçilen günün altında çıkar.
 import { cv, cvKayit, dilde } from "./dil.js";
 import { h, ikon, bicim, gunBasi, gunEkle, haftaGunu, saat } from "./arac.js";
-import { olaylar } from "./veri.js";
+import { olaylar, saatsizVizeler } from "./veri.js";
 import { odevListesi } from "./odev.js";
 import { odevAdresi } from "./odevler.js";
 import { akademikOku } from "./akademik.js";
@@ -15,11 +15,11 @@ let secili = null, akademik = null;
 export function ikiHafta(model, ac) {
   const kok = h("div.ikiHafta");
   const bugun = gunBasi(new Date()), hg = haftaGunu(bugun), pazartesi = gunEkle(bugun, -hg);
-  const dersler = olaylar(model, bugun, 21);
+  const dersler = [...saatsizVizeler(model, bugun, 21), ...olaylar(model, bugun, 21)];
   // Yüklenen ya da "Hallettim" denen ödev artık yapılacak iş değildir.
   const odevler = odevListesi(model.v).filter((o) => o.bitis && !o.yuklu && !o.halledildi && o.bitis > new Date());
 
-  const buHafta = gunEkle(pazartesi, 7), acilVar = dersler.some((x) => x.tur === "final" && x.gun < buHafta) || odevler.some((x) => x.bitis < buHafta);
+  const buHafta = gunEkle(pazartesi, 7), acilVar = dersler.some((x) => x.tur !== "ders" && x.gun < buHafta) || odevler.some((x) => x.bitis < buHafta);
   const ilkGun = hg > 4 && !acilVar ? buHafta : pazartesi;
   const gunler = Array.from({ length: hg > 4 && acilVar ? 21 : 14 }, (_, i) => gunEkle(ilkGun, i));
   const gununIsleri = (g) => {
@@ -29,13 +29,14 @@ export function ikiHafta(model, ac) {
       ders: o.filter((x) => x.tur === "ders"),
       is: [
         ...o.filter((x) => x.tur === "final").map((x) => ({ tur: "final", ton: x.ders.ton, ad: cv`${x.ders.kod} finali`, alt: [saat(x.bas), cvKayit(x.yer)].filter(Boolean).join(", "), ac: () => ac(x) })),
+        ...o.filter((x) => x.tur === "vize").map((x) => ({ tur: "vize", ton: x.ders.ton, ad: cv`${x.ders.kod} vizesi`, alt: [x.bas == null ? cv("saati belli değil") : saat(x.bas), x.yer].filter(Boolean).join(", "), ac: () => ac(x) })),
         ...odevler.filter((x) => +gunBasi(x.bitis) === t).map((x) => { const d = model.bul.get(x.ders); return { tur: "odev", ton: d?.ton ?? 262, ad: x.baslik, alt: [d?.kod, cv`son saat ${saat(x.bitis.getHours() * 60 + x.bitis.getMinutes())}`].filter(Boolean).join(", "), href: odevAdresi(x) }; }),
         // Uzun süren işin yalnız ilk ve son günü işaretlenir.
         ...(akademik ?? []).filter((x) => x.bas === t || x.bit === t).map((x) => ({ tur: "itu", ad: x.bas !== x.bit ? `${x.bit === t ? cv("Son gün") : cv("Başlıyor")}: ${x.ad}` : x.ad, alt: cv("Akademik takvim"), href: "#takvim/akademik" })),
       ],
     };
   };
-  const SIMGE = { final: "mezun", odev: "odev", itu: "takvim" }, AD = { final: "final", odev: cv("ödev"), itu: cv("akademik takvim") };
+  const SIMGE = { final: "mezun", vize: "mezun", odev: "odev", itu: "takvim" }, AD = { final: "final", vize: cv("vize"), odev: cv("ödev"), itu: cv("akademik takvim") };
   const satir = (x) => {
     const ic = [h(`i.isaret.${x.tur}`, { stil: { "--ton": x.ton ?? 262 } }, ikon(SIMGE[x.tur])), h("span", h("b", x.ad), h("small", x.alt))];
     return h("li", x.ac ? h("button", { type: "button", onclick: x.ac }, ic) : h("a", { href: x.href }, ic));

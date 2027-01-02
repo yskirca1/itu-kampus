@@ -36,9 +36,9 @@ function yananlariAc(kaynak, odevler, bul) {
   pencere(kaynak, "saat", kirmizi ? cv("Teslimin son günü") : cv("Bir haftadan az kaldı"), h("ul.odevListe", odevler.map(satir)));
 }
 
-export function odevUyarisiCiz(v, bul) {
+export function odevUyarisiCiz(v, bul, sinavlar = []) {
   const yanan = yananOdevler(v);
-  document.getElementById("odevUyari").replaceChildren(...["sari", "kirmizi"].flatMap((renk) => {
+  document.getElementById("odevUyari").replaceChildren(...sinavlar, ...["sari", "kirmizi"].flatMap((renk) => {
     const liste = yanan.filter((o) => o.acil === renk), [ilk] = liste;
     if (!ilk) return [];
     const kalan = kalanSure(ilk.bitis);

@@ -156,7 +156,7 @@ button.siradaki:hover strong { text-decoration: underline; text-decoration-thick
 .geriSayim span { color: var(--koyuSoluk); max-width: 6.5em; line-height: 1.2; }
 .ufuk :focus-visible { outline-color: var(--koyuYazi); }
 /* Saat satırı ekran yüksekliğine göre kısalır: ders programı, altındaki maille birlikte ilk ekrana sığsın. */
-.gunSeridi { --sa: clamp(20px, calc((36vh - 60px) / var(--saatler)), 34px); --bas: 40px; position: relative; display: grid; grid-template-columns: 42px repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 24px; padding-bottom: 8px; }
+.gunSeridi { --sa: clamp(20px, calc((36vh - 60px) / var(--saatler)), 34px); --bas: 40px; position: relative; display: grid; grid-template-columns: 42px repeat(var(--gun, 5), minmax(0, 1fr)); gap: 8px; margin-top: 24px; padding-bottom: 8px; }
 .seritSaat { position: relative; margin-top: var(--bas); }
 .seritSaat span { position: absolute; top: calc(var(--y) * var(--sa)); transform: translateY(-50%); font-size: 14px; color: var(--koyuSoluk); font-variant-numeric: tabular-nums; }
 .gunKutu { border-radius: 12px; background: color-mix(in srgb, var(--koyuYazi) 6%, transparent); }
@@ -757,7 +757,7 @@ small.ekliYazi, .suAn .subeSatir small.ekliYazi { color: light-dark(#17703c, #7f
   .dersListe .dersOge { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; } .ozetKutular { gap: 8px; } .dersListe .ozetKutu { padding-inline: 2px; }
   .dersListe a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 4px; } .dersListe .kod { grid-row: 1; } .dersListe b:not(.kod) { grid-row: 2; grid-column: 1 / -1; } .dersListe .hareket { display: none; }
   .simgeler { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ufuk { padding: 20px 20px 16px; } .gunSeridi { --sa: 38px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .seritSaat { display: none; } .gunSeridi .simdi { display: block; } .gunKutu header { padding-inline: 8px; gap: 4px; } .gunSaat button { padding: 4px 4px; }
+  .ufuk { padding: 20px 20px 16px; } .gunSeridi { --sa: 38px; grid-template-columns: repeat(var(--gun, 5), minmax(0, 1fr)); gap: 4px; } .seritSaat { display: none; } .gunSeridi .simdi { display: block; } .gunKutu header { padding-inline: 8px; gap: 4px; } .gunSaat button { padding: 4px 4px; }
   .izgara.sagIsik { padding: 0; } .izgara::after { display: none; } .gun.bugun .sutun { animation: none; box-shadow: none; } .gun.bugun .olay { box-shadow: 0 0 0 2px var(--isik), 0 0 16px color-mix(in srgb, var(--isik) 60%, transparent); }
   .ufukUst { flex-direction: column; align-items: flex-start; }
   .geriSayim strong { font-size: 40px; } .geriSayim span { max-width: none; }
@@ -1033,3 +1033,33 @@ button.kalanDers:hover, .grupEkle:hover { background: var(--ustune); box-shadow:
 .dilGecis::view-transition-group(*) { animation-duration: .38s; }
 .dilGecis::view-transition-old(root), .dilGecis::view-transition-new(root) { animation-duration: .38s; animation-timing-function: ease-in-out; }
 .dilGecis::view-transition-old(dil) { display: none; } .dilGecis::view-transition-new(dil) { animation: none; }
+
+/* Vize ekleme, programdaki vizeler ve sınav uyarısı */
+.ufukSag { display: flex; align-items: flex-end; gap: 20px; flex: none; } button.geriSayim { text-align: left; }
+.vizeArti { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--koyuYazi) 14%, transparent); color: var(--koyuYazi); } .vizeArti:hover { background: color-mix(in srgb, var(--koyuYazi) 24%, transparent); }
+.seritSaat { margin-top: calc(var(--bas) + var(--tum, 0) * 32px); } .gunTum { height: calc(var(--tum) * 32px); padding: 0 4px; display: grid; align-content: start; gap: 4px; }
+.gunTum button { height: 28px; padding: 0 8px; border-radius: 8px; font-size: 13px; font-weight: 650; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gunSaat button.vize, .gunTum button { background: oklch(.86 .1 var(--ton)); color: oklch(.24 .07 var(--ton)); box-shadow: inset 4px 0 0 oklch(.5 .17 var(--ton)); padding-left: 12px; }
+.olay.vize { background: light-dark(oklch(.84 .11 var(--ton)), oklch(.46 .11 var(--ton))); box-shadow: inset 4px 0 0 oklch(.55 .18 var(--ton)); }
+.isaret.vize { background: light-dark(oklch(.45 .13 var(--ton)), oklch(.8 .1 var(--ton))); color: light-dark(#fff, oklch(.22 .06 var(--ton))); }
+.programUst { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; } .programUst .vizeEkle { margin-left: auto; flex: none; }
+.vizeSerit { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; } .vizeSerit button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 14px; background: light-dark(oklch(.93 .05 var(--ton)), oklch(.34 .06 var(--ton))); color: light-dark(oklch(.3 .1 var(--ton)), oklch(.94 .04 var(--ton))); } .vizeSerit b { font-weight: 650; }
+.vizeForm { display: grid; gap: 16px; } .vizeIki { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; } .aralikTakvim.tekGun { position: static; width: auto; box-shadow: none; }
+.vizeListe:empty { display: none; } .vizeListe { margin-bottom: 24px; } .vizeListe h3 { font-size: 16px; margin-bottom: 8px; } .vizeListe li { display: flex; align-items: center; gap: 8px; min-height: 56px; border-top: 1px solid var(--cizgi); } .vizeListe li > span { display: grid; margin-right: auto; } .vizeListe small { font-size: 14px; color: var(--soluk); }
+.vizeSor { margin-top: 16px; } .hatirlat { margin: 0 24px 16px; } .hatirlat span { display: grid; } .hatirlat small { font-size: 14px; color: var(--soluk); }
+@media (max-width: 760px) { .ufukSag { width: 100%; justify-content: space-between; } .vizeArti { margin-left: auto; } .programUst { flex-wrap: wrap; } .gunTum button { padding-inline: 8px 2px; font-size: 11px; } }
+
+/* Sınav uyarısının iki haftalık takvimi */
+dialog:has(.sinavGunler) { width: min(680px, calc(100vw - 32px)); }
+.sinavGunler { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } .sinavBaslik { text-align: center; font-size: 14px; color: var(--soluk); }
+.sinavGun { display: grid; align-content: start; justify-items: center; gap: 4px; min-height: 80px; padding: 8px 4px; border-radius: 12px; background: var(--ustune); } .sinavGun > b { font-size: 20px; line-height: 1.2; font-weight: 650; }
+.sinavGun small { color: inherit; max-width: 100%; font-size: 12px; font-weight: 650; line-height: 1.2; text-align: center; overflow-wrap: anywhere; } .sinavGun.gecti { opacity: .5; } .sinavGun.bugun > b { color: var(--bag); text-decoration: underline; text-underline-offset: 4px; }
+.sinavGun.dolu { background: light-dark(oklch(.86 .1 var(--ton)), oklch(.44 .11 var(--ton))); color: light-dark(oklch(.26 .09 var(--ton)), oklch(.97 .02 var(--ton))); } .sinavGun.dolu > b { color: inherit; }
+.sinavGun.yanar { animation: sinavYan 2s ease-in-out infinite; } .sinavGun[aria-pressed=true] { outline: 2px solid var(--yazi); outline-offset: 2px; }
+@keyframes sinavYan { 50% { box-shadow: 0 0 0 4px oklch(.68 .16 var(--ton) / .55); } }
+.sinavSecili { margin-top: 24px; } .sinavSecili h3 { display: flex; align-items: baseline; gap: 12px; font-size: 20px; } .sinavSecili h3 small { font-size: 14px; font-weight: 500; color: var(--soluk); }
+.sinavSecili li { display: grid; gap: 4px; margin-top: 12px; padding-left: 16px; border-left: 4px solid oklch(.6 .16 var(--ton)); } .sinavSecili li > b { font-size: 16px; } .sinavSecili li > small { font-size: 14px; color: var(--soluk); } .sinavSecili .dugmeler { margin-top: 8px; }
+@media (max-width: 560px) { .sinavGunler { gap: 4px; } .sinavGun { min-height: 72px; padding-inline: 2px; } .sinavGun small { font-size: 11px; } }
+/* Gösterilen hafta daha başlamadıysa sol kenarı yanıp söner */
+.gunSeridi.solIsik::after { left: 42px; } @media (max-width: 760px) { .gunSeridi.solIsik::after { left: -8px; } }
+.gunSeridi.solIsik .seritSaat span { translate: -6px 0; } @media (max-width: 560px) { .gunSeridi { --bas: 60px; } .gunKutu header { flex-wrap: wrap; align-content: center; row-gap: 0; line-height: 1.2; } }

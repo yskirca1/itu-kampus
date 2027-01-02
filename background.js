@@ -7,8 +7,11 @@ import { birlestir } from "./birlestir.js";
 import { portalTara, portalGorunuyorMu, PORTAL_SAYFA } from "./portal.js";
 import { mailTara } from "./mail.js";
 import { tara as ninovaTara, yoklamaKur, yoklamaOgeleri } from "./oku.js";
+import { modelKur } from "./veri.js";
+import { sinavListesi, gectiMi, asama, donemHaftasi, vizesizDersler } from "./vize.js";
 import { yananOdevler, kalanSure, teslimMetni } from "./odev.js";
 import { NINOVA } from "./ninova.js";
+import { bicim, saat, gunFarki } from "./arac.js";
 import { SAFARI } from "./ortam.js";
 
 const ARALIK_DK = 15;
@@ -106,6 +109,7 @@ async function calistir() {
     if (SAFARI) await chrome.storage.local.set({ sureler });
     await isle(ninova, await keplerGuncel(kepler, basi), portal, onceki);
     await yayinlariIsle().catch(() => {}); // okunamazsa sonraki taramada bakılır
+    await sinavlariHatirlat().catch(() => {});
   } catch (hata) {
     await chrome.storage.local.set({ hata: hata.message });
   } finally {
@@ -290,6 +294,41 @@ async function sonGunUyar(ogeler, adlar) {
     if (odevUyarilan[o.id] !== o.ayrinti && o.bitis > Date.now()) bildir(odevAdresi(o.id), cv`Ödevin son günü: ${o.baslik}`, [adlar.get(o.ders), teslimMetni(o.bitis), kalanSure(o.bitis)].filter(Boolean).join(", "), o.id);
   }
   await chrome.storage.local.set({ odevIlk, odevUyarilan: uyarilan });
+}
+
+// Sınavdan 7, 3 ve 1 gün önce bildirilir; aynı anda panelin sağ altındaki uyarı açılır ("sinavUyari"). "Gizle" o uyarıyı
+// kapatır, sıradaki bildirim yine açar. Oturumlar kapalıyken de saklanan bilgiyle çalışır. Gece bildirilmez.
+const HATIRLATMA_SAATI = [9, 22];
+export async function sinavlariHatirlat(simdi = new Date()) {
+  if (simdi.getHours() < HATIRLATMA_SAATI[0] || simdi.getHours() >= HATIRLATMA_SAATI[1]) return;
+  const v = await chrome.storage.local.get(["kepler", "keplerDersleri", "dersler", "bilgiler", "sinavlar", "sinavUyari", "vizeSor", "vizeSoruldu", "akademik15", "bildirimKutusu"]);
+  if (!v.kepler?.program?.length) return;
+  const model = modelKur(v), uyari = {}, yeni = [];
+  for (const s of sinavListesi(model)) {
+    if (gectiMi(s, simdi)) continue;
+    const eski = v.sinavUyari?.[s.anahtar], a = asama(s, simdi);
+    if (a && !(eski?.asama <= a)) { uyari[s.anahtar] = { asama: a, gizli: false }; yeni.push(s); } else if (eski) uyari[s.anahtar] = eski;
+  }
+  await chrome.storage.local.set({ sinavUyari: uyari });
+  const ogeler = yeni.map((s) => {
+    const k = gunFarki(simdi, s.gun), ad = s.tur === "final" ? cv`${s.ders.kod} finali` : cv`${s.ders.kod} vizesi`;
+    return { id: `sinav:${s.anahtar}`, imza: String(uyari[s.anahtar].asama), tur: "sinav", ders: s.ders.url, zaman: +simdi,
+      baslik: k <= 0 ? cv`Bugün ${ad}` : k === 1 ? cv`Yarın ${ad}` : cv`${k} gün sonra ${ad}`,
+      ayrinti: [bicim(s.gun, { weekday: "long", day: "numeric", month: "long" }), s.bas == null ? cv("saati belli değil") : saat(s.bas), cvKayit(s.yer)].filter(Boolean).join(", ") };
+  });
+  if (ogeler.length) await chrome.storage.local.set({ bildirimKutusu: kutuBirlestir((await chrome.storage.local.get("bildirimKutusu")).bildirimKutusu, ogeler) });
+  if (ogeler.length > 3) bildir(PANEL, cv`${ogeler.length} sınavın yaklaşıyor`, ogeler.map((o) => o.baslik).join(", "), "sinav");
+  else for (const o of ogeler) bildir(`${PANEL}#takvim/sinav/${encodeURIComponent(o.id.slice(6))}`, o.baslik, o.ayrinti, o.id);
+  await vizeSor(v, model, simdi);
+}
+// 3. haftadan dönem sonuna kadar haftada bir; vizesi girilmemiş ders kaldıkça ve kullanıcı kapatmadıkça.
+async function vizeSor(v, model, simdi) {
+  const hafta = v.vizeSor !== false && donemHaftasi(v, model, simdi);
+  if (!hafta || hafta.no < 3 || !vizesizDersler(model).length) return;
+  const no = `${hafta.bas}|${hafta.no}`;
+  if (v.vizeSoruldu === no) return;
+  await chrome.storage.local.set({ vizeSoruldu: no });
+  bildir(`${PANEL}#takvim/vize`, cv("Vize tarihlerin belli oldu mu?"), cv("Tarihi açıklanan vizelerini gir, sana hatırlatayım. Saati ve yeri belli değilse yalnız günü yeter."), "vize");
 }
 
 let surenMail = null;

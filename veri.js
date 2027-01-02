@@ -1,6 +1,7 @@
 // Depodaki ham kayıtlardan arayüzün kullandığı tek modeli kurar.
 import { trTarih, sayi, gunEkle, haftaGunu, gunBasi } from "./arac.js";
 import { yoklamaOzeti, yoklamaKur } from "./oku.js";
+import { vizeKur, donemBittiMi } from "./vize.js";
 
 const TONLAR = [255, 30, 155, 310, 75, 200, 350, 115, 280, 50, 175, 330];
 // Ders rengi koduna bağlıdır: takvim, ödev, not, duyuru ve taslakta aynı ders hep aynı renktir.
@@ -75,7 +76,8 @@ export function modelKur(v) {
   }
 
   const finaller = dersler.filter((d) => d.final).sort((a, b) => a.final.bas - b.final.bas);
-  return { hazir: program.length > 0, dersler, bul, finaller, simdiki: dersler.filter((d) => !d.eski), eskiler: dersler.filter((d) => d.eski), v };
+  const simdiki = dersler.filter((d) => !d.eski);
+  return { hazir: program.length > 0, dersler, bul, finaller, vizeler: vizeKur(v.sinavlar, dersler), simdiki, donemBitti: donemBittiMi(v, simdiki, finaller, simdikiDonem), eskiler: dersler.filter((d) => d.eski), v };
 }
 
 // Ağırlığı yazan notlar varsa ağırlıklı, hiçbirinde yoksa düz ortalama.
@@ -112,7 +114,7 @@ export function olaylar(model, ilk, gunSayisi) {
   const sonuc = [], ilkFinal = model.finaller[0]?.final.bas;
   for (let i = 0; i < gunSayisi; i++) {
     const gun = gunEkle(ilk, i);
-    for (const ders of model.simdiki) {
+    if (!model.donemBitti) for (const ders of model.simdiki) {
       // Ders sonu Ninova'da yazmıyorsa derslerin ilk finalle bittiği varsayılır.
       const son = ders.dersSonu ?? (ilkFinal ? gunEkle(ilkFinal, -1) : ders.donemBitis);
       if (son && gun > gunBasi(son)) continue;
@@ -121,10 +123,13 @@ export function olaylar(model, ilk, gunSayisi) {
     for (const ders of model.finaller) {
       if (+gunBasi(ders.final.bas) === +gun) sonuc.push(finalOlayi(ders));
     }
+    // Saati belli olmayan vize ızgaraya giremez; saatsizVizeler ile ayrıca gösterilir.
+    for (const v of model.vizeler) if (v.bas != null && +v.gun === +gun) sonuc.push({ ...v });
   }
   return sonuc.sort((a, b) => a.gun - b.gun || a.bas - b.bas);
 }
 const dk = (t) => t.getHours() * 60 + t.getMinutes();
+export const saatsizVizeler = (model, ilk, gunSayisi) => model.vizeler.filter((v) => v.bas == null && v.gun >= ilk && v.gun < gunEkle(ilk, gunSayisi));
 export const finalOlayi = (ders) => ({
   tur: "final", ders, gun: gunBasi(ders.final.bas), bas: dk(ders.final.bas), bit: dk(ders.final.bit), yer: ders.final.yer,
 });

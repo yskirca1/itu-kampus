@@ -14,7 +14,7 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 ## Neler var
 - **Bugün:** haftalık program, sıradaki ders, ilk finale kalan gün, yenilikler
 - **Bildirimler:** yenilikler ve portal bildirimleri gün gün tek listede; türe, derse ve tarihe göre süzülür
-- **Takvim:** ders programı, finaller (hocanın duyurusunda yazan sınav yeriyle) ve aylık akademik takvim
+- **Takvim:** ders programı, finaller (hocanın duyurusunda yazan sınav yeriyle) ve aylık akademik takvim; vizelerini **+** ile eklersin, sınavdan 7, 3 ve 1 gün önce hatırlatır
 - **Dersler:** duyurular, dosyalar, not ortalaman ve saat saat yoklaman
 - **Ödevler:** açıklaması, istenen dosya biçimi, panelden yükleme. Bir hafta kalınca sarı, son gün kırmızı yanar
 - **Mesaj panoları:** bütün derslerin konuşmaları tek yerde, yanıtla ya da yeni başlık aç
