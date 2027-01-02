@@ -1,4 +1,5 @@
 // Kepler (ÖBS) dönem içi notları. Sayfanın kendi kullandığı JSON adreslerini okur.
+import { cv, YEREL } from "./dil.js";
 import { notAyrintisi } from "./not.js";
 import { OturumKapali } from "./mail.js";
 import { SAFARI } from "./ortam.js";
@@ -14,7 +15,7 @@ export const OBS_NOTLAR = `${OBS}/ogrenci/NotBilgileri/DonemIciNotlari`;
 export const OBS_HARF = `${OBS}/ogrenci/NotBilgileri/DonemSonuNotlari`;
 export const OBS_FINAL = `${OBS}/ogrenci/Takvim/FinalTakvimi`;
 
-export const tarihSaat = (t) => new Date(t).toLocaleString("tr-TR", {
+export const tarihSaat = (t) => new Date(t).toLocaleString(YEREL, {
   day: "numeric", month: "long", weekday: "short", hour: "2-digit", minute: "2-digit",
 });
 
@@ -81,14 +82,14 @@ async function jetonIste() {
   const yanit = await fetch(`${OBS}/ogrenci/auth/jwt`, { credentials: "include" });
   const metin = (await yanit.text()).trim().replace(/^"|"$/g, "");
   if (yanit.ok && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(metin)) return metin;
-  if (yanit.status >= 500) throw new Error(`Kepler ${yanit.status}`);
+  if (yanit.status >= 500) throw new Error(cv`Kepler ${yanit.status}`);
   return null; // giriş sayfasına yönlendirildi: oturum kapalı
 }
 
 async function getir(anahtar, yol) {
   const yanit = await fetch(`${OBS}/api/ogrenci/${yol}`, { credentials: SAFARI ? "omit" : "include", headers: { Authorization: `Bearer ${anahtar}` } });
   if (SAFARI && yanit.status === 401) { await chrome.storage.session.remove("keplerAnahtar"); throw new OturumKapali(); }
-  if (!yanit.ok) throw Object.assign(new Error(`Kepler ${yanit.status}`), { kod: yanit.status });
+  if (!yanit.ok) throw Object.assign(new Error(cv`Kepler ${yanit.status}`), { kod: yanit.status });
   return yanit.json();
 }
 
@@ -131,12 +132,12 @@ export async function gecmisAl() {
 }
 
 // Kepler'in kendi mezuniyet hesabı. Çift anadal ve yandalda birden çok program olur; biri okunamazsa diğeri yine gösterilir.
-const tamamMi = (c) => { if (c?.statusCode) throw new Error(c.resultMessage || "Kepler bu bilgiyi vermedi."); return c; };
+const tamamMi = (c) => { if (c?.statusCode) throw new Error(c.resultMessage || cv("Kepler bu bilgiyi vermedi.")); return c; };
 // Herkese açık sayfalar çerezsiz ve Türkçe istenir: Kepler'in ya da tarayıcının dili İngilizceyse bile bölüm, dönem ve başlık adları tutar.
 export const ACIK_ISTEK = { credentials: "omit", headers: { "Accept-Language": "tr-TR,tr;q=0.9" } };
 export async function dersBilgiSayfasi(kod) {
   const [brans, no] = kod.split(" "), yanit = await fetch(`${OBS}/public/DersBilgi/DersBilgiSearch?bransKodu=${encodeURIComponent(brans)}&dersNo=${encodeURIComponent(no)}`, ACIK_ISTEK);
-  if (!yanit.ok) throw new Error(`Kepler ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`Kepler ${yanit.status}`);
   return new DOMParser().parseFromString(await yanit.text(), "text/html");
 }
 // Ders bilgisi sayfasındaki "Ders Denklikleri".
@@ -155,7 +156,7 @@ export async function mezuniyetAl() {
   for (const r of eksikGrup) r.grupKodlar = grupKodlari.get(r.grup);
   // Denkliği okunamayan ders yalnız kendi koduyla değerlendirilir.
   await Promise.all(okunan.flatMap((p) => p.satirlar).filter((r) => !r.tamam && r.kodlar.length).map(async (r) => { r.denk = await denkDersler(dersKoku(r.kodlar[0])).catch(() => []); }));
-  if (!okunan.length) throw sonuc.find((s) => s.status === "rejected")?.reason ?? new Error("Kepler'de mezuniyet bilgin görünmüyor.");
+  if (!okunan.length) throw sonuc.find((s) => s.status === "rejected")?.reason ?? new Error(cv("Kepler'de mezuniyet bilgin görünmüyor."));
   return okunan;
 }
 // Aynı anda birçok istek hata verirse oturum yalnız bir kez tazelenir.
@@ -360,7 +361,7 @@ export async function akademikDurumAl() {
     for (const d of k?.dersKayitDurumuDonemList ?? []) donemler.set(d.akademikDonemKodu, { kod: d.akademikDonemKodu, ad: duz(d.akademikDonemAdi), sinif: "", kredi: null, ort: null, genel: null, ...donemler.get(d.akademikDonemKodu), kayit: duz(d.dersKayitDurumu) });
     return { ad: duz(p.akademikProgramAdi) || duz(k?.akademikProgramAdi), birim: duz(p.fakulteAdi) || duz(k?.fakulteAdi), durum: duz(p.durum) || duz(k?.durum), donemler: [...donemler.values()].sort((a, b) => Number(b.kod) - Number(a.kod)) };
   });
-  if (!l.length) throw new Error("Kepler'de akademik durum bilgin görünmüyor.");
+  if (!l.length) throw new Error(cv("Kepler'de akademik durum bilgin görünmüyor."));
   return l;
 }
 // Borç ve belgeler yalnız pencerede gösterilir, saklanmaz.
@@ -373,7 +374,7 @@ export async function borcAl() {
 // ad: TranskriptOnizleme, TranskriptIngilizceOnizleme ya da MikroKrediOnizleme
 export async function belgeAl(ad) {
   const al = await oturumlu(), { belgeAsByteArray: b } = tamamMi(await al(`Belgeler/${ad}`));
-  if (!b) throw new Error("Kepler bu belgeyi vermedi.");
+  if (!b) throw new Error(cv("Kepler bu belgeyi vermedi."));
   return new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: "application/pdf" });
 }
 // Kepler'in verdiği kayıt aralığı; tarih henüz belli değilse null.
@@ -384,7 +385,7 @@ export async function kayitZamaniAl() {
 }
 
 // Ders kayıt denemelerinin sonucu. İstekteki kimlik numarası alınmaz.
-const KAYIT_SONUCU = { VAL01: "Öğrencilik engelin var", VAL02: "Kayıt zamanın değildi", VAL03: "Bu dersi bu dönem zaten alıyorsun", VAL04: "Ders planında yok", VAL05: "Kredi sınırını aşıyor", VAL06: "Kontenjan dolu", VAL07: "Bu dersten AA ile geçmişsin", VAL08: "Ders bölümüne açık değil", VAL09: "Saati başka dersinle çakışıyor", VAL10: "Bu CRN'e kayıtlı değildin", VAL11: "Önşartı sağlamıyorsun", VAL12: "Ders bu dönem açık değil", VAL14: "Sistem geçici olarak kapalıydı", VAL16: "Süren başka bir işlem vardı", VAL17: "Sistem bakımdaydı", VAL18: "Özellik engeli var", VAL19: "Lisans dersi olduğu için alınamadı", VAL21: "Çok sık denedin, bir saat beklemen istendi", VAL22: "CC ve üstü aldığın ders yükseltmeye alınamaz", VAL23: "Bu ders grubundan alınabilecek sayı doldu" };
+const KAYIT_SONUCU = { VAL01: cv("Öğrencilik engelin var"), VAL02: cv("Kayıt zamanın değildi"), VAL03: cv("Bu dersi bu dönem zaten alıyorsun"), VAL04: cv("Ders planında yok"), VAL05: cv("Kredi sınırını aşıyor"), VAL06: cv("Kontenjan dolu"), VAL07: cv("Bu dersten AA ile geçmişsin"), VAL08: cv("Ders bölümüne açık değil"), VAL09: cv("Saati başka dersinle çakışıyor"), VAL10: cv("Bu CRN'e kayıtlı değildin"), VAL11: cv("Önşartı sağlamıyorsun"), VAL12: cv("Ders bu dönem açık değil"), VAL14: cv("Sistem geçici olarak kapalıydı"), VAL16: cv("Süren başka bir işlem vardı"), VAL17: cv("Sistem bakımdaydı"), VAL18: cv("Özellik engeli var"), VAL19: cv("Lisans dersi olduğu için alınamadı"), VAL21: cv("Çok sık denedin, bir saat beklemen istendi"), VAL22: cv("CC ve üstü aldığın ders yükseltmeye alınamaz"), VAL23: cv("Bu ders grubundan alınabilecek sayı doldu") };
 export async function kayitGecmisiAl() {
   const al = await oturumlu();
   const [istekler, donemler] = await Promise.all([al("Sinif/DersKayitIstekleri"), al("DonemListesi/")]);
@@ -393,6 +394,6 @@ export async function kayitGecmisiAl() {
   const dersler = new Map(siniflar.flat().map((s) => [String(s.crn), `${s.bransKodu} ${s.dersKodu}`]));
   return (istekler.dersKayitIstekListesi ?? []).map((i) => ({
     zaman: +new Date(i.timeStamp) || 0,
-    sonuclar: [["ecrnResultList", "Ekleme"], ["scrnResultList", "Bırakma"]].flatMap(([alan, islem]) => (i.responseBody?.[alan] ?? []).map((r) => ({ islem, crn: String(r.crn), ders: dersler.get(String(r.crn)) ?? String(r.resultData?.doAlinanDers ?? "").trim(), oldu: r.statusCode === 0, neden: r.statusCode === 0 ? "" : KAYIT_SONUCU[r.resultCode] ?? r.resultCode ?? "Yapılamadı" }))),
+    sonuclar: [["ecrnResultList", cv("Ekleme")], ["scrnResultList", cv("Bırakma")]].flatMap(([alan, islem]) => (i.responseBody?.[alan] ?? []).map((r) => ({ islem, crn: String(r.crn), ders: dersler.get(String(r.crn)) ?? String(r.resultData?.doAlinanDers ?? "").trim(), oldu: r.statusCode === 0, neden: r.statusCode === 0 ? "" : KAYIT_SONUCU[r.resultCode] ?? r.resultCode ?? cv("Yapılamadı") }))),
   })).filter((i) => i.sonuclar.length).sort((a, b) => b.zaman - a.zaman);
 }

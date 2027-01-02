@@ -1,4 +1,5 @@
 // Ödevlerin aciliyeti. Arka plan da kullandığı için burada ekrana dokunulmaz.
+import { cv } from "./dil.js";
 import { trTarih, gunFarki, bicim } from "./arac.js";
 
 const SAAT = 36e5, HAFTA = 7 * 24 * SAAT;
@@ -21,11 +22,11 @@ export const yananOdevler = (v, simdi = new Date()) => odevListesi(v)
 
 export function kalanSure(bitis, simdi = new Date()) {
   const dk = Math.ceil((bitis - simdi) / 6e4);
-  if (dk <= 0) return "Süresi doldu";
-  if (dk < 60) return `${dk} dakika kaldı`;
-  return dk < 48 * 60 ? `${Math.floor(dk / 60)} saat kaldı` : `${Math.floor(dk / 1440)} gün kaldı`;
+  if (dk <= 0) return cv("Süresi doldu");
+  if (dk < 60) return cv`${dk} dakika kaldı`;
+  return dk < 48 * 60 ? cv`${Math.floor(dk / 60)} saat kaldı` : cv`${Math.floor(dk / 1440)} gün kaldı`;
 }
 export function teslimMetni(bitis, simdi = new Date()) {
-  const gun = { 0: "bugün", 1: "yarın" }[gunFarki(simdi, bitis)] ?? bicim(bitis, { day: "numeric", month: "long" });
-  return `Teslim ${gun} ${String(bitis.getHours()).padStart(2, "0")}:${String(bitis.getMinutes()).padStart(2, "0")}`;
+  const gun = { 0: cv("bugün"), 1: cv("yarın") }[gunFarki(simdi, bitis)] ?? bicim(bitis, { day: "numeric", month: "long" });
+  return cv`Teslim ${gun} ${String(bitis.getHours()).padStart(2, "0")}:${String(bitis.getMinutes()).padStart(2, "0")}`;
 }

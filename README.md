@@ -25,6 +25,7 @@ Ninova, Kepler, Portal, İTÜ Mail ve İTÜ Yardım tek panelde. Yeni duyuru, ö
 - **Mail:** okuma, yazma, yanıtlama, dosya ekleme, toplu okundu yapma, yıldızlama, taşıma
 - **Kampüs:** yemekhane, kart bakiyesi ve öğrenci işleri kısayolları
 - **Yardım:** İTÜ Yardım talebi açma ve izleme
+- **English:** use the TR / EN switch at the top right; the whole panel is available in English
 - **Geri bildirim:** özelliklere puan verme, öneri ve şikayet yazma; istersen isimsiz
 - Açık ve koyu görünüm, hazır renkler, kendi renklerini seçme
 

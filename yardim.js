@@ -1,4 +1,5 @@
 // İTÜ Yardım: birimler, talep formu, biletler. Talep yalnız kullanıcı düğmeye basınca gönderilir.
+import { cv } from "./dil.js";
 import { metinAl } from "./oku.js";
 import { OturumKapali } from "./mail.js";
 
@@ -14,7 +15,7 @@ async function sayfa(yol, secenek) {
   const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
   const u = new URL(yanit.url);
   if (u.origin !== YARDIM || /\/(choose|login)\.aspx/i.test(u.pathname) || doc.querySelector("input[type=password]")) throw new OturumKapali();
-  if (!yanit.ok) throw new Error(`İTÜ Yardım ${yanit.status} döndü.`);
+  if (!yanit.ok) throw new Error(cv`İTÜ Yardım ${yanit.status} döndü.`);
   return { doc, u };
 }
 
@@ -35,7 +36,7 @@ export async function birimNumarasi({ hedef, gizli }) {
   govde.set("__EVENTTARGET", hedef);
   const { u } = await sayfa("birimsec.aspx", { method: "POST", body: govde });
   const no = u.searchParams.get("birim");
-  if (!no) throw new Error("Birim açılamadı.");
+  if (!no) throw new Error(cv("Birim açılamadı."));
   return no;
 }
 
@@ -49,7 +50,7 @@ export async function formAl(birim, konu = "0", alt = "0") {
 export function formuAyikla(doc, adres) {
   const form = doc.querySelector("#aspnetForm") ?? doc.querySelector("form");
   const bul = (ad) => form?.querySelector(`[name$="$${ad}"]`);
-  if (!bul("CtrlTitle") || !bul("btnSubmit")) throw new Error("Talep formu tanınmadı.");
+  if (!bul("CtrlTitle") || !bul("btnSubmit")) throw new Error(cv("Talep formu tanınmadı."));
   const secenekler = (ad) => bul(ad) && [...bul(ad).options].filter((o) => o.value !== "0").map((o) => ({ no: o.value, ad: temiz(o) }));
   const metin = [...doc.querySelectorAll("script")].map((s) => s.textContent).join("\n");
 
@@ -100,7 +101,7 @@ export async function biletOku(no) {
 export function biletiAyikla(doc) {
   const kutu = doc.querySelector(".results");
   const tablolar = [...(kutu?.querySelectorAll("table") ?? [])].map((t) => [...t.rows].filter((r) => r.cells.length === 2 && r.cells[0].tagName === "TD"));
-  if (!tablolar.length) throw new Error("Bilet okunamadı.");
+  if (!tablolar.length) throw new Error(cv("Bilet okunamadı."));
   const mesajMi = (r) => /@\d\d?\/\d\d?\/\d{4}/.test(r.textContent);
   const satirlar = tablolar.flat();
   return {
@@ -142,8 +143,8 @@ export async function talepGonder(form, veri) {
   try {
     yeni = (await biletleriAl()).find((b) => !onceki.has(b.no));
   } catch {
-    throw new Error("Talebin oluşup oluşmadığı anlaşılamadı. Tekrar göndermeden önce biletlerine bak.");
+    throw new Error(cv("Talebin oluşup oluşmadığı anlaşılamadı. Tekrar göndermeden önce biletlerine bak."));
   }
-  if (!yeni) throw new Error(uyari ? `Talep oluşmadı: ${uyari}` : "Talep, biletlerinde görünmüyor. Tekrar göndermeden önce listeyi yenileyip bak.");
+  if (!yeni) throw new Error(uyari ? cv`Talep oluşmadı: ${uyari}` : cv("Talep, biletlerinde görünmüyor. Tekrar göndermeden önce listeyi yenileyip bak."));
   return yeni;
 }

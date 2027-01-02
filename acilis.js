@@ -1,5 +1,6 @@
 // İlk okuma ekranı: arı logodan kalkar, okunan her sitenin peteğine bal taşır; hepsi bitince logoya döner, panel altıgenden açılır.
 // Petekler süs değil: her biri o sitenin okuması gerçekten bitince dolar (background.js, okumaAsama).
+import { cv } from "./dil.js";
 import { h } from "./arac.js";
 
 // Logonun parçaları, merkezi 0,0. Altıgenin köşesi merkezden 241 birim.
@@ -36,8 +37,8 @@ export function acilisAc() {
   if (acik || atlandi) return;
   const cizim = h("div.acilisCizim");
   cizim.innerHTML = CIZIM;
-  const baslik = h("h2", "Kampüsün hazırlanıyor"), durum = h("p", { role: "status" }, "Derslerin ve notların ilk kez okunuyor");
-  const kutu = h("div", { id: "acilis" }, cizim, baslik, durum, h("button", { type: "button", onclick: () => kaldir(a, true) }, "Beklemeden aç"));
+  const baslik = h("h2", cv("Kampüsün hazırlanıyor")), durum = h("p", { role: "status" }, cv("Derslerin ve notların ilk kez okunuyor"));
+  const kutu = h("div", { id: "acilis" }, cizim, baslik, durum, h("button", { type: "button", onclick: () => kaldir(a, true) }, cv("Beklemeden aç")));
   const a = acik = { kutu, baslik, durum, hal: {}, dolacak: [], bitiyor: false };
   for (const id of ["yan", "ana"]) document.getElementById(id).inert = true;
   document.body.append(kutu);
@@ -125,8 +126,8 @@ async function dolas(a) {
 
 async function bitis(a) {
   const okunan = Object.values(a.hal).includes("tamam");
-  a.baslik.textContent = okunan ? "Kampüsün hazır" : "Giriş yapınca dolacak";
-  a.durum.textContent = okunan ? "İyi dersler" : "Sitelere giriş yapman yeterli, gerisi kendiliğinden gelir";
+  a.baslik.textContent = okunan ? cv("Kampüsün hazır") : cv("Giriş yapınca dolacak");
+  a.durum.textContent = okunan ? cv("İyi dersler") : cv("Sitelere giriş yapman yeterli, gerisi kendiliğinden gelir");
   a.kutu.classList.add("hazir");
   await bekle(okunan ? 750 : 1300);
   kaldir(a, okunan);
@@ -138,12 +139,12 @@ export function acilisIlerle(v) {
   if (!a) return;
   const yeni = { ...v.okumaAsama, Mail: v.mail ? "tamam" : v.oturumMail === false ? "giris" : v.mailHata ? "hata" : undefined };
   for (const [ad] of KAYNAKLAR) {
-    if (!a.hal[ad] && !yeni[ad]) { goz(a, ad).querySelector(".aHal").textContent = "okunuyor"; continue; }
+    if (!a.hal[ad] && !yeni[ad]) { goz(a, ad).querySelector(".aHal").textContent = cv("okunuyor"); continue; }
     if (a.hal[ad] || !yeni[ad]) continue;
     a.hal[ad] = yeni[ad];
     if (yeni[ad] === "tamam") { a.dolacak.push(ad); continue; }
     goz(a, ad).classList.add("bos");
-    goz(a, ad).querySelector(".aHal").textContent = yeni[ad] === "giris" ? "giriş gerekli" : "okunamadı";
+    goz(a, ad).querySelector(".aHal").textContent = yeni[ad] === "giris" ? cv("giriş gerekli") : cv("okunamadı");
   }
 }
 

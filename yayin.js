@@ -1,4 +1,5 @@
 // Kimlik göndermeden bakılan iki şey: Kepler yeni dönemin programını yayınladı mı, geliştiriciden mesaj var mı.
+import { cv } from "./dil.js";
 import { OBS, ACIK_ISTEK } from "./obs.js";
 
 export const DUYURULAR = "https://raw.githubusercontent.com/yskirca1/itu-kampus/main/duyurular.json";
@@ -18,7 +19,7 @@ export function mesajlariAyikla(liste, simdi = Date.now()) {
 // Dönem değiştiyse haber öğesi döner. İlk bakışta yalnız not edilir.
 export function donemHaberi(onceki, simdiki) {
   if (!onceki || !simdiki || onceki === simdiki) return null;
-  return { id: `donem:${simdiki}`, tur: "program", baslik: `${simdiki} ders programı yayınlandı`, ayrinti: "Program taslağında planını yapabilirsin.", url: "#takvim/taslak", zaman: Date.now() };
+  return { id: `donem:${simdiki}`, tur: "program", baslik: cv`${simdiki} ders programı yayınlandı`, ayrinti: cv("Program taslağında planını yapabilirsin."), url: "#takvim/taslak", zaman: Date.now() };
 }
 
 export async function yayinlariAl() {

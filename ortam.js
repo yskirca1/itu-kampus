@@ -1,7 +1,8 @@
 // Safari'de eklentiye bildirim ve offscreen yok, Kepler'in çerezi de eklentinin isteğine eklenmiyor.
+import { cv } from "./dil.js";
 export const SAFARI = location.protocol === "safari-web-extension:";
 // Safari'de Kepler açık bir Kepler sekmesinden okunur: giriş yapılmış olsa da sekme kapalıysa okunamaz.
-export const KEPLER_GIRIS = SAFARI ? "Kepler'i aç" : "Kepler'e giriş yap";
+export const KEPLER_GIRIS = SAFARI ? cv("Kepler'i aç") : cv("Kepler'e giriş yap");
 
 // Safari eklenti sayfasındaki target="_blank" bağlantıyı panelin yerine açıyor; yeni sekmeyi orada panel kendisi açar.
 export const sekmeAc = (url) => (SAFARI ? chrome.tabs.create({ url, active: true }) : window.open(url, "_blank", "noreferrer"));

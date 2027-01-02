@@ -1,3 +1,4 @@
+import { cv } from "./dil.js";
 import { sayi, yazSayi } from "./arac.js";
 
 // Bildirim kutusu: eklentinin yakaladığı yenilikler ve portal bildirimleri, en yeni 2000 tanesi durur.
@@ -34,7 +35,7 @@ export function notlariTopla(liste) {
   }
   return sonuc;
 }
-export const notBasligi = (kod, g) => `${kod ? `${kod} dersinde not` : "Not"} ${g.notlar.every((x) => x.guncel) ? "güncellendi" : "girildi"}`;
+export const notBasligi = (kod, g) => `${kod ? cv`${kod} dersinde not` : cv("Not")} ${g.notlar.every((x) => x.guncel) ? cv("güncellendi") : cv("girildi")}`;
 
 // Portal, Ninova'ya eklenen her şeyi "Sınıfınıza Duyuru Eklendi" diye bir daha bildirir: "… END 449 dersine 'Başlık' başlıklı
 // duyuru ekledi." Aynı dersin aynı başlıklı kaydı Ninova'da varsa portal kopyası listeden çıkar, yoksa kalır.

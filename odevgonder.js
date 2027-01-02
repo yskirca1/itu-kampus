@@ -1,4 +1,5 @@
 // Ninova'daki ödevin kendi sayfasını okur ve dosya yükler.
+import { cv } from "./dil.js";
 import { NINOVA, girisSayfasiMi } from "./ninova.js";
 import { sayfaGetir, metinAl, OturumKapali } from "./oku.js";
 
@@ -41,23 +42,23 @@ export async function odevOku(url, acik) {
 export async function yuklediklerimiIndir(url) {
   const doc = await sayfaGetir(url), form = doc.querySelector("form#aspnetForm");
   const hedef = /__doPostBack\('([^']+)'/.exec(doc.querySelector('a[id$="lbOdevDosyalar"]')?.getAttribute("href") ?? "")?.[1];
-  if (!form || !hedef) throw new Error("Ninova'da bu ödeve yüklenmiş dosya görünmüyor.");
+  if (!form || !hedef) throw new Error(cv("Ninova'da bu ödeve yüklenmiş dosya görünmüyor."));
   const govde = new URLSearchParams([...form.querySelectorAll('input[type="hidden"][name]')].map((e) => [e.name, e.value]));
   govde.set("__EVENTTARGET", hedef);
   govde.set("__EVENTARGUMENT", "");
   const yanit = await fetch(url, { method: "POST", credentials: "include", body: govde });
   if (/^text\//i.test(yanit.headers.get("Content-Type") ?? "")) { // dosya yerine sayfa döndü
     if (girisSayfasiMi(yanit.url, new DOMParser().parseFromString(await yanit.text(), "text/html"))) throw new OturumKapali();
-    throw new Error("Ninova dosyayı vermedi. Ninova'dan indirmeyi dene.");
+    throw new Error(cv("Ninova dosyayı vermedi. Ninova'dan indirmeyi dene."));
   }
-  if (!yanit.ok) throw new Error(`Ninova ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`Ninova ${yanit.status}`);
   return yanit.blob();
 }
 
 export function dosyaHatasi(dosya, izinli) {
-  if (!dosya.size) return "Dosya boş.";
-  if (dosya.size > EN_BUYUK) return "Dosya 50 MB'ı geçiyor.";
-  if (izinli.length && !izinli.some((u) => dosya.name.toLowerCase().endsWith(u))) return `Hoca bu biçimi kabul etmiyor. İstenen: ${izinli.join(", ")}`;
+  if (!dosya.size) return cv("Dosya boş.");
+  if (dosya.size > EN_BUYUK) return cv("Dosya 50 MB'ı geçiyor.");
+  if (izinli.length && !izinli.some((u) => dosya.name.toLowerCase().endsWith(u))) return cv`Hoca bu biçimi kabul etmiyor. İstenen: ${izinli.join(", ")}`;
   return "";
 }
 
@@ -65,8 +66,8 @@ export function dosyaHatasi(dosya, izinli) {
 // Sonuç, Ninova'nın yükleme sayfası yeniden okunup dosyanın yazdığı görülerek anlaşılır.
 export async function odevGonder(url, secilen) {
   const once = await yuklemeSayfasi(url);
-  if (!once) throw new Error("Ninova bu ödev için yüklemeyi kapatmış.");
-  if ([...secilen.keys()].some((a) => !once.alanlar.some((x) => x.alan === a))) throw new Error("Ödev sayfası değişmiş. Sayfayı yenileyip dosyaları yeniden seç.");
+  if (!once) throw new Error(cv("Ninova bu ödev için yüklemeyi kapatmış."));
+  if ([...secilen.keys()].some((a) => !once.alanlar.some((x) => x.alan === a))) throw new Error(cv("Ödev sayfası değişmiş. Sayfayı yenileyip dosyaları yeniden seç."));
   const govde = new FormData();
   for (const e of once.form.querySelectorAll('input[type="hidden"][name]')) govde.append(e.name, e.value);
   govde.set("__EVENTTARGET", once.dugme);
@@ -81,12 +82,12 @@ export async function odevGonder(url, secilen) {
   }
   let sonra;
   try { sonra = await yuklemeSayfasi(url); } catch { /* aşağıda söylenir */ }
-  if (!sonra) throw new Error("Dosyanın ulaşıp ulaşmadığı anlaşılamadı. Ninova'da kontrol et.");
+  if (!sonra) throw new Error(cv("Dosyanın ulaşıp ulaşmadığı anlaşılamadı. Ninova'da kontrol et."));
   const durum = (liste, alan) => liste.find((x) => x.alan === alan);
   const gelmeyen = [...secilen.keys()].filter((a) => !durum(sonra.alanlar, a)?.yuklu);
-  if (gelmeyen.length) throw new Error(`Ninova'da yüklü görünmüyor: ${gelmeyen.map((a) => durum(once.alanlar, a).ad || "dosya").join(", ")}. Yeniden dene ya da Ninova'dan yükle.`);
+  if (gelmeyen.length) throw new Error(cv`Ninova'da yüklü görünmüyor: ${gelmeyen.map((a) => durum(once.alanlar, a).ad || "dosya").join(", ")}. Yeniden dene ya da Ninova'dan yükle.`);
   // Ninova yalnız dakikayı yazar: eskisi değiştirilirken tarih aynı kaldıysa yenisinin geçtiği kesin değildir.
   const belirsiz = [...secilen.keys()].some((a) => durum(once.alanlar, a).yuklu && durum(once.alanlar, a).durum === durum(sonra.alanlar, a).durum);
-  if (belirsiz) throw new Error(yanitHatasi ? "Ninova yanıt vermedi, eski dosyan duruyor görünüyor. Ninova'da kontrol et." : "Ninova'daki yükleme saati değişmedi. Yeni dosyanın geçtiğini Ninova'da kontrol et.");
+  if (belirsiz) throw new Error(yanitHatasi ? cv("Ninova yanıt vermedi, eski dosyan duruyor görünüyor. Ninova'da kontrol et.") : cv("Ninova'daki yükleme saati değişmedi. Yeni dosyanın geçtiğini Ninova'da kontrol et."));
   return sonra.alanlar;
 }

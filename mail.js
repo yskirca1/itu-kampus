@@ -1,3 +1,4 @@
+import { cv } from "./dil.js";
 // İTÜ Webmail (Roundcube). Arka plan yalnız listeyi okur; mail içeriği ancak kullanıcı açınca istenir
 // (webmail açılan maili okundu sayar). Okundu, yıldız ve taşıma yalnız kullanıcı isteyince yapılır; kalıcı silme yoktur, silinen mail çöp kutusuna taşınır.
 export const WEBMAIL = "https://webmail.itu.edu.tr";
@@ -20,7 +21,7 @@ export function nesneSonu(metin, bas) {
     else if (c === "{") derinlik++;
     else if (c === "}" && --derinlik === 0) return i + 1;
   }
-  throw new Error("Liste biçimi tanınmadı");
+  throw new Error(cv("Liste biçimi tanınmadı"));
 }
 
 export function listeyiAyikla(betik) {
@@ -62,7 +63,7 @@ export async function mailTara() {
     const okunmamis = exec.match(/set_unread_count\("INBOX",\s*(\d+)/)?.[1];
     return { giris: true, mailler: listeyiAyikla(exec), okunmamis: okunmamis && Number(okunmamis) };
   } catch (hata) {
-    return { hata: `Mail: ${hata.message}` };
+    return { hata: cv`Mail: ${hata.message}` };
   }
 }
 
@@ -105,7 +106,7 @@ export async function listele({ kutu = "INBOX", sayfa = 1, ara = "" } = {}) {
   if (!yanit.ok || exec.includes("session_expired")) {
     jeton = null;
     if (yanit.ok || yanit.status === 401 || yanit.status === 403) throw new OturumKapali();
-    throw new Error(`Webmail ${yanit.status} döndü.`);
+    throw new Error(cv`Webmail ${yanit.status} döndü.`);
   }
   return { mailler: listeyiAyikla(exec), toplam: env.messagecount ?? 0, sayfaSayisi: env.pagecount ?? 1 };
 }
@@ -122,7 +123,7 @@ async function komut(eylem, alanlar, yeniden = true) {
   if (!yanit.ok || !veri || exec.includes("session_expired")) {
     jeton = null; // jeton eskimiş olabilir: bir kez yenisiyle denenir
     if (yanit.ok || yanit.status === 401 || yanit.status === 403) { if (yeniden) return komut(eylem, alanlar, false); throw new OturumKapali(); }
-    throw new Error(`Webmail ${yanit.status} döndü.`);
+    throw new Error(cv`Webmail ${yanit.status} döndü.`);
   }
   const hata = /display_message\("((?:[^"\\]|\\.)*)","error"/.exec(exec);
   if (hata) throw new Error(JSON.parse(`"${hata[1]}"`));
@@ -141,7 +142,7 @@ export async function klasorAc(ad) {
   const metin = await yanit.text(), kutular = await kutulariAl(), yeni = kutular.find((k) => !once.has(k.id));
   if (yeni) return { yeni, kutular };
   const hata = /display_message\("((?:[^"\\]|\\.)*)","error"/.exec(metin);
-  throw new Error(hata ? JSON.parse(`"${hata[1]}"`) : yanit.ok ? "Webmail klasörü oluşturmadı." : `Webmail ${yanit.status} döndü.`);
+  throw new Error(hata ? JSON.parse(`"${hata[1]}"`) : yanit.ok ? cv("Webmail klasörü oluşturmadı.") : cv`Webmail ${yanit.status} döndü.`);
 }
 export const mailTasi = (kutu, uidler, hedef) => komut("move", { _uid: uidler.join(","), _mbox: kutu, _target_mbox: hedef });
 
@@ -150,7 +151,7 @@ export async function oku(uid, kutu = "INBOX") {
   const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
   if (doc.querySelector('[name="_pass"]')) throw new OturumKapali();
   const govde = doc.querySelector("#messagebody");
-  if (!yanit.ok || !govde) throw new Error("Mail açılamadı.");
+  if (!yanit.ok || !govde) throw new Error(cv("Mail açılamadı."));
 
   const kisiler = (ad) => {
     const h = doc.querySelector(`td.header.${ad}`);

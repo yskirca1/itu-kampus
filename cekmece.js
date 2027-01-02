@@ -1,23 +1,24 @@
 // Bölümlerin alt ekranları. Fareyle sol menüdeki bölümün üstüne gelince yana çekmece açılır;
 // dokunmatik ve dar ekranda üzerine gelmek olmadığından aynı liste sayfanın üstünde sekme olarak durur.
+import { cv } from "./dil.js";
 import { h, ikon } from "./arac.js";
 import { menuyuTut } from "./yanmenu.js";
 
 export const ALT = {
-  takvim: [["", "Ders programı", "takvim"], ["finaller", "Finaller", "odev"], ["taslak", "Program taslağı", "yaz"], ["akademik", "Akademik takvim", "saat"]],
-  dersler: [["", "Derslerin", "ders"], ["mesajlar", "Mesaj panoları", "mesaj"]],
-  mezuniyet: [["", "Kalan dersler", "mezun"], ["alinan", "Aldığın dersler", "liste"], ["durum", "Akademik durum", "not"], ["staj", "Staj", "canta"]],
+  takvim: [["", cv("Ders programı"), "takvim"], ["finaller", cv("Finaller"), "odev"], ["taslak", cv("Program taslağı"), "yaz"], ["akademik", cv("Akademik takvim"), "saat"]],
+  dersler: [["", cv("Derslerin"), "ders"], ["mesajlar", cv("Mesaj panoları"), "mesaj"]],
+  mezuniyet: [["", cv("Kalan dersler"), "mezun"], ["alinan", cv("Aldığın dersler"), "liste"], ["durum", cv("Akademik durum"), "not"], ["staj", cv("Staj"), "canta"]],
 };
 const adres = (bolum, yol) => `#${bolum}${yol && `/${yol}`}`;
 export const altEkran = (bolum, yol) => ALT[bolum]?.find(([y]) => y === yol) ?? ALT[bolum]?.[0];
-export const altSekmeler = (bolum, yol) => h("nav.sekmeler.altSekmeler", { "aria-label": "Alt ekranlar" },
+export const altSekmeler = (bolum, yol) => h("nav.sekmeler.altSekmeler", { "aria-label": cv("Alt ekranlar") },
   ALT[bolum].map((e) => h("a", { href: adres(bolum, e[0]), "aria-current": e === altEkran(bolum, yol) ? "page" : null }, e[1])));
 
 const fareli = matchMedia("(hover: hover) and (min-width: 761px)");
 
 export function cekmeceKur() {
   const yan = document.getElementById("yan"), menu = document.getElementById("menu");
-  const ic = h("div.cekmeceIc"), kutu = h("nav.cekmece", { id: "cekmece", hidden: true, "aria-label": "Alt ekranlar" }, ic);
+  const ic = h("div.cekmeceIc"), kutu = h("nav.cekmece", { id: "cekmece", hidden: true, "aria-label": cv("Alt ekranlar") }, ic);
   document.body.append(kutu);
   let acik = "", sayac;
   const bag = (bolum) => menu.querySelector(`a[href="#${bolum}"]`);

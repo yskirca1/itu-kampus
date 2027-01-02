@@ -1,4 +1,5 @@
 // Panel içi mail ortamı: klasörler, liste, okuma ve sağ altta açılan yazma penceresi.
+import { cv } from "./dil.js";
 import { h, ikon, dis, tost, yakinlik, yazSayi, hataliAlanlar } from "./arac.js";
 import { kutulariAl, listele, oku, rehberAra, mailIsaretle, mailHepsiOkundu, mailTasi, klasorAc, OturumKapali, GELEN_KUTUSU, WEBMAIL } from "./mail.js";
 import { pencere as pencereAc } from "./kampus.js";
@@ -6,14 +7,14 @@ import { menuAc, menuKapat } from "./sagtik.js";
 import { formHazirla, gonder, ekYukle, ekSil } from "./gonder.js";
 import { baglantilariTut } from "./ortam.js";
 
-const ADLAR = { INBOX: ["Gelen kutusu", "gelen"], Drafts: ["Taslaklar", "yaz"], Sent: ["Gönderilenler", "gonder"], Trash: ["Çöp kutusu", "cop"] };
+const ADLAR = { INBOX: [cv("Gelen kutusu"), "gelen"], Drafts: [cv("Taslaklar"), "yaz"], Sent: [cv("Gönderilenler"), "gonder"], Trash: [cv("Çöp kutusu"), "cop"] };
 const kutuAdi = (id) => ADLAR[id]?.[0] ?? durum.kutular.find((k) => k.id === id)?.ad ?? id;
 const durum = { kutu: "INBOX", sayfa: 1, ara: "", mailler: null, toplam: 0, sayfaSayisi: 1, kutular: [], acik: null, istek: 0 };
 const kisiler = new Map(); // adres -> ad, alıcı önerileri için
 let kok, listeEl, okumaEl, rayEl;
 
 // Webmail'in dili İngilizce olabilir: "Today 10:12", "Mon 17:28", "2026-12-18 14:56"
-const GUN = { Today: "Bugün", Mon: "Pzt", Tue: "Sal", Wed: "Çar", Thu: "Per", Fri: "Cum", Sat: "Cmt", Sun: "Paz" };
+const GUN = { Today: cv("Bugün"), Mon: cv("Pzt"), Tue: cv("Sal"), Wed: cv("Çar"), Thu: cv("Per"), Fri: cv("Cum"), Sat: cv("Cmt"), Sun: cv("Paz") };
 function kisaTarih(t) {
   const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?/.exec(t);
   if (m) return yakinlik(new Date(+m[1], m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)));
@@ -32,15 +33,15 @@ const kisiEkle = (ad, adres) => adres?.includes("@") && kisiler.set(adres.toLowe
 
 export function postaGorunumu(uid) {
   if (!kok) {
-    rayEl = h("nav.klasorler", { "aria-label": "Mail klasörleri" });
-    listeEl = h("section.mailListe", { "aria-label": "Mailler", onkeydown: listeTusu });
+    rayEl = h("nav.klasorler", { "aria-label": cv("Mail klasörleri") });
+    listeEl = h("section.mailListe", { "aria-label": cv("Mailler"), onkeydown: listeTusu });
     okumaEl = h("article.okuma", { "aria-live": "polite" });
     const arama = h("form.mailAra", { role: "search", onsubmit: (e) => { e.preventDefault(); listeAc({ ara: girdi.value.trim() }); } });
-    const girdi = h("input", { type: "search", id: "mailArama", placeholder: "Maillerde ara", "aria-label": "Maillerde ara",
+    const girdi = h("input", { type: "search", id: "mailArama", placeholder: cv("Maillerde ara"), "aria-label": cv("Maillerde ara"),
       oninput: (e) => { if (!e.target.value && durum.ara) listeAc({ ara: "" }); } });
     arama.append(ikon("ara"), girdi);
     kok = h("div.posta",
-      h("div.mailYan", h("button.ana", { type: "button", onclick: () => yazmaAc() }, ikon("yaz"), "Yeni mail"), rayEl),
+      h("div.mailYan", h("button.ana", { type: "button", onclick: () => yazmaAc() }, ikon("yaz"), cv("Yeni mail")), rayEl),
       h("div.mailOrta", arama, listeEl), okumaEl);
     rayCiz();
     okumaBos();
@@ -68,25 +69,25 @@ export const postaYenile = () => kok && listeAc({ sayfa: durum.sayfa });
 let digerAcik = false;
 // mailler verilirse klasör açılınca oraya taşınır.
 function klasorPenceresi(kaynak, mailler = null) {
-  const girdi = h("input", { type: "text", maxlength: 60, required: true, placeholder: "Örneğin: Staj", "aria-label": "Klasör adı" }), hata = h("p.odevHata", { role: "alert" });
-  const dugme = h("button.ana", { type: "submit" }, mailler ? "Aç ve taşı" : "Klasörü aç");
+  const girdi = h("input", { type: "text", maxlength: 60, required: true, placeholder: cv("Örneğin: Staj"), "aria-label": cv("Klasör adı") }), hata = h("p.odevHata", { role: "alert" });
+  const dugme = h("button.ana", { type: "submit" }, mailler ? cv("Aç ve taşı") : cv("Klasörü aç"));
   const gonder = async (e) => {
     e.preventDefault();
     const ad = girdi.value.trim();
     if (!ad) return girdi.focus();
-    if (durum.kutular.some((k) => kutuAdi(k.id).toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) return void (hata.textContent = "Bu adda bir klasör zaten var.");
+    if (durum.kutular.some((k) => kutuAdi(k.id).toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) return void (hata.textContent = cv("Bu adda bir klasör zaten var."));
     hata.textContent = ""; dugme.disabled = girdi.disabled = true;
     try {
       const { yeni, kutular } = await klasorAc(ad);
       durum.kutular = kutular; digerAcik = true; rayCiz();
       document.getElementById("ayrinti").close();
-      if (mailler) await tasi(mailler, yeni.id); else tost(`"${kutuAdi(yeni.id)}" klasörü açıldı.`);
+      if (mailler) await tasi(mailler, yeni.id); else tost(cv`"${kutuAdi(yeni.id)}" klasörü açıldı.`);
     } catch (h_) {
-      hata.textContent = h_ instanceof OturumKapali ? "Webmail oturumun kapalı. Giriş yapıp yeniden dene." : h_.message;
+      hata.textContent = h_ instanceof OturumKapali ? cv("Webmail oturumun kapalı. Giriş yapıp yeniden dene.") : h_.message;
       dugme.disabled = girdi.disabled = false; girdi.focus();
     }
   };
-  pencereAc(kaynak, "klasor", "Yeni klasör", h("form.formAlan.klasorForm", { onsubmit: gonder }, girdi, mailler && h("small", mailler.length > 1 ? `Seçtiğin ${mailler.length} mail bu klasöre taşınır.` : "Mail bu klasöre taşınır."), hata, h("div.dugmeler", dugme)));
+  pencereAc(kaynak, "klasor", cv("Yeni klasör"), h("form.formAlan.klasorForm", { onsubmit: gonder }, girdi, mailler && h("small", mailler.length > 1 ? cv`Seçtiğin ${mailler.length} mail bu klasöre taşınır.` : cv("Mail bu klasöre taşınır.")), hata, h("div.dugmeler", dugme)));
   girdi.focus();
 }
 
@@ -98,19 +99,19 @@ function rayCiz() {
     onclick: () => { location.hash = "#posta"; listeAc({ kutu: id, ara: "" }); },
   }, ikon(simge), h("span", kutuAdi(id)));
   rayEl.replaceChildren(...bilinen.map((id) => dugme(id, ADLAR[id][1])),
-    ...(digerleri.length ? [h("details", { open: digerAcik || digerleri.some((k) => k.id === durum.kutu), ontoggle: (e) => { digerAcik = e.target.open; } }, h("summary", "Diğer klasörler"), digerleri.map((k) => dugme(k.id, "klasor")))] : []),
-    ...(durum.kutular.length ? [h("button.yeniKlasor", { type: "button", onclick: (e) => klasorPenceresi(e.currentTarget) }, ikon("arti"), h("span", "Yeni klasör"))] : []));
+    ...(digerleri.length ? [h("details", { open: digerAcik || digerleri.some((k) => k.id === durum.kutu), ontoggle: (e) => { digerAcik = e.target.open; } }, h("summary", cv("Diğer klasörler")), digerleri.map((k) => dugme(k.id, "klasor")))] : []),
+    ...(durum.kutular.length ? [h("button.yeniKlasor", { type: "button", onclick: (e) => klasorPenceresi(e.currentTarget) }, ikon("arti"), h("span", cv("Yeni klasör")))] : []));
 }
 
-const iskelet = () => h("div.iskelet", { "aria-label": "Yükleniyor" }, Array.from({ length: 9 }, () => h("i")));
+const iskelet = () => h("div.iskelet", { "aria-label": cv("Yükleniyor") }, Array.from({ length: 9 }, () => h("i")));
 
 function hataGoster(yer, hata, tekrar) {
   const kapali = hata instanceof OturumKapali;
   yer.replaceChildren(h("div.bosDurum",
-    h("h3", kapali ? "Webmail oturumu kapalı" : "Mailler okunamadı"),
-    h("p", kapali ? "Webmail ayrı giriş istiyor. Yeni sekmede giriş yap, sonra buraya dön." : hata.message),
-    h("div.dugmeler", kapali && h("a.ana", { href: GELEN_KUTUSU, target: "_blank" }, "Webmail'e giriş yap"),
-      h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene"))));
+    h("h3", kapali ? cv("Webmail oturumu kapalı") : cv("Mailler okunamadı")),
+    h("p", kapali ? cv("Webmail ayrı giriş istiyor. Yeni sekmede giriş yap, sonra buraya dön.") : hata.message),
+    h("div.dugmeler", kapali && h("a.ana", { href: GELEN_KUTUSU, target: "_blank" }, cv("Webmail'e giriş yap")),
+      h("button.ikincil", { type: "button", onclick: tekrar }, cv("Tekrar dene")))));
 }
 
 async function listeAc(yeni) {
@@ -145,20 +146,20 @@ function listeCiz() {
   const arac = (ad, simge, is, sinif = "") => h(`button.simge${sinif}`, { type: "button", title: ad, "aria-label": ad, "data-odak": `arac:${simge}`, onclick: is }, ikon(simge));
   listeEl.replaceChildren(
     h("div.mailUst",
-      h("header", h("h2", ara ? `“${ara}” için sonuçlar` : kutuAdi(durum.kutu)),
-        h("span", toplam ? `${toplam} mail` : ""),
-        sayfaSayisi > 1 && h("div.sayfalar", sayfaDugmesi("Daha yeni", "sol", sayfa - 1), sayfaDugmesi("Daha eski", "sag", sayfa + 1))),
-      m_.length > 0 && h("div.mailAraclar", { role: "toolbar", "aria-label": "Mail işlemleri" },
-        h("button.kutucuk", { type: "button", role: "checkbox", "aria-checked": hepsi ? "true" : secim.length ? "mixed" : "false", title: secim.length ? "Seçimi kaldır" : "Bu sayfadakilerin hepsini seç", "aria-label": "Bu sayfadakilerin hepsini seç", "data-odak": "hepsi",
+      h("header", h("h2", ara ? cv`“${ara}” için sonuçlar` : kutuAdi(durum.kutu)),
+        h("span", toplam ? cv`${toplam} mail` : ""),
+        sayfaSayisi > 1 && h("div.sayfalar", sayfaDugmesi(cv("Daha yeni"), "sol", sayfa - 1), sayfaDugmesi(cv("Daha eski"), "sag", sayfa + 1))),
+      m_.length > 0 && h("div.mailAraclar", { role: "toolbar", "aria-label": cv("Mail işlemleri") },
+        h("button.kutucuk", { type: "button", role: "checkbox", "aria-checked": hepsi ? "true" : secim.length ? "mixed" : "false", title: secim.length ? cv("Seçimi kaldır") : cv("Bu sayfadakilerin hepsini seç"), "aria-label": cv("Bu sayfadakilerin hepsini seç"), "data-odak": "hepsi",
           onclick: () => { if (secim.length) secili.clear(); else for (const m of m_) secili.add(m.uid); listeCiz(); } }, h("i", ikon("onay"))),
-        ...(secim.length ? [h("b", { role: "status" }, `${secim.length} seçili`),
-          secim.some((m) => !m.okundu) ? arac("Okundu yap", "zarfAcik", () => isaretle(secim, "read")) : arac("Okunmadı yap", "posta", () => isaretle(secim, "unread")),
-          secim.some((m) => !m.yildizli) ? arac("Yıldızla", "yildiz", () => isaretle(secim, "flagged")) : arac("Yıldızı kaldır", "yildiz", () => isaretle(secim, "unflagged"), ".dolu"),
-          arac("Klasöre taşı", "klasor", (e) => { const k = e.currentTarget.getBoundingClientRect(); menuAc(k.left, k.bottom + 4, klasorler(secim), e.currentTarget); }),
-          durum.kutu !== "Trash" && arac("Çöpe taşı", "cop", () => tasi(secim, "Trash")), arac("Seçimi kaldır", "kapat", () => { secili.clear(); listeCiz(); }, ".sonda")]
-          : [!ara && h("button.metinli", { type: "button", "data-odak": "hepsiOkundu", onclick: hepsiniOkunduYap }, ikon("zarfAcik"), "Tümünü okundu yap")]))),
+        ...(secim.length ? [h("b", { role: "status" }, cv`${secim.length} seçili`),
+          secim.some((m) => !m.okundu) ? arac(cv("Okundu yap"), "zarfAcik", () => isaretle(secim, "read")) : arac(cv("Okunmadı yap"), "posta", () => isaretle(secim, "unread")),
+          secim.some((m) => !m.yildizli) ? arac(cv("Yıldızla"), "yildiz", () => isaretle(secim, "flagged")) : arac(cv("Yıldızı kaldır"), "yildiz", () => isaretle(secim, "unflagged"), ".dolu"),
+          arac(cv("Klasöre taşı"), "klasor", (e) => { const k = e.currentTarget.getBoundingClientRect(); menuAc(k.left, k.bottom + 4, klasorler(secim), e.currentTarget); }),
+          durum.kutu !== "Trash" && arac(cv("Çöpe taşı"), "cop", () => tasi(secim, "Trash")), arac(cv("Seçimi kaldır"), "kapat", () => { secili.clear(); listeCiz(); }, ".sonda")]
+          : [!ara && h("button.metinli", { type: "button", "data-odak": "hepsiOkundu", onclick: hepsiniOkunduYap }, ikon("zarfAcik"), cv("Tümünü okundu yap"))]))),
     m_.length ? h("ul", m_.map(satirCiz))
-      : h("div.bosDurum", h("h3", ara ? "Sonuç yok" : "Bu klasör boş"), ara && h("p", "Konu, gönderen ve alıcıda arandı.")));
+      : h("div.bosDurum", h("h3", ara ? cv("Sonuç yok") : cv("Bu klasör boş")), ara && h("p", cv("Konu, gönderen ve alıcıda arandı."))));
   if (odak) listeEl.querySelector(`[data-odak="${CSS.escape(odak)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -183,11 +184,11 @@ function satirCiz(m) {
     h(`a.mail${m.okundu ? "" : ".okunmamis"}`, {
       href: `#posta/${m.uid}`, "aria-current": m.uid === durum.acik ? "true" : null, "data-odak": `${m.uid}:ac`, draggable: "false",
       onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) { e.preventDefault(); sec(m, e.shiftKey); } },
-    }, h("i.yuzYeri"), h("span.kim", m.gonderen || "(gönderen yok)"), h("time", { title: m.tarih }, kisaTarih(m.tarih)), h("span.konu", m.konu || "(konusuz)")),
-    h("button.secDugme", { type: "button", role: "checkbox", "aria-checked": String(sec_), title: sec_ ? "Seçimi kaldır" : "Seç", "aria-label": `Seç: ${m.konu || "konusuz"}`, "data-odak": `${m.uid}:sec`, onclick: (e) => sec(m, e.shiftKey) },
+    }, h("i.yuzYeri"), h("span.kim", m.gonderen || cv("(gönderen yok)")), h("time", { title: m.tarih }, kisaTarih(m.tarih)), h("span.konu", m.konu || "(konusuz)")),
+    h("button.secDugme", { type: "button", role: "checkbox", "aria-checked": String(sec_), title: sec_ ? cv("Seçimi kaldır") : cv("Seç"), "aria-label": cv`Seç: ${m.konu || "konusuz"}`, "data-odak": `${m.uid}:sec`, onclick: (e) => sec(m, e.shiftKey) },
       h("i.yuz", { stil: { "--ton": ton(m.adres || m.gonderen) } }, harf(m.gonderen || "?")), h("i.secOnay", ikon("onay"))),
-    dugme("yildiz", m.yildizli ? "Yıldızı kaldır" : "Yıldızla", "yildiz", () => isaretle([m], m.yildizli ? "unflagged" : "flagged"), `.yildizDugme${m.yildizli ? ".dolu" : ""}`),
-    h("div.satirEylem", dugme("okundu", m.okundu ? "Okunmadı yap" : "Okundu yap", m.okundu ? "posta" : "zarfAcik", () => isaretle([m], m.okundu ? "unread" : "read")), !cop && dugme("sil", "Çöpe taşı", "cop", () => tasi([m], "Trash"))));
+    dugme("yildiz", m.yildizli ? cv("Yıldızı kaldır") : cv("Yıldızla"), "yildiz", () => isaretle([m], m.yildizli ? "unflagged" : "flagged"), `.yildizDugme${m.yildizli ? ".dolu" : ""}`),
+    h("div.satirEylem", dugme("okundu", m.okundu ? cv("Okunmadı yap") : cv("Okundu yap"), m.okundu ? "posta" : "zarfAcik", () => isaretle([m], m.okundu ? "unread" : "read")), !cop && dugme("sil", cv("Çöpe taşı"), "cop", () => tasi([m], "Trash"))));
 }
 
 function listeTusu(e) {
@@ -201,23 +202,23 @@ function listeTusu(e) {
 }
 
 const klasorler = (l) => [["INBOX", "gelen"], ...durum.kutular.filter((k) => !["INBOX", "Sent", "Drafts", "Trash"].includes(k.id)).map((k) => [k.id, "klasor"]), ["Trash", "cop"]]
-  .filter(([id]) => id !== durum.kutu).map(([id, simge]) => ({ ad: kutuAdi(id), simge, is: () => tasi(l, id) })).concat(["-", { ad: "Yeni klasör", simge: "arti", is: () => klasorPenceresi(null, l) }]);
+  .filter(([id]) => id !== durum.kutu).map(([id, simge]) => ({ ad: kutuAdi(id), simge, is: () => tasi(l, id) })).concat(["-", { ad: cv("Yeni klasör"), simge: "arti", is: () => klasorPenceresi(null, l) }]);
 
 function mailMenusu(e, m) {
   // Seçimin içinden bir maile sağ tıklanınca işlem bütün seçime uygulanır.
   const toplu = secili.has(m.uid) && secili.size > 1, l = toplu ? seciliMailler() : [m], kutu = durum.kutu, okunmamis = l.some((x) => !x.okundu), yildizsiz = l.some((x) => !x.yildizli);
   const kaynak = e.currentTarget.querySelector("a"), k = kaynak.getBoundingClientRect(), yaz = (tur) => () => yazmaAc({ uid: m.uid, kutu, tur });
   menuAc(e.clientX || k.left + 40, e.clientY || k.top + 20, [
-    ...(toplu ? [] : [{ ad: "Aç", simge: "posta", is: () => (location.hash = `#posta/${m.uid}`) }, kutu !== "Drafts" && { ad: "Yanıtla", simge: "yanit", is: yaz("yanit") }, kutu !== "Drafts" && { ad: "Tümünü yanıtla", simge: "hepsi", is: yaz("hepsi") }, { ad: "İlet", simge: "ilet", is: yaz("ilet") }, "-"]),
-    { ad: okunmamis ? "Okundu yap" : "Okunmadı yap", simge: okunmamis ? "zarfAcik" : "posta", is: () => isaretle(l, okunmamis ? "read" : "unread") },
-    { ad: yildizsiz ? "Yıldızla" : "Yıldızı kaldır", simge: "yildiz", is: () => isaretle(l, yildizsiz ? "flagged" : "unflagged") },
-    !toplu && { ad: secili.has(m.uid) ? "Seçimi kaldır" : "Seç", simge: "tik", is: () => sec(m) },
-    "-", { ad: "Klasöre taşı", simge: "klasor", alt: klasorler(l) },
-    kutu !== "Trash" && { ad: toplu ? `${l.length} maili çöpe taşı` : "Çöpe taşı", simge: "cop", tehlike: true, is: () => tasi(l, "Trash") },
+    ...(toplu ? [] : [{ ad: cv("Aç"), simge: "posta", is: () => (location.hash = `#posta/${m.uid}`) }, kutu !== "Drafts" && { ad: cv("Yanıtla"), simge: "yanit", is: yaz("yanit") }, kutu !== "Drafts" && { ad: cv("Tümünü yanıtla"), simge: "hepsi", is: yaz("hepsi") }, { ad: cv("İlet"), simge: "ilet", is: yaz("ilet") }, "-"]),
+    { ad: okunmamis ? cv("Okundu yap") : cv("Okunmadı yap"), simge: okunmamis ? "zarfAcik" : "posta", is: () => isaretle(l, okunmamis ? "read" : "unread") },
+    { ad: yildizsiz ? cv("Yıldızla") : cv("Yıldızı kaldır"), simge: "yildiz", is: () => isaretle(l, yildizsiz ? "flagged" : "unflagged") },
+    !toplu && { ad: secili.has(m.uid) ? cv("Seçimi kaldır") : cv("Seç"), simge: "tik", is: () => sec(m) },
+    "-", { ad: cv("Klasöre taşı"), simge: "klasor", alt: klasorler(l) },
+    kutu !== "Trash" && { ad: toplu ? cv`${l.length} maili çöpe taşı` : cv("Çöpe taşı"), simge: "cop", tehlike: true, is: () => tasi(l, "Trash") },
   ], kaynak);
 }
 
-const islemHatasi = (hata) => tost(hata instanceof OturumKapali ? "Webmail oturumun kapalı, değişiklik yapılmadı. Giriş yapıp yeniden dene." : `Yapılamadı: ${hata.message}`);
+const islemHatasi = (hata) => tost(hata instanceof OturumKapali ? cv("Webmail oturumun kapalı, değişiklik yapılmadı. Giriş yapıp yeniden dene.") : cv`Yapılamadı: ${hata.message}`);
 
 // Ana sayfa ve sol menü gelen kutusunu depodan okur; değişiklik onlara da yansısın.
 async function depoyaYaz(okunmamis, degis) {
@@ -248,13 +249,13 @@ async function isaretle(liste, bayrak) {
 
 async function hepsiniOkunduYap() {
   const kutu = durum.kutu;
-  if (!confirm(`“${kutuAdi(kutu)}” klasöründeki bütün mailler okundu olacak. Bu geri alınamaz. Devam edilsin mi?`)) return;
+  if (!confirm(cv`“${kutuAdi(kutu)}” klasöründeki bütün mailler okundu olacak. Bu geri alınamaz. Devam edilsin mi?`)) return;
   try {
     const { okunmamis } = await mailHepsiOkundu(kutu);
     if (kutu === "INBOX") await depoyaYaz(okunmamis ?? 0, (l) => l.map((m) => ({ ...m, okundu: true })));
     if (durum.kutu === kutu) await listeAc({ sayfa: durum.sayfa });
     // Sonuç sunucudan yeniden okunan listeye bakılarak söylenir.
-    tost(durum.kutu === kutu && durum.mailler?.some((m) => !m.okundu) ? "Webmail bazı mailleri okundu yapmadı." : "Bütün mailler okundu yapıldı.");
+    tost(durum.kutu === kutu && durum.mailler?.some((m) => !m.okundu) ? cv("Webmail bazı mailleri okundu yapmadı.") : cv("Bütün mailler okundu yapıldı."));
   } catch (hata) { islemHatasi(hata); }
 }
 
@@ -269,8 +270,8 @@ async function tasi(liste, hedef) {
   if (uidler.includes(durum.acik)) location.hash = "#posta";
   listeCiz();
   const geriKoy = () => { if (durum.istek === istek) { durum.mailler = onceki; durum.toplam = oncekiToplam; listeCiz(); } };
-  const kutucuk = h("div.geriAl", { role: "status" }, h("span", `${uidler.length > 1 ? `${uidler.length} mail` : "Mail"} taşındı: ${kutuAdi(hedef)}`),
-    h("button", { type: "button", onclick: () => { birak(); geriKoy(); } }, "Geri al"));
+  const kutucuk = h("div.geriAl", { role: "status" }, h("span", cv`${uidler.length > 1 ? cv`${uidler.length} mail` : "Mail"} taşındı: ${kutuAdi(hedef)}`),
+    h("button", { type: "button", onclick: () => { birak(); geriKoy(); } }, cv("Geri al")));
   const birak = () => { clearTimeout(sure); kutucuk.remove(); bekleyen = null; };
   const bitir = async () => {
     birak();
@@ -289,14 +290,14 @@ async function tasi(liste, hedef) {
 addEventListener("pagehide", () => bekleyen?.bitir()); // sekme kapanırsa taşıma yarım kalmasın
 
 function okumaBos() {
-  okumaEl.replaceChildren(h("div.bosDurum", ikon("posta"), h("h3", "Okumak için bir mail seç")));
+  okumaEl.replaceChildren(h("div.bosDurum", ikon("posta"), h("h3", cv("Okumak için bir mail seç"))));
 }
 
 async function mailAc(uid) {
   durum.acik = uid;
   const kutu = durum.kutu, satir = durum.mailler?.find((m) => m.uid === uid);
   listeCiz();
-  okumaEl.replaceChildren(h("a.geri", { href: "#posta" }, ikon("sol"), "Listeye dön"), iskelet());
+  okumaEl.replaceChildren(h("a.geri", { href: "#posta" }, ikon("sol"), cv("Listeye dön")), iskelet());
   try {
     const m = await oku(uid, kutu);
     if (durum.acik !== uid) return;
@@ -309,20 +310,20 @@ async function mailAc(uid) {
     const eylem = (ad, simge, tur) => h("button.ikincil", { type: "button", onclick: () => yazmaAc({ uid, kutu, tur }) }, ikon(simge), ad);
     const adlar = (l) => l.map((k) => k.ad || k.adres).join(", ");
     okumaEl.replaceChildren(...[
-      h("a.geri", { href: "#posta" }, ikon("sol"), "Listeye dön"),
+      h("a.geri", { href: "#posta" }, ikon("sol"), cv("Listeye dön")),
       h("h2", m.konu || satir?.konu || "(konusuz)"),
       h("div.kunye", h("i.yuz", { stil: { "--ton": ton(m.kimden?.adres || m.kimden?.ad || "") }, "aria-hidden": "true" }, harf(m.kimden?.ad ?? "?")),
         h("div", h("b", m.kimden?.ad ?? ""), m.kimden?.adres && m.kimden.adres !== m.kimden.ad && h("span", ` ${m.kimden.adres}`),
-          h("p", `Kime: ${adlar(m.kime) || "(belirtilmemiş)"}`), m.cc.length > 0 && h("p", `CC: ${adlar(m.cc)}`)),
+          h("p", cv`Kime: ${adlar(m.kime) || cv("(belirtilmemiş)")}`), m.cc.length > 0 && h("p", `CC: ${adlar(m.cc)}`)),
         h("time", m.tarih)),
-      h("div.dugmeler", eylem("Yanıtla", "yanit", "yanit"), eylem("Tümünü yanıtla", "hepsi", "hepsi"), eylem("İlet", "ilet", "ilet"), satir && h("span.okumaEylem",
-        h("button.simge", { type: "button", title: "Okunmadı yap", "aria-label": "Okunmadı yap", onclick: () => { location.hash = "#posta"; isaretle([satir], "unread"); } }, ikon("posta")),
-        h(`button.simge${satir.yildizli ? ".dolu" : ""}`, { type: "button", title: "Yıldız", "aria-label": "Yıldız", "aria-pressed": String(satir.yildizli), onclick: (e) => { const b = e.currentTarget, yeni = !satir.yildizli; b.classList.toggle("dolu", yeni); b.setAttribute("aria-pressed", String(yeni)); isaretle([satir], yeni ? "flagged" : "unflagged").then(() => b.classList.toggle("dolu", satir.yildizli)); } }, ikon("yildiz")),
-        h("button.simge", { type: "button", title: "Klasöre taşı", "aria-label": "Klasöre taşı", onclick: (e) => { const k = e.currentTarget.getBoundingClientRect(); menuAc(k.left, k.bottom + 4, klasorler([satir]), e.currentTarget); } }, ikon("klasor")),
-        kutu !== "Trash" && h("button.simge", { type: "button", title: "Çöpe taşı", "aria-label": "Çöpe taşı", onclick: () => tasi([satir], "Trash") }, ikon("cop")))),
+      h("div.dugmeler", eylem(cv("Yanıtla"), "yanit", "yanit"), eylem(cv("Tümünü yanıtla"), "hepsi", "hepsi"), eylem(cv("İlet"), "ilet", "ilet"), satir && h("span.okumaEylem",
+        h("button.simge", { type: "button", title: cv("Okunmadı yap"), "aria-label": cv("Okunmadı yap"), onclick: () => { location.hash = "#posta"; isaretle([satir], "unread"); } }, ikon("posta")),
+        h(`button.simge${satir.yildizli ? ".dolu" : ""}`, { type: "button", title: cv("Yıldız"), "aria-label": cv("Yıldız"), "aria-pressed": String(satir.yildizli), onclick: (e) => { const b = e.currentTarget, yeni = !satir.yildizli; b.classList.toggle("dolu", yeni); b.setAttribute("aria-pressed", String(yeni)); isaretle([satir], yeni ? "flagged" : "unflagged").then(() => b.classList.toggle("dolu", satir.yildizli)); } }, ikon("yildiz")),
+        h("button.simge", { type: "button", title: cv("Klasöre taşı"), "aria-label": cv("Klasöre taşı"), onclick: (e) => { const k = e.currentTarget.getBoundingClientRect(); menuAc(k.left, k.bottom + 4, klasorler([satir]), e.currentTarget); } }, ikon("klasor")),
+        kutu !== "Trash" && h("button.simge", { type: "button", title: cv("Çöpe taşı"), "aria-label": cv("Çöpe taşı"), onclick: () => tasi([satir], "Trash") }, ikon("cop")))),
       m.ekler.length > 0 && h("div.ekler", m.ekler.map((e) => dis(e.url, ikon("ek"), h("span", e.ad), e.boyut && h("small", e.boyut)))),
-      m.resimEngelli && h("p.uyari", "Gizliliğin için dış resimler yüklenmedi. ",
-        dis(`${WEBMAIL}/?${new URLSearchParams({ _task: "mail", _action: "show", _uid: uid, _mbox: kutu })}`, "Webmail'de aç")),
+      m.resimEngelli && h("p.uyari", cv("Gizliliğin için dış resimler yüklenmedi. "),
+        dis(`${WEBMAIL}/?${new URLSearchParams({ _task: "mail", _action: "show", _uid: uid, _mbox: kutu })}`, cv("Webmail'de aç"))),
       govdeCercevesi(m.govde)].filter(Boolean));
     okumaEl.scrollTop = 0;
   } catch (hata) {
@@ -332,7 +333,7 @@ async function mailAc(uid) {
 
 // Mail gövdesi yabancı HTML'dir: betik çalıştıramayan, dışarıdan bir şey yükleyemeyen bir çerçevede gösterilir.
 function govdeCercevesi(govde) {
-  const cerceve = h("iframe.govde", { title: "Mail içeriği", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox" });
+  const cerceve = h("iframe.govde", { title: cv("Mail içeriği"), sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox" });
   cerceve.srcdoc = `<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: ${WEBMAIL}">
 <base href="${WEBMAIL}/" target="_blank">
@@ -371,7 +372,7 @@ function yazisilanlar(metin) {
 function kisiAlani(id, etiket, degisti) {
   let liste = [], oneriler = [], secili = -1, istek = 0, sayac;
   const girdi = h("input", { id, autocomplete: "off", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `${id}Oneri` });
-  const kutu = h("ul.oneriler", { id: `${id}Oneri`, role: "listbox", "aria-label": `${etiket} önerileri`, hidden: true });
+  const kutu = h("ul.oneriler", { id: `${id}Oneri`, role: "listbox", "aria-label": cv`${etiket} önerileri`, hidden: true });
   const oneriKapat = () => { istek++; clearTimeout(sayac); oneriler = []; secili = -1; kutu.hidden = true; girdi.setAttribute("aria-expanded", "false"); girdi.removeAttribute("aria-activedescendant"); };
   const isaretle = (n) => {
     secili = n;
@@ -404,8 +405,8 @@ function kisiAlani(id, etiket, degisti) {
   const cipler = h("div.cipler", girdi);
   const el = h("div.alan", h("label", { for: id }, etiket), cipler, kutu);
   const ciz = () => {
-    cipler.replaceChildren(...liste.map((k, i) => h(`span.kisi${ADRES.test(k.adres) ? "" : ".hatali"}`, { title: ADRES.test(k.adres) ? k.adres : "Geçerli bir adres değil" },
-      k.ad || k.adres, h("button", { type: "button", "aria-label": `${k.adres} adresini kaldır`, onclick: () => { liste.splice(i, 1); ciz(); degisti(); girdi.focus(); } }, ikon("kapat")))), girdi);
+    cipler.replaceChildren(...liste.map((k, i) => h(`span.kisi${ADRES.test(k.adres) ? "" : ".hatali"}`, { title: ADRES.test(k.adres) ? k.adres : cv("Geçerli bir adres değil") },
+      k.ad || k.adres, h("button", { type: "button", "aria-label": cv`${k.adres} adresini kaldır`, onclick: () => { liste.splice(i, 1); ciz(); degisti(); girdi.focus(); } }, ikon("kapat")))), girdi);
   };
   const isle = () => {
     const yeni = adresleriAyir(girdi.value);
@@ -441,19 +442,19 @@ function kisiAlani(id, etiket, degisti) {
 }
 
 let pencere = null;
-const BASLIK = { yanit: "Yanıtla", hepsi: "Tümünü yanıtla", ilet: "İlet" };
+const BASLIK = { yanit: cv("Yanıtla"), hepsi: cv("Tümünü yanıtla"), ilet: cv("İlet") };
 
 // alici: { kime, ad } ile açılırsa o kişiye hazır bir taslak kurulur; hiçbir şey kendiliğinden gönderilmez.
 async function yazmaAc({ uid, kutu, tur, alici } = {}) {
   if (pencere) {
     pencere.el.classList.remove("kucuk");
-    if (pencere.dolu() && !confirm("Yazdığın mail duruyor. Onu bırakıp yenisini açmak istiyor musun?")) return pencere.odak();
+    if (pencere.dolu() && !confirm(cv("Yazdığın mail duruyor. Onu bırakıp yenisini açmak istiyor musun?"))) return pencere.odak();
     pencere.kapat();
   }
   let { mailTaslak } = uid ? {} : await chrome.storage.local.get("mailTaslak"), selam = false;
-  if (alici && !mailTaslak?.kime?.includes(alici.adres) && (!mailTaslak || confirm("Yarım kalan bir mail taslağın var. Onu silip bu kişiye yeni mail açılsın mı?"))) {
+  if (alici && !mailTaslak?.kime?.includes(alici.adres) && (!mailTaslak || confirm(cv("Yarım kalan bir mail taslağın var. Onu silip bu kişiye yeni mail açılsın mı?")))) {
     selam = true;
-    mailTaslak = { kime: alici.kime, konu: alici.konu, metin: `Sayın Hocam,\n\n\n\nSaygılarımla,\n${alici.ad}` };
+    mailTaslak = { kime: alici.kime, konu: alici.konu, metin: cv`Sayın Hocam,\n\n\n\nSaygılarımla,\n${alici.ad}` };
   }
   let alanlar = null, taslakSure, bitti = false, degisti = false;
 
@@ -463,23 +464,23 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
     // Yanıtlar webmail'deki maile bağlı olduğu için yalnız yeni mailler saklanır.
     if (!uid) taslakSure = setTimeout(() => !bitti && chrome.storage.local.set({ mailTaslak: { kime: kime.metin(), cc: cc.metin(), bcc: bcc.metin(), konu: konu.value, metin: metin.value } }), 500);
   };
-  const kime = kisiAlani("kime", "Kime", kaydet), cc = kisiAlani("cc", "CC", kaydet), bcc = kisiAlani("bcc", "BCC", kaydet);
+  const kime = kisiAlani("kime", cv("Kime"), kaydet), cc = kisiAlani("cc", "CC", kaydet), bcc = kisiAlani("bcc", "BCC", kaydet);
   const konu = h("input", { id: "konu", oninput: kaydet, autocomplete: "off" });
-  const metin = h("textarea", { id: "metin", "aria-label": "Mesaj", oninput: kaydet, placeholder: "Mesajını yaz" });
-  const bilgi = h("p.yazBilgi", { role: "status" }, "Hazırlanıyor…");
-  const gonderDugme = h("button.ana", { disabled: true }, ikon("gonder"), "Gönder");
+  const metin = h("textarea", { id: "metin", "aria-label": cv("Mesaj"), oninput: kaydet, placeholder: cv("Mesajını yaz") });
+  const bilgi = h("p.yazBilgi", { role: "status" }, cv("Hazırlanıyor…"));
+  const gonderDugme = h("button.ana", { disabled: true }, ikon("gonder"), cv("Gönder"));
   // Ekler: { ad, no: webmail'deki numara, dosya, durum: "yukleniyor" | "tamam" | "hata" }
   let ekler = [], enBuyuk = Infinity, sira = Promise.resolve();
-  const ekListe = h("ul.yazEkler", { "aria-label": "Ekler" });
+  const ekListe = h("ul.yazEkler", { "aria-label": cv("Ekler") });
   const mb = (b) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${yazSayi(b / 1048576, 1)} MB`);
   const eklerCiz = () => {
     ekListe.replaceChildren(...ekler.map((e) => h(`li.${e.durum}`, ikon("dosya"), h("span", e.ad),
-      h("small", { tamam: e.dosya ? mb(e.dosya.size) : "", yukleniyor: "Yükleniyor…", hata: e.hata }[e.durum]),
-      e.durum === "hata" && e.dosya.size <= enBuyuk && h("button.metinDugme", { type: "button", onclick: () => tekrarYukle(e) }, "Tekrar dene"),
-      h("button.simge", { type: "button", "aria-label": `${e.ad} dosyasını kaldır`, title: "Kaldır", onclick: () => ekKaldir(e) }, ikon("kapat")))));
+      h("small", { tamam: e.dosya ? mb(e.dosya.size) : "", yukleniyor: cv("Yükleniyor…"), hata: e.hata }[e.durum]),
+      e.durum === "hata" && e.dosya.size <= enBuyuk && h("button.metinDugme", { type: "button", onclick: () => tekrarYukle(e) }, cv("Tekrar dene")),
+      h("button.simge", { type: "button", "aria-label": cv`${e.ad} dosyasını kaldır`, title: cv("Kaldır"), onclick: () => ekKaldir(e) }, ikon("kapat")))));
     const toplam = ekler.reduce((t, e) => t + (e.durum === "hata" ? 0 : e.dosya?.size ?? 0), 0);
     // Ekler yolda üçte bir büyür: 18 MB'lık dosya 25 MB'lık mail olur.
-    if (toplam > 18 * 1048576) ekListe.append(h("li.uyari", `Toplam ${mb(toplam)}. Gmail gibi servisler bu kadar büyük maili geri çevirebilir, Drive bağlantısı daha güvenli.`));
+    if (toplam > 18 * 1048576) ekListe.append(h("li.uyari", cv`Toplam ${mb(toplam)}. Gmail gibi servisler bu kadar büyük maili geri çevirebilir, Drive bağlantısı daha güvenli.`));
     ekListe.hidden = !ekler.length;
   };
   // Webmail aynı taslağa sırayla yüklenmesini ister.
@@ -495,7 +496,7 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
         if (!ekler.includes(e)) await ekSil(form, no);
         else Object.assign(e, { durum: "tamam", no });
       } catch (hata) {
-        Object.assign(e, { durum: "hata", hata: hata instanceof OturumKapali ? "Webmail oturumu kapalı" : hata.message });
+        Object.assign(e, { durum: "hata", hata: hata instanceof OturumKapali ? cv("Webmail oturumu kapalı") : hata.message });
         if (hata instanceof OturumKapali) { alanlar = null; kapaliUyarisi(); }
       }
       eklerCiz();
@@ -511,7 +512,7 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
       const e = { ad: dosya.name, dosya, durum: "hata" };
       ekler.push(e);
       degisti = true;
-      if (dosya.size > enBuyuk) e.hata = `En fazla ${mb(enBuyuk)} olabilir`;
+      if (dosya.size > enBuyuk) e.hata = cv`En fazla ${mb(enBuyuk)} olabilir`;
       else if (alanlar) yukle(e);
       else e.durum = "yukleniyor"; // form hazır olunca yüklenir
     }
@@ -521,7 +522,7 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
     try {
       if (e.no && alanlar) await ekSil(alanlar, e.no);
     } catch (hata) {
-      if (!(hata instanceof OturumKapali)) return (bilgi.textContent = `${e.ad} kaldırılamadı: ${hata.message}`);
+      if (!(hata instanceof OturumKapali)) return (bilgi.textContent = cv`${e.ad} kaldırılamadı: ${hata.message}`);
       alanlar = null; // yeni girişte yeni taslak açılır, bu ek ona eklenmez
       kapaliUyarisi();
     }
@@ -535,19 +536,19 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
   kime.el.append(h("span.ccler", ccAc, bccAc));
 
   const kapat = () => { bitti = true; clearTimeout(taslakSure); el.remove(); pencere = null; };
-  const form = h("form", { onsubmit: yolla }, kime.el, cc.el, bcc.el, h("div.alan", h("label", { for: "konu" }, "Konu"), konu), metin, ekListe,
-    h("footer", gonderDugme, h("button.simge", { type: "button", title: "Dosya ekle", "aria-label": "Dosya ekle", onclick: () => ekGirdi.click() }, ikon("ek")), ekGirdi, bilgi,
-      h("button.simge", { type: "button", title: "Sil ve kapat", "aria-label": "Yazdığını sil ve kapat", onclick: () => {
-        if (degisti && !confirm("Yazdığın mail silinsin mi?")) return;
+  const form = h("form", { onsubmit: yolla }, kime.el, cc.el, bcc.el, h("div.alan", h("label", { for: "konu" }, cv("Konu")), konu), metin, ekListe,
+    h("footer", gonderDugme, h("button.simge", { type: "button", title: cv("Dosya ekle"), "aria-label": cv("Dosya ekle"), onclick: () => ekGirdi.click() }, ikon("ek")), ekGirdi, bilgi,
+      h("button.simge", { type: "button", title: cv("Sil ve kapat"), "aria-label": cv("Yazdığını sil ve kapat"), onclick: () => {
+        if (degisti && !confirm(cv("Yazdığın mail silinsin mi?"))) return;
         if (!uid) chrome.storage.local.remove("mailTaslak");
         kapat();
       } }, ikon("cop"))));
-  const el = h("section.yazma", { role: "dialog", "aria-label": uid ? BASLIK[tur] : "Yeni mail" },
-    h("header", h("b", uid ? BASLIK[tur] : "Yeni mail"),
-      h("button.simge", { type: "button", title: "Küçült", "aria-label": "Küçült", onclick: () => el.classList.toggle("kucuk") }, ikon("kucult")),
-      h("button.simge", { type: "button", title: uid ? "Kapat" : "Kapat, taslak panelde kalır", "aria-label": "Kapat", onclick: () => {
-        if (uid && degisti && !confirm("Yazdığın yanıt silinsin mi?")) return;
-        if (!uid && degisti) { chrome.storage.local.set({ mailTaslak: { kime: kime.metin(), cc: cc.metin(), bcc: bcc.metin(), konu: konu.value, metin: metin.value } }); tost(ekler.length ? "Yazdıkların saklandı, dosyaları yeniden eklemen gerekecek." : "Taslak saklandı. Yeni mail'e basınca geri gelir."); }
+  const el = h("section.yazma", { role: "dialog", "aria-label": uid ? BASLIK[tur] : cv("Yeni mail") },
+    h("header", h("b", uid ? BASLIK[tur] : cv("Yeni mail")),
+      h("button.simge", { type: "button", title: cv("Küçült"), "aria-label": cv("Küçült"), onclick: () => el.classList.toggle("kucuk") }, ikon("kucult")),
+      h("button.simge", { type: "button", title: uid ? cv("Kapat") : cv("Kapat, taslak panelde kalır"), "aria-label": cv("Kapat"), onclick: () => {
+        if (uid && degisti && !confirm(cv("Yazdığın yanıt silinsin mi?"))) return;
+        if (!uid && degisti) { chrome.storage.local.set({ mailTaslak: { kime: kime.metin(), cc: cc.metin(), bcc: bcc.metin(), konu: konu.value, metin: metin.value } }); tost(ekler.length ? cv("Yazdıkların saklandı, dosyaları yeniden eklemen gerekecek.") : cv("Taslak saklandı. Yeni mail'e basınca geri gelir.")); }
         kapat();
       } }, ikon("kapat"))), form);
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } });
@@ -573,14 +574,14 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
       for (const e of ekler.filter((x) => !x.dosya)) e.no = kalan.splice(kalan.findIndex((k) => k.ad === e.ad), 1)[0].no;
       for (const k of kalan) await ekSil(alanlar, k.no);
     }
-    for (const e of ekler) if (e.dosya && e.dosya.size > enBuyuk) Object.assign(e, { durum: "hata", hata: `En fazla ${mb(enBuyuk)} olabilir` });
+    for (const e of ekler) if (e.dosya && e.dosya.size > enBuyuk) Object.assign(e, { durum: "hata", hata: cv`En fazla ${mb(enBuyuk)} olabilir` });
       else if (e.dosya) yukle(e);
     eklerCiz();
     if (doldur && pencere === kendim) {
       const t = uid ? { kime: alanlar._to, cc: alanlar._cc, bcc: alanlar._bcc, konu: alanlar._subject, metin: `\n\n${(alanlar._message ?? "").trimStart()}` }
         : { metin: alanlar._message, ...mailTaslak };
       // Webmail'de imzan varsa ad yerine o kullanılır.
-      if (selam && alanlar._message?.trim()) t.metin = `Sayın Hocam,\n\n\n\n${alanlar._message.trimStart()}`;
+      if (selam && alanlar._message?.trim()) t.metin = cv`Sayın Hocam,\n\n\n\n${alanlar._message.trimStart()}`;
       kime.yaz(t.kime);
       alanAc(cc, ccAc, t.cc);
       alanAc(bcc, bccAc, t.bcc);
@@ -589,12 +590,12 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
       clearTimeout(taslakSure);
       degisti = !uid && !!mailTaslak;
       kendim.odak();
-      const yer = selam ? "Sayın Hocam,\n\n".length : 0;
+      const yer = selam ? cv("Sayın Hocam,\n\n").length : 0;
       metin.setSelectionRange(yer, yer);
     }
     gonderDugme.disabled = false;
   }
-  const kapaliUyarisi = () => bilgi.replaceChildren(dis(GELEN_KUTUSU, "Webmail'e giriş yap"), ", sonra tekrar gönder. Yazdıkların duruyor.");
+  const kapaliUyarisi = () => bilgi.replaceChildren(dis(GELEN_KUTUSU, cv("Webmail'e giriş yap")), cv(", sonra tekrar gönder. Yazdıkların duruyor."));
 
   async function yolla(e) {
     e.preventDefault();
@@ -602,25 +603,25 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
     [kime, cc, bcc].forEach((a) => a.isle());
     const hepsi = [kime, cc, bcc].flatMap((a) => a.liste());
     const kotu = hepsi.find((k) => !ADRES.test(k.adres));
-    if (!hepsi.length) { bilgi.textContent = "En az bir alıcı ekle."; return hataliAlanlar([kime.girdi]); }
-    if (kotu) { bilgi.textContent = `"${kotu.adres}" geçerli bir adres değil.`; return hataliAlanlar([kime, cc, bcc].filter((a) => a.liste().some((k) => k.adres === kotu.adres)).map((a) => a.girdi)); }
-    if (!konu.value.trim() && !confirm("Konu boş. Yine de gönderilsin mi?")) return konu.focus();
+    if (!hepsi.length) { bilgi.textContent = cv("En az bir alıcı ekle."); return hataliAlanlar([kime.girdi]); }
+    if (kotu) { bilgi.textContent = cv`"${kotu.adres}" geçerli bir adres değil.`; return hataliAlanlar([kime, cc, bcc].filter((a) => a.liste().some((k) => k.adres === kotu.adres)).map((a) => a.girdi)); }
+    if (!konu.value.trim() && !confirm(cv("Konu boş. Yine de gönderilsin mi?"))) return konu.focus();
     gonderDugme.disabled = true;
     gonderDugme.setAttribute("aria-busy", "true");
-    bilgi.textContent = "Gönderiliyor…";
+    bilgi.textContent = cv("Gönderiliyor…");
     try {
       if (!alanlar) await hazirla(false);
       gonderDugme.disabled = true;
-      if (ekler.some((e) => e.durum === "yukleniyor")) bilgi.textContent = "Dosyalar yükleniyor, bitince gönderilecek…";
+      if (ekler.some((e) => e.durum === "yukleniyor")) bilgi.textContent = cv("Dosyalar yükleniyor, bitince gönderilecek…");
       await sira;
       if (bitti) return;
       if (!alanlar) throw new OturumKapali();
-      if (ekler.some((e) => e.durum !== "tamam")) throw new Error("Yüklenemeyen dosya var. Tekrar dene ya da kaldır.");
-      bilgi.textContent = "Gönderiliyor…";
+      if (ekler.some((e) => e.durum !== "tamam")) throw new Error(cv("Yüklenemeyen dosya var. Tekrar dene ya da kaldır."));
+      bilgi.textContent = cv("Gönderiliyor…");
       await gonder({ ...alanlar, _to: kime.metin(), _cc: cc.metin(), _bcc: bcc.metin(), _subject: konu.value, _message: metin.value, _attachments: ekler.map((e) => e.no).join() });
       if (!uid) await chrome.storage.local.remove("mailTaslak");
       kapat();
-      tost("Mail gönderildi.");
+      tost(cv("Mail gönderildi."));
       if (durum.kutu === "Sent") listeAc({});
     } catch (hata) {
       gonderDugme.disabled = false;
@@ -636,7 +637,7 @@ async function yazmaAc({ uid, kutu, tur, alici } = {}) {
   } catch (hata) {
     if (!uid && mailTaslak) { kime.yaz(mailTaslak.kime); konu.value = mailTaslak.konu ?? ""; metin.value = mailTaslak.metin ?? ""; alanAc(cc, ccAc, mailTaslak.cc); alanAc(bcc, bccAc, mailTaslak.bcc); }
     if (hata instanceof OturumKapali && !uid) { gonderDugme.disabled = false; kapaliUyarisi(); }
-    else bilgi.textContent = hata instanceof OturumKapali ? "Webmail oturumu kapalı. Giriş yapıp yeniden aç." : hata.message;
+    else bilgi.textContent = hata instanceof OturumKapali ? cv("Webmail oturumu kapalı. Giriş yapıp yeniden aç.") : hata.message;
   }
 }
 export { yazmaAc };

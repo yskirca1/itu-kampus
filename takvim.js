@@ -1,8 +1,9 @@
 // Ders programı ve finallerin ortak gün-saat ızgarası.
+import { cv } from "./dil.js";
 import { h, saat, bicim, gunBasi, gunEkle, haftaGunu, onlineRozet } from "./arac.js";
 import { finalOlayi } from "./veri.js";
 
-const GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const GUNLER = [cv("Pazartesi"), cv("Salı"), cv("Çarşamba"), cv("Perşembe"), cv("Cuma"), cv("Cumartesi"), cv("Pazar")];
 
 // Çakışan olayları yan yana şeritlere dağıtır.
 export function seritle(liste) {
@@ -50,17 +51,17 @@ export const sinirlar = (olaylar) => ({
 export function dersProgrami(model, ac) {
   const olaylar = model.simdiki.flatMap((ders) => ders.dilimler.map((z) => ({ tur: "ders", ders, ...z })));
   const saatsiz = model.simdiki.filter((d) => d.programda && !d.dilimler.length);
-  if (!olaylar.length) return h("p.bosluk", "Ders programı Kepler'den henüz okunmadı. Yenile'ye basıp bir dakika bekle.");
+  if (!olaylar.length) return h("p.bosluk", cv("Ders programı Kepler'den henüz okunmadı. Yenile'ye basıp bir dakika bekle."));
   const gunSayisi = Math.max(5, ...olaylar.map((o) => o.gun + 1));
   const bugun = haftaGunu(new Date());
   const gunler = GUNLER.slice(0, gunSayisi).map((ad, i) => ({ ad, bugun: i === bugun, uyar: (o) => o.gun === i }));
   return h("div", izgara(gunler, olaylar, ac, sinirlar(olaylar), bugun < gunSayisi ? "" : bugun === 6 ? ".solIsik" : ".sagIsik"),
-    saatsiz.length > 0 && h("div.saatsiz", h("h3", "Programda saati olmayanlar"),
+    saatsiz.length > 0 && h("div.saatsiz", h("h3", cv("Programda saati olmayanlar")),
       saatsiz.map((d) => h("a.cip", { href: `#ders/${encodeURIComponent(d.url)}`, stil: { "--ton": d.ton } }, `${d.kod} ${d.ad}`))));
 }
 
 export function finalTakvimi(model, ac) {
-  if (!model.finaller.length) return h("p.bosluk", "Final takvimi henüz açıklanmamış ya da okunmamış. Açıklanınca burada görünecek.");
+  if (!model.finaller.length) return h("p.bosluk", cv("Final takvimi henüz açıklanmamış ya da okunmamış. Açıklanınca burada görünecek."));
   const simdi = new Date();
   const olaylar = model.finaller.map((d) => ({ ...finalOlayi(d), gecti: d.final.bit < simdi }));
   const ortak = sinirlar(olaylar);
@@ -75,8 +76,8 @@ export function finalTakvimi(model, ac) {
       return { ad: GUNLER[g], alt: bicim(t, { day: "numeric", month: "long" }), bugun: +t === +gunBasi(simdi), uyar: (o) => +o.gun === +t };
     });
     const son = gunEkle(p, gunSayisi - 1);
-    return h("section", h("h2.haftaBaslik", `${i + 1}. hafta`, h("span",
-      `${bicim(p, { day: "numeric", month: "long" })} – ${bicim(son, { day: "numeric", month: "long" })}, ${buHafta.length ? `${buHafta.length} final` : "final yok"}`)),
+    return h("section", h("h2.haftaBaslik", cv`${i + 1}. hafta`, h("span",
+      `${bicim(p, { day: "numeric", month: "long" })} – ${bicim(son, { day: "numeric", month: "long" })}, ${buHafta.length ? cv`${buHafta.length} final` : cv("final yok")}`)),
       izgara(gunler, buHafta, ac, ortak));
   }));
 }

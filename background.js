@@ -1,3 +1,4 @@
+import { cv, dilYukle, cvKayit } from "./dil.js";
 import { kutuBirlestir, notlariTopla, notBasligi } from "./bildirim.js";
 import { yayinlariAl } from "./yayin.js";
 import { karsilastir } from "./fark.js";
@@ -16,7 +17,8 @@ const MAIL_DK = 5;
 const SURUM = 2; // kayıtlı not kimliklerinin biçimi
 const PANEL = chrome.runtime.getURL("panel.html");
 const odevAdresi = (id) => `${PANEL}#odevler/${encodeURIComponent(id)}`;
-const TUR_ADI = { duyuru: "duyuru", dosya: "dosya", not: "not", odev: "ödev", mesaj: "mesaj panosu" };
+const turAdi = (t) => ({ duyuru: cv("duyuru"), dosya: cv("dosya"), not: cv("not"), odev: cv("ödev"), mesaj: cv("mesaj panosu") })[t]; // dil sonradan okunur
+const durumAdi = (d) => (d === "yeni" ? cv("yeni") : cv("güncellendi"));
 const mesajAdresi = (id) => `${PANEL}#dersler/mesajlar/${encodeURIComponent(id)}`;
 
 let suren = null;
@@ -56,8 +58,8 @@ function kapandi(ad) {
   kapananSayaci = setTimeout(() => {
     const adlar = [...kapananlar];
     kapananlar.clear();
-    const liste = adlar.length > 1 ? `${adlar.slice(0, -1).join(", ")} ve ${adlar.at(-1)}` : adlar[0];
-    bildir(PANEL, `${liste} oturumu kapandı`, "Bildirimlerin sürmesi için panelden tekrar giriş yap.", "oturum");
+    const liste = adlar.length > 1 ? cv`${adlar.slice(0, -1).join(", ")} ve ${adlar.at(-1)}` : adlar[0];
+    bildir(PANEL, cv`${liste} oturumu kapandı`, cv("Bildirimlerin sürmesi için panelden tekrar giriş yap."), "oturum");
   }, 3000);
 }
 
@@ -66,7 +68,7 @@ const sureler = {}; // her sitenin son okunma süresi, saniye
 const sureli = (is, ad) => {
   let sayac;
   const bas = Date.now();
-  return Promise.race([is, new Promise((r) => (sayac = setTimeout(() => r({ hata: `${ad} yanıt vermedi.` }), 150000)))]).finally(() => { clearTimeout(sayac); sureler[ad] = Math.round((Date.now() - bas) / 1000); });
+  return Promise.race([is, new Promise((r) => (sayac = setTimeout(() => r({ hata: cv`${ad} yanıt vermedi.` }), 150000)))]).finally(() => { clearTimeout(sayac); sureler[ad] = Math.round((Date.now() - bas) / 1000); });
 };
 
 // Yeni dönem programı masaüstünde de bildirilir; geliştirici mesajı yalnız zil kutusuna düşer.
@@ -79,6 +81,7 @@ async function yayinlariIsle() {
 
 async function calistir() {
   const basi = taramaBasi = Date.now();
+  await dilYukle();
   let bitti = false;
   // Uzun taramada servis çalışanı kapanmasın diye her adımda bir uzantı çağrısı yapılır. Panel de taramanın sürdüğünü bundan anlar.
   const canli = () => bitti || chrome.storage.local.set({ taraniyor: Date.now() });
@@ -171,9 +174,9 @@ async function isle(ninova, kepler, portal, onceki) {
     if (sonuc.giris === false && eski[anahtar] === true) {
       kapandi(ad);
     }
-    if (sonuc.hatali?.length) hatalar.push(`${ad}: ${sonuc.hatali.length} sayfa okunamadı.`);
+    if (sonuc.hatali?.length) hatalar.push(cv`${ad}: ${sonuc.hatali.length} sayfa okunamadı.`);
   }
-  if (portal.eksik) hatalar.push("Portalın bir kısmı okunamadı.");
+  if (portal.eksik) hatalar.push(cv("Portalın bir kısmı okunamadı."));
   await chrome.storage.local.set({ ...oturum, hata: hatalar.join(" · ") });
   if ([ninova, kepler, portal].every((k) => k.giris !== true)) return chrome.action.setBadgeText({ text: "!" });
 
@@ -216,26 +219,26 @@ async function isle(ninova, kepler, portal, onceki) {
 
   const adlar = new Map(tarama.dersler.map((d) => [d.url, d.kod || d.ad]));
   const bildirilecek = notlariTopla(degisen);
-  if (bildirilecek.length > 4) bildir(PANEL, "İTÜ Kampüs", `${bildirilecek.length} yeni değişiklik var.`);
+  if (bildirilecek.length > 4) bildir(PANEL, "İTÜ Kampüs", cv`${bildirilecek.length} yeni değişiklik var.`);
   else for (const d of bildirilecek) {
     if (d.notlar) {
       bildir(`${PANEL}#ders/${encodeURIComponent(d.ders)}/notlar`, notBasligi(adlar.get(d.ders), d), d.notlar.map((n) => `${n.ad}: ${n.puan}`).join(", "), d.id);
       continue;
     }
     if (d.tur === "portal") {
-      bildir(d.url, `Portal: ${d.baslik}`, d.ayrinti, d.id);
+      bildir(d.url, cv`Portal: ${d.baslik}`, cvKayit(d.ayrinti), d.id);
       continue;
     }
     if (d.tur === "harf" || d.tur === "final") {
-      bildir(d.id, `${d.tur === "harf" ? "Harf notu" : "Final"} ${d.durum}: ${d.baslik}`, d.ayrinti, d.id);
+      bildir(d.id, `${d.tur === "harf" ? cv("Harf notu") : cv("Final")} ${durumAdi(d.durum)}: ${d.baslik}`, cvKayit(d.ayrinti), d.id);
       continue;
     }
     if (d.tur === "yoklama") {
-      bildir(`${PANEL}#ders/${encodeURIComponent(d.ders)}/yoklama`, `${adlar.get(d.ders)}: yoklama ${d.durum === "yeni" ? "girildi" : d.durum}`, d.baslik, d.id);
+      bildir(`${PANEL}#ders/${encodeURIComponent(d.ders)}/yoklama`, `${adlar.get(d.ders)}: ${d.durum === "yeni" ? cv("yoklama girildi") : cv("yoklama güncellendi")}`, d.baslik, d.id);
       continue;
     }
-    bildir(d.tur === "odev" ? odevAdresi(d.id) : d.tur === "mesaj" ? mesajAdresi(d.id) : d.url, `${adlar.get(d.ders)}: ${TUR_ADI[d.tur]} ${d.durum}`,
-      d.tur === "not" ? `${d.baslik}: ${d.ayrinti}` : d.tur === "odev" && d.ayrinti ? `${d.baslik}, teslim ${d.ayrinti}` : d.tur === "mesaj" && d.yazar ? `${d.baslik}, ${d.yazar}` : d.baslik, d.id);
+    bildir(d.tur === "odev" ? odevAdresi(d.id) : d.tur === "mesaj" ? mesajAdresi(d.id) : d.url, `${adlar.get(d.ders)}: ${turAdi(d.tur)} ${durumAdi(d.durum)}`,
+      d.tur === "not" ? `${d.baslik}: ${cvKayit(d.ayrinti)}` : d.tur === "odev" && d.ayrinti ? cv`${d.baslik}, teslim ${d.ayrinti}` : d.tur === "mesaj" && d.yazar ? `${d.baslik}, ${d.yazar}` : d.baslik, d.id);
   }
   if (ninova.giris === true) {
     await sonGunUyar(ogeler, adlar);
@@ -271,7 +274,7 @@ async function yoklamalariBirlestir(ninova, kepler, eski) {
 async function uzaktanUyar(liste) {
   const { uzaktan } = await chrome.storage.local.get("uzaktan");
   const eskiler = new Set(uzaktan?.liste.map((o) => o.metin.join()));
-  for (const o of liste) if (!eskiler.has(o.metin.join())) bildir(PANEL, "Aktif uzaktan ders var", o.metin.join(", "), "uzaktan");
+  for (const o of liste) if (!eskiler.has(o.metin.join())) bildir(PANEL, cv("Aktif uzaktan ders var"), o.metin.join(", "), "uzaktan");
   await chrome.storage.local.set({ uzaktan: { zaman: Date.now(), liste } });
 }
 
@@ -282,7 +285,7 @@ async function sonGunUyar(ogeler, adlar) {
   for (const o of yananOdevler({ ogeler, halledilen, odevIlk })) {
     if (o.acil !== "kirmizi") continue;
     uyarilan[o.id] = o.ayrinti;
-    if (odevUyarilan[o.id] !== o.ayrinti && o.bitis > Date.now()) bildir(odevAdresi(o.id), `Ödevin son günü: ${o.baslik}`, [adlar.get(o.ders), teslimMetni(o.bitis), kalanSure(o.bitis)].filter(Boolean).join(", "), o.id);
+    if (odevUyarilan[o.id] !== o.ayrinti && o.bitis > Date.now()) bildir(odevAdresi(o.id), cv`Ödevin son günü: ${o.baslik}`, [adlar.get(o.ders), teslimMetni(o.bitis), kalanSure(o.bitis)].filter(Boolean).join(", "), o.id);
   }
   await chrome.storage.local.set({ odevIlk, odevUyarilan: uyarilan });
 }
@@ -291,6 +294,7 @@ let surenMail = null;
 export const mail = () => (surenMail ??= mailIsle().finally(() => (surenMail = null)));
 
 async function mailIsle() {
+  await dilYukle();
   const sonuc = await mailTara();
   const eski = await chrome.storage.local.get(["mail", "oturumMail", "oturumNinova"]);
   if (sonuc.hata) return chrome.storage.local.set({ mailHata: sonuc.hata });
@@ -313,8 +317,8 @@ async function mailIsle() {
       mailler: sonuc.mailler.slice(0, 15),
     },
   });
-  if (yeni.length > 3) bildir(`${PANEL}#posta`, "İTÜ Mail", `${yeni.length} yeni mail var.`);
-  else for (const m of yeni) bildir(`${PANEL}#posta/${m.uid}`, m.gonderen || "Yeni mail", m.konu);
+  if (yeni.length > 3) bildir(`${PANEL}#posta`, "İTÜ Mail", cv`${yeni.length} yeni mail var.`);
+  else for (const m of yeni) bildir(`${PANEL}#posta/${m.uid}`, m.gonderen || cv("Yeni mail"), m.konu);
 }
 
 export async function alarmKur() {
@@ -352,8 +356,9 @@ function dinle() {
     if (mesaj.hedef !== "arka") return;
     if (mesaj.tip === "dene") {
       (async () => {
-        if (await chrome.notifications.getPermissionLevel() !== "granted") throw new Error("Bildirim izni kapalı.");
-        await bildir(PANEL, "Deneme bildirimi", "Bunu görüyorsan bildirimler çalışıyor.");
+        await dilYukle();
+        if (await chrome.notifications.getPermissionLevel() !== "granted") throw new Error(cv("Bildirim izni kapalı."));
+        await bildir(PANEL, cv("Deneme bildirimi"), cv("Bunu görüyorsan bildirimler çalışıyor."));
       })().then(() => yanitla({ tamam: true }), (hata) => yanitla({ hata: hata.message }));
       return true;
     }

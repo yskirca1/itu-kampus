@@ -1,4 +1,5 @@
 // İTÜ Portal: kart bakiyesi, günün yemeği ve portal bildirimleri. Portalın kendi JSON adreslerini okur.
+import { cv } from "./dil.js";
 import { OturumKapali } from "./mail.js";
 
 export const PORTAL = "https://portal.itu.edu.tr";
@@ -14,7 +15,7 @@ async function servis(yol) {
     credentials: "include", headers: { "Content-Type": "application/json; charset=utf-8" },
   });
   if (yanit.url.toLowerCase().includes("login") || new URL(yanit.url).origin !== PORTAL) throw new OturumKapali();
-  if (!yanit.ok) throw new Error(`Portal ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`Portal ${yanit.status}`);
   return (await yanit.json()).d;
 }
 async function ogunAl(ogun, gun) {
@@ -33,7 +34,7 @@ export async function portalTara(ilerleme = () => {}) {
     // Ana sayfa önce istenir: portal oturumu düşmüşse İTÜ girişi burada yenileyebilir ya da giriş sayfası döner.
     const ana = await fetch(PORTAL_ANA, { credentials: "include" });
     if (!portalMi(ana.url)) return { giris: false };
-    if (!ana.ok) throw new Error(`Portal ${ana.status}`);
+    if (!ana.ok) throw new Error(cv`Portal ${ana.status}`);
 
     const al = (yol) => servis(yol).finally(ilerleme);
     const yemek = (ogun) => ogunAl(ogun, new Date());
@@ -67,7 +68,7 @@ export async function portalTara(ilerleme = () => {}) {
       gecmis: deger(tumu)?.NotificationInformationList?.map(oge),
     };
   } catch (hata) {
-    return { hata: `Portal: ${hata.message}` };
+    return { hata: cv`Portal: ${hata.message}` };
   }
 }
 
@@ -95,7 +96,7 @@ export function stajlariAyikla(doc) {
 export async function portalStajAl() {
   const yanit = await fetch(PORTAL_STAJ, { credentials: "include" }), son = new URL(yanit.url);
   if (son.origin !== PORTAL || /login/i.test(son.pathname)) throw new OturumKapali();
-  if (!yanit.ok) throw new Error(`Portal ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`Portal ${yanit.status}`);
   return stajlariAyikla(new DOMParser().parseFromString(await yanit.text(), "text/html"));
 }
 
@@ -112,6 +113,6 @@ export function tablolariAyikla(doc) {
 export async function portalTablolariAl(adres) {
   const yanit = await fetch(adres, { credentials: "include" }), son = new URL(yanit.url);
   if (son.origin !== PORTAL || /login/i.test(son.pathname)) throw new OturumKapali();
-  if (!yanit.ok) throw new Error(`Portal ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`Portal ${yanit.status}`);
   return tablolariAyikla(new DOMParser().parseFromString(await yanit.text(), "text/html"));
 }

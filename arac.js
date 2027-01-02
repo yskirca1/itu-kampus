@@ -1,3 +1,4 @@
+import { cv, YEREL } from "./dil.js";
 // Arayüzün küçük yardımcıları. Sitelerden gelen her değer metin olarak basılır, asla HTML olarak değil.
 export function h(secici, ozellik, ...cocuk) {
   const [etiket, ...sinif] = secici.split(".");
@@ -90,7 +91,7 @@ export function ikon(ad) {
 }
 
 // Online dersin her yerdeki işareti: ekran simgesi ve turkuaz rozet.
-export const onlineRozet = (yazi = "Online") => h("em.onlineRozet", ikon("ekran"), yazi);
+export const onlineRozet = (yazi = cv("Online")) => h("em.onlineRozet", ikon("ekran"), yazi);
 
 // Yanlış alanları kırmızı çerçeveler ve ilkine gider; kutuya dokunulunca işaret kalkar.
 export function hataliAlanlar(alanlar) {
@@ -117,28 +118,28 @@ export const gunBasi = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate(
 export const gunEkle = (t, n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);
 export const gunFarki = (a, b) => Math.round((gunBasi(b) - gunBasi(a)) / 864e5);
 export const haftaGunu = (t) => (t.getDay() + 6) % 7; // pazartesi 0
-export const bicim = (t, o) => t.toLocaleDateString("tr-TR", o);
+export const bicim = (t, o) => t.toLocaleDateString(YEREL, o);
 export const saat = (dk) => `${String(Math.floor(dk / 60)).padStart(2, "0")}:${String(dk % 60).padStart(2, "0")}`;
 export const sayi = (s) => {
   const n = parseFloat(String(s ?? "").replace("%", "").replace(",", "."));
   return Number.isFinite(n) ? n : null;
 };
-export const yazSayi = (n, basamak = 2) => n.toLocaleString("tr-TR", { maximumFractionDigits: basamak });
+export const yazSayi = (n, basamak = 2) => n.toLocaleString(YEREL, { maximumFractionDigits: basamak });
 
 // Instagram yorumlarındaki gibi: 5sn, 12dk, 3s, 2g, 1h, 4a, 1y. Saati bilinmeyen (tam gece yarısı) tarih gün olarak sayılır.
 export function yakinlik(t, simdi = new Date()) {
   const gun = gunFarki(t, simdi);
   if (gun < 0) return bicim(t, { day: "numeric", month: "short" });
-  if (!t.getHours() && !t.getMinutes() && !t.getSeconds()) { if (!gun) return "bugün"; }
+  if (!t.getHours() && !t.getMinutes() && !t.getSeconds()) { if (!gun) return cv("bugün"); }
   else {
     const sn = Math.max(0, Math.floor((simdi - t) / 1000));
-    if (sn < 60) return `${sn}sn`;
-    if (sn < 3600) return `${Math.floor(sn / 60)}dk`;
-    if (sn < 86400) return `${Math.floor(sn / 3600)}s`;
+    if (sn < 60) return cv`${sn}sn`;
+    if (sn < 3600) return cv`${Math.floor(sn / 60)}dk`;
+    if (sn < 86400) return cv`${Math.floor(sn / 3600)}s`;
   }
-  if (gun < 7) return `${Math.max(1, gun)}g`;
-  if (gun < 30) return `${Math.floor(gun / 7)}h`;
-  if (gun < 365) return `${Math.min(11, Math.floor(gun / 30))}a`;
+  if (gun < 7) return cv`${Math.max(1, gun)}g`;
+  if (gun < 30) return cv`${Math.floor(gun / 7)}h`;
+  if (gun < 365) return cv`${Math.min(11, Math.floor(gun / 30))}a`;
   return `${Math.floor(gun / 365)}y`;
 }
 

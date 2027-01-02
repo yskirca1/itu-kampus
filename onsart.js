@@ -1,7 +1,8 @@
+import { cv, EN } from "./dil.js";
 // Ders programı satırları, önşart ifadeleri ve denetimler. Ağ ve ekran burada yok.
 const temiz = (e) => (e?.textContent ?? "").replace(/\s+/g, " ").trim();
 const GUNLER = [["Pazartesi", "Monday"], ["Salı", "Tuesday"], ["Çarşamba", "Wednesday"], ["Perşembe", "Thursday"], ["Cuma", "Friday"], ["Cumartesi", "Saturday"], ["Pazar", "Sunday"]];
-export const GUN_ADI = GUNLER.map(([tr]) => tr);
+export const GUN_ADI = GUNLER.map(([tr, en]) => (EN ? en : tr)); // ekranda görünen
 
 // END 331E ile END 331 aynı dersin İngilizce ve Türkçesidir.
 export const kok = (kod) => kod.replace(/\s+/g, " ").trim().replace(/E$/, "");
@@ -53,20 +54,20 @@ export function onsartCozumle(metin) {
   metin = metin.replace(/^(?:Veya|Ve|Or|And)\b\s*/, "").replace(/\b([A-ZÇĞİÖŞÜ_]{2,6} \d{3}[A-Z]*)(?=\s*(?:\)|$|(?:Veya|Ve|Or|And)\b))/g, "$1 MIN. DD");
   const parca = metin.match(/\(|\)|\b(?:Veya|Ve|Or|And)\b|(?:(?!\b(?:Veya|Ve|Or|And)\b)[^()])+?MIN\. ?[A-Z]{2}\+?/g) ?? [];
   // Tanınmayan bir şey kaldıysa ifade yanlış okunmasın diye hiç yorumlanmaz.
-  if (parca.join("").replace(/\s/g, "") !== metin.replace(/\s/g, "")) throw new Error("Önşart okunamadı");
+  if (parca.join("").replace(/\s/g, "") !== metin.replace(/\s/g, "")) throw new Error(cv("Önşart okunamadı"));
   let i = 0;
   const birles = (ad, liste) => { const duz = liste.flatMap((x) => x[ad] ?? [x]); return duz.length > 1 ? { [ad]: duz } : duz[0]; };
   const terim = () => {
     const p = parca[i++];
-    if (p === "(") { const ic = ifade(); if (parca[i++] !== ")") throw new Error("Önşart okunamadı"); return ic; }
+    if (p === "(") { const ic = ifade(); if (parca[i++] !== ")") throw new Error(cv("Önşart okunamadı")); return ic; }
     const m = /^(.+?)\s*MIN\. ?([A-Z]{2}\+?)$/.exec(p?.trim() ?? "");
-    if (!m) throw new Error("Önşart okunamadı");
+    if (!m) throw new Error(cv("Önşart okunamadı"));
     return { ders: m[1].trim(), min: m[2] };
   };
   const carpim = () => { const l = [terim()]; while (/^(Ve|And)$/.test(parca[i])) { i++; l.push(terim()); } return birles("ve", l); };
   const ifade = () => { const l = [carpim()]; while (/^(Veya|Or)$/.test(parca[i])) { i++; l.push(carpim()); } return birles("veya", l); };
   const sonuc = ifade();
-  if (i !== parca.length) throw new Error("Önşart okunamadı");
+  if (i !== parca.length) throw new Error(cv("Önşart okunamadı"));
   return sonuc;
 }
 
@@ -105,14 +106,14 @@ export const yapraklar = (dugum) => (!dugum ? [] : dugum.ders ? [dugum] : (dugum
 // Durumu istenen düzeyde olan dersleri söyler: "END 331 ya da IND 331 (en az DD), ayrıca MAT 210 (en az DD)"
 export function gerekenler(dugum, gecmis, durum) {
   const yaz = (x) => {
-    if (x.ders) return `${kok(x.ders)} (en az ${x.min})`;
-    if (x.ve) return x.ve.filter((y) => SIRA[degerlendir(y, gecmis)] <= SIRA[durum]).map(yaz).join(", ayrıca ");
+    if (x.ders) return cv`${kok(x.ders)} (en az ${x.min})`;
+    if (x.ve) return x.ve.filter((y) => SIRA[degerlendir(y, gecmis)] <= SIRA[durum]).map(yaz).join(cv(", ayrıca "));
     const uygun = durum === "yok" ? x.veya : x.veya.filter((y) => degerlendir(y, gecmis) === durum);
     if (uygun.every((y) => y.ders) && new Set(uygun.map((y) => y.min)).size === 1) {
       const kodlar = [...new Set(uygun.map((y) => kok(y.ders)))];
-      return `${kodlar.join(" ya da ")} (en az ${uygun[0].min})`;
+      return cv`${kodlar.join(cv(" ya da "))} (en az ${uygun[0].min})`;
     }
-    return [...new Set(uygun.map((y) => (y.ve ? `(${yaz(y)})` : yaz(y))))].join(" ya da ");
+    return [...new Set(uygun.map((y) => (y.ve ? `(${yaz(y)})` : yaz(y))))].join(cv(" ya da "));
   };
   return dugum ? yaz(dugum) : "";
 }

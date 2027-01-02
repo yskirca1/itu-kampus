@@ -7,6 +7,8 @@
   const kayitSayfasi = () => /DersKayit/i.test(location.pathname) && !/Taslak/i.test(location.pathname);
   const kutular = () => [...document.querySelectorAll('input[type="number"]')].filter((k) => k.getClientRects().length > 0 && !k.disabled && !k.readOnly);
 
+  let en = false; // panelin dili
+  const dilBak = async () => (en = (await depo.get("dil")).dil === "en");
   let bildirim;
   function bildir(yazi) {
     bildirim?.remove();
@@ -24,7 +26,7 @@
     const yeni = crnler.filter((c) => !yazili.has(c)), kalan = yeni.slice(bos.length), yazilan = yeni.length - kalan.length;
     const deger = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
     yeni.slice(0, bos.length).forEach((crn, i) => { deger.call(bos[i], crn); bos[i].dispatchEvent(new Event("input", { bubbles: true })); });
-    bildir(`${yazilan ? `${yazilan} CRN yazıldı. Kontrol et, kaydı sen gönder.` : yeni.length ? "Boş kutu yok." : "CRN'ler zaten yazılı."}${kalan.length ? ` Sığmayanlar: ${kalan.join(", ")}` : ""}`);
+    bildir(`${yazilan ? (en ? `${yazilan} CRN${yazilan > 1 ? "s" : ""} filled in. Check them and submit yourself.` : `${yazilan} CRN yazıldı. Kontrol et, kaydı sen gönder.`) : yeni.length ? (en ? "No empty boxes." : "Boş kutu yok.") : en ? "The CRNs are already filled in." : "CRN'ler zaten yazılı."}${kalan.length ? ` ${en ? "Didn't fit" : "Sığmayanlar"}: ${kalan.join(", ")}` : ""}`);
   }
 
   // Dolu her plan için bir düğme; sayfanın stilleri karışmasın diye ayrı gölge ağaçta durur.
@@ -39,12 +41,12 @@
     const ic = etiket.attachShadow({ mode: "open" }), stil = document.createElement("style"), kutu = document.createElement("div");
     stil.textContent = `div{display:flex;align-items:center;gap:6px;padding:7px 8px 8px 14px;border-radius:0 0 12px 12px;background:#1456c8;color:#fff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgb(0 0 0 / .28)}
 button{min-height:30px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#1456c8;font:inherit;font-weight:700;cursor:pointer}button:hover{background:#dfe9ff}button:focus-visible{outline:3px solid #ffd34d;outline-offset:1px}button small{font:inherit;font-weight:500;opacity:.75}`;
-    kutu.append("CRN'leri doldur:");
+    kutu.append(en ? "Fill in CRNs:" : "CRN'leri doldur:");
     for (const [ad, crnler] of planlar) {
       const d = document.createElement("button"), sayi = document.createElement("small");
-      sayi.textContent = ` ${crnler.length} ders`;
+      sayi.textContent = en ? ` ${crnler.length} course${crnler.length > 1 ? "s" : ""}` : ` ${crnler.length} ders`;
       d.type = "button"; d.append(`Plan ${ad}`, sayi);
-      d.title = `İTÜ Kampüs'teki Plan ${ad}: ${crnler.join(", ")}. Kaydı göndermez.`;
+      d.title = en ? `Plan ${ad} in İTÜ Kampüs: ${crnler.join(", ")}. Doesn't submit the registration.` : `İTÜ Kampüs'teki Plan ${ad}: ${crnler.join(", ")}. Kaydı göndermez.`;
       d.addEventListener("click", () => doldur(crnler));
       kutu.append(d);
     }
@@ -60,7 +62,7 @@ button{min-height:30px;padding:0 12px;border:0;border-radius:8px;background:#fff
       const hazir = kayitSayfasi() && kutular().length > 0; // kutular sonradan yüklenir, sayfa yenilenmeden değişebilir
       if (hazir !== gorunuyor) {
         gorunuyor = hazir;
-        if (hazir) await etiketCiz(); else { etiket?.remove(); etiket = null; }
+        if (hazir) { await dilBak(); await etiketCiz(); } else { etiket?.remove(); etiket = null; }
       }
       if (!hazir) return;
       const { crnIsi } = await depo.get("crnIsi");

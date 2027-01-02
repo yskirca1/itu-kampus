@@ -1,4 +1,5 @@
 // Kepler'in "Mezuniyetime Ne Kaldı" cevabı ve ders önerisi kuralları. Ağ ve ekran burada yok.
+import { cv } from "./dil.js";
 import { kok, gectiMi } from "./onsart.js";
 
 const KOD = /^[A-ZÇĞİÖŞÜ]{2,4} ?\d{3,4}[A-Z]*$/;
@@ -73,14 +74,14 @@ export function kalanlar(satirlar, gecmis) {
     const secmeli = r.grup != null, kaldi = !secmeli && !!harf && !gectiMi(harf);
     const oncelik = kaldi ? 0 : r.donem <= simdi ? 1 : r.donem === simdi + 1 ? 2 : 3;
     return { ...r, secmeli, suruyor: !!s, alinanKod: s?.kod ?? "", surenKod: s && !r.kodlar.some((k) => kok(k) === kok(s.kod)) ? s.kod : "", kaldi, harf, oncelik,
-      neden: kaldi ? `${harf} ile kalmıştın` : secmeli ? `${r.donem}. yarıyıl seçmelin eksik` : `${r.donem}. yarıyıl zorunlusu` };
+      neden: kaldi ? cv`${harf} ile kalmıştın` : secmeli ? cv`${r.donem}. yarıyıl seçmelin eksik` : cv`${r.donem}. yarıyıl zorunlusu` };
   }).sort((a, b) => a.oncelik - b.oncelik || a.donem - b.donem || a.sira - b.sira);
 }
 
 // Seçmeli grubun anlaşılır adı: "5th Semester Elective Course (Functional-MT)" → { tur: "Fonksiyonel seçmeli", alt: "5. yarıyıldan eksiğin" }
-const SECMELI_TUR = [[/functional|fonksiyonel/i, "Fonksiyonel seçmeli"], [/analyti[ck]|analitik/i, "Analitik seçmeli"], [/\bITB\b|social|sosyal|humanit/i, "Sosyal seçmeli (ITB)"]];
+const SECMELI_TUR = [[/functional|fonksiyonel/i, cv("Fonksiyonel seçmeli")], [/analyti[ck]|analitik/i, cv("Analitik seçmeli")], [/\bITB\b|social|sosyal|humanit/i, cv("Sosyal seçmeli (ITB)")]];
 export function secmeliAdi(ad, yariyili) {
   const tur = SECMELI_TUR.find(([k]) => k.test(ad))?.[1];
-  const sade = duz(ad).replace(/^\d+(st|nd|rd|th)\s+Semester\s+/i, "").replace(/^\d+\.\s*Yarıyıl\s+/i, "").replace(/Elective Courses?/i, "Seçmeli ders");
-  return { tur: tur ?? sade, alt: yariyili > 0 ? `${yariyili}. yarıyıldan eksiğin` : "" };
+  const sade = duz(ad).replace(/^\d+(st|nd|rd|th)\s+Semester\s+/i, "").replace(/^\d+\.\s*Yarıyıl\s+/i, "").replace(/Elective Courses?/i, cv("Seçmeli ders"));
+  return { tur: tur ?? sade, alt: yariyili > 0 ? cv`${yariyili}. yarıyıldan eksiğin` : "" };
 }

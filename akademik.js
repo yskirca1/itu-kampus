@@ -1,8 +1,9 @@
 // İTÜ'nün herkese açık akademik takvimi: tablo sayfası okunur, Takvim'de aylık görünümde gösterilir.
+import { cv } from "./dil.js";
 import { h, ikon, dis, bicim, gunBasi, gunFarki } from "./arac.js";
 
 export const ITU_TAKVIM = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/TR/akademik-takvim";
-const TURLER = [[15, "Lisans"], [19, "Lisansüstü"], [18, "İngilizce hazırlık"]];
+const TURLER = [[15, cv("Lisans")], [19, cv("Lisansüstü")], [18, cv("İngilizce hazırlık")]];
 const AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
 
 // "09 Temmuz 2026", "24 - 26 Ağustos 2026", "28 Eylül 10:00 - 02 Ekim 2026 17:00": eksik ay ve yıl sondakinden alınır.
@@ -31,9 +32,9 @@ export function takvimiAyikla(doc) {
 
 async function takvimAl(tur) {
   const yanit = await fetch(`${ITU_TAKVIM}/AkademikTakvimTablo.php?takvimadi=${tur}`, { credentials: "omit" });
-  if (!yanit.ok) throw new Error(`İTÜ takvim sayfası ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`İTÜ takvim sayfası ${yanit.status}`);
   const liste = takvimiAyikla(new DOMParser().parseFromString(await yanit.text(), "text/html"));
-  if (!liste.length) throw new Error("Takvim sayfasında tarih bulunamadı.");
+  if (!liste.length) throw new Error(cv("Takvim sayfasında tarih bulunamadı."));
   return liste;
 }
 
@@ -65,28 +66,28 @@ async function yukle() {
   ciz();
 }
 
-const kalanYazi = (o, bugun) => (o.bit < bugun ? "Geçti" : o.bas > bugun ? `${gunFarki(new Date(bugun), new Date(o.bas))} gün kaldı` : o.bit > bugun ? `Sürüyor, ${gunFarki(new Date(bugun), new Date(o.bit))} gün sonra bitiyor` : "Bugün");
+const kalanYazi = (o, bugun) => (o.bit < bugun ? cv("Geçti") : o.bas > bugun ? cv`${gunFarki(new Date(bugun), new Date(o.bas))} gün kaldı` : o.bit > bugun ? cv`Sürüyor, ${gunFarki(new Date(bugun), new Date(o.bit))} gün sonra bitiyor` : cv("Bugün"));
 
 function ciz() {
   const bugun = +gunBasi(new Date()), yil = ay.getFullYear(), no = ay.getMonth();
   const gunSayisi = new Date(yil, no + 1, 0).getDate(), bosluk = (ay.getDay() + 6) % 7;
   const git = (n) => () => { ay = new Date(yil, no + n, 1); secili = +(n === 0 ? gunBasi(new Date()) : ay); if (n === 0) ay = new Date(new Date().getFullYear(), new Date().getMonth(), 1); ciz(); };
-  const turSec = h("select", { "aria-label": "Takvim türü", onchange: (e) => { tur = Number(e.target.value); chrome.storage.local.set({ akademikTur: tur, akademikZaman: 0 }); yukle(); } }, TURLER.map(([id, ad]) => h("option", { value: id, selected: id === tur }, ad)));
+  const turSec = h("select", { "aria-label": cv("Takvim türü"), onchange: (e) => { tur = Number(e.target.value); chrome.storage.local.set({ akademikTur: tur, akademikZaman: 0 }); yukle(); } }, TURLER.map(([id, ad]) => h("option", { value: id, selected: id === tur }, ad)));
   const gunler = Array.from({ length: gunSayisi }, (_, i) => {
     const g = +new Date(yil, no, i + 1), o = (liste ?? []).filter((x) => x.bas <= g && x.bit >= g), uclar = o.filter((x) => x.bas === g || x.bit === g);
-    return h(`button.ayGun${g === bugun ? ".bugun" : ""}${o.length > uclar.length ? ".surenVar" : ""}`, { type: "button", "aria-pressed": String(g === secili), "aria-label": `${bicim(new Date(g), { day: "numeric", month: "long" })}, ${o.length} iş`, onclick: () => { secili = g; ciz(); } },
-      h("b", String(i + 1)), uclar.slice(0, 2).map((x) => h(`small${x.bas === g ? "" : ".bitis"}`, x.bas !== x.bit && x.bit === g ? `Son gün: ${x.ad}` : x.ad)), uclar.length > 2 && h("small.fazla", `+${uclar.length - 2}`), uclar.length > 0 && h("i", { "aria-hidden": "true" }));
+    return h(`button.ayGun${g === bugun ? ".bugun" : ""}${o.length > uclar.length ? ".surenVar" : ""}`, { type: "button", "aria-pressed": String(g === secili), "aria-label": cv`${bicim(new Date(g), { day: "numeric", month: "long" })}, ${o.length} iş`, onclick: () => { secili = g; ciz(); } },
+      h("b", String(i + 1)), uclar.slice(0, 2).map((x) => h(`small${x.bas === g ? "" : ".bitis"}`, x.bas !== x.bit && x.bit === g ? cv`Son gün: ${x.ad}` : x.ad)), uclar.length > 2 && h("small.fazla", `+${uclar.length - 2}`), uclar.length > 0 && h("i", { "aria-hidden": "true" }));
   });
   const o = (liste ?? []).filter((x) => x.bas <= secili && x.bit >= secili).sort((a, b) => (a.bit - a.bas) - (b.bit - b.bas));
   const siradaki = o.length ? [] : (liste ?? []).filter((x) => x.bas > secili).slice(0, 3);
   const satir = (x) => h(x.bit === secili && x.bas !== x.bit ? "li.sonGun" : "li", h("b", x.ad), h("p", h("span", x.metin), h("strong", kalanYazi(x, bugun))));
   kok.replaceChildren(
     h("div.ayUst", h("h2", bicim(ay, { month: "long", year: "numeric" })),
-      h("button.ikincil", { type: "button", "aria-label": "Önceki ay", onclick: git(-1) }, "‹"), h("button.ikincil", { type: "button", onclick: git(0) }, "Bugün"), h("button.ikincil", { type: "button", "aria-label": "Sonraki ay", onclick: git(1) }, "›"), turSec),
-    ...(hata ? [h("p.taslakNot", liste ? "Takvim tazelenemedi, son okunan hâli gösteriliyor." : `Takvim okunamadı: ${hata.message}`)] : []),
-    h("div.ayIzgara", ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((x) => h("span.ayBaslik", x)), Array.from({ length: bosluk }, () => h("span")), gunler),
+      h("button.ikincil", { type: "button", "aria-label": cv("Önceki ay"), onclick: git(-1) }, "‹"), h("button.ikincil", { type: "button", onclick: git(0) }, cv("Bugün")), h("button.ikincil", { type: "button", "aria-label": cv("Sonraki ay"), onclick: git(1) }, "›"), turSec),
+    ...(hata ? [h("p.taslakNot", liste ? cv("Takvim tazelenemedi, son okunan hâli gösteriliyor.") : cv`Takvim okunamadı: ${hata.message}`)] : []),
+    h("div.ayIzgara", [cv("Pzt"), cv("Sal"), cv("Çar"), cv("Per"), cv("Cum"), cv("Cmt"), cv("Paz")].map((x) => h("span.ayBaslik", x)), Array.from({ length: bosluk }, () => h("span")), gunler),
     h("section.ayListe", h("h3", bicim(new Date(secili), { day: "numeric", month: "long", weekday: "long" })),
-      o.length ? h("ul.portalListe.akademik", o.map(satir)) : h("p.bosluk", liste ? "Bu gün için takvimde iş yok." : "Takvim okunuyor…"),
-      siradaki.length > 0 && h("div", h("h3", "Sıradakiler"), h("ul.portalListe.akademik", siradaki.map(satir)))),
-    h("div.dugmeler", dis(`${ITU_TAKVIM}/AkademikTakvimTablo.php?takvimadi=${tur}`, "İTÜ'nün sayfasında aç ", ikon("dis"))));
+      o.length ? h("ul.portalListe.akademik", o.map(satir)) : h("p.bosluk", liste ? cv("Bu gün için takvimde iş yok.") : cv("Takvim okunuyor…")),
+      siradaki.length > 0 && h("div", h("h3", cv("Sıradakiler")), h("ul.portalListe.akademik", siradaki.map(satir)))),
+    h("div.dugmeler", dis(`${ITU_TAKVIM}/AkademikTakvimTablo.php?takvimadi=${tur}`, cv("İTÜ'nün sayfasında aç "), ikon("dis"))));
 }

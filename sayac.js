@@ -1,6 +1,7 @@
 // Kullanım ölçümü: yalnız kullanıcı "Evet" derse hangi sayfada ne kadar kalındığı, sayfaların sırası ve basılan
 // düğmeler tutulur; günde bir kez, rastgele kurulum numarasıyla geliştiricinin Google tablosuna yollanır.
 // Ad, öğrenci numarası, ders, not, mail ve adres çubuğundaki hiçbir numara eklenmez.
+import { cv } from "./dil.js";
 import { h } from "./arac.js";
 import { SAYAC_ADRES } from "./geribildirim.js";
 
@@ -81,7 +82,7 @@ async function karar(izin) {
   await depo.set({ olcumIzni: false });
   await depo.remove(["olcumNo", "olcumSon", ...(await hepsi()).map(([k]) => k)]);
 }
-const vaat = () => h("p.sayacVaat", "Adın, öğrenci numaran, notların ve maillerin ", h("strong", "TOPLANMAYACAKTIR."));
+const vaat = () => h("p.sayacVaat", cv("Adın, öğrenci numaran, notların ve maillerin "), h("strong", "TOPLANMAYACAKTIR."));
 
 // İlk kurulumda önce açılış ekranı oynar; soru onun üstünü kapatmasın diye panel açılınca gelir.
 const acilistanSonra = (is) => {
@@ -92,12 +93,12 @@ const acilistanSonra = (is) => {
 function sor() {
   const sec = async (izin) => { kutu.remove(); await karar(izin); };
   const kutu = h("dialog", { id: "sayacSor", "aria-labelledby": "sayacBaslik", oncancel: (e) => e.preventDefault() },
-    h("h2", { id: "sayacBaslik" }, "İTÜ Kampüs'ü geliştirmemize yardım etmek ister misin?"),
-    h("p", "Evet dersen şunlar günde bir kez geliştiriciye gider:"),
-    h("ul", h("li", "hangi sayfada ne kadar kaldığın, sayfaları hangi sırayla gezdiğin ve en son hangisinden çıktığın"), h("li", "ara, bildirimler, ayarlar, yenile ve geri bildirim düğmelerine kaç kez bastığın"), h("li", "gün, eklentinin sürümü ve bu kuruluma verilen rastgele bir numara")),
+    h("h2", { id: "sayacBaslik" }, cv("İTÜ Kampüs'ü geliştirmemize yardım etmek ister misin?")),
+    h("p", cv("Evet dersen şunlar günde bir kez geliştiriciye gider:")),
+    h("ul", h("li", cv("hangi sayfada ne kadar kaldığın, sayfaları hangi sırayla gezdiğin ve en son hangisinden çıktığın")), h("li", cv("ara, bildirimler, ayarlar, yenile ve geri bildirim düğmelerine kaç kez bastığın")), h("li", cv("gün, eklentinin sürümü ve bu kuruluma verilen rastgele bir numara"))),
     vaat(),
-    h("div.dugmeler", h("button.ana", { type: "button", onclick: () => sec(true) }, "Evet, yardım ederim"), h("button.ikincil", { type: "button", onclick: () => sec(false) }, "Hayır, istemiyorum")),
-    h("small", "Seçimini istediğin zaman Ayarlar > Gizlilik'ten değiştirebilirsin."));
+    h("div.dugmeler", h("button.ana", { type: "button", onclick: () => sec(true) }, cv("Evet, yardım ederim")), h("button.ikincil", { type: "button", onclick: () => sec(false) }, cv("Hayır, istemiyorum"))),
+    h("small", cv("Seçimini istediğin zaman Ayarlar > Gizlilik'ten değiştirebilirsin.")));
   // Esc iki kez basılınca tarayıcı yine de kapatır: seçim yapılmadıysa geri açılır.
   kutu.addEventListener("close", () => kutu.isConnected && kutu.showModal());
   document.body.append(kutu);
@@ -106,10 +107,10 @@ function sor() {
 
 // Ayarlar penceresindeki aç/kapat kutusu.
 export function sayacAyari() {
-  const no = h("small"), goster = async () => { const { olcumIzni, olcumNo } = await depo.get(["olcumIzni", "olcumNo"]); kutu.checked = olcumIzni === true; no.textContent = olcumNo ? `Kurulum numaran: ${olcumNo}. Gönderilenlerin silinmesini istersen bu numarayı geri bildirimden yaz. Ölçümü kapatınca numara silinir.` : ""; };
+  const no = h("small"), goster = async () => { const { olcumIzni, olcumNo } = await depo.get(["olcumIzni", "olcumNo"]); kutu.checked = olcumIzni === true; no.textContent = olcumNo ? cv`Kurulum numaran: ${olcumNo}. Gönderilenlerin silinmesini istersen bu numarayı geri bildirimden yaz. Ölçümü kapatınca numara silinir.` : ""; };
   const kutu = h("input", { type: "checkbox", onchange: async (e) => { await karar(e.target.checked); goster(); } });
   goster();
-  return h("div.sayacAyar", h("label", kutu, h("span", "Geliştirmeye yardım et (kullanım ölçümü)")), vaat(), no);
+  return h("div.sayacAyar", h("label", kutu, h("span", cv("Geliştirmeye yardım et (kullanım ölçümü)"))), vaat(), no);
 }
 
 if (SAYAC_ADRES) {

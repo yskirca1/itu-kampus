@@ -1,3 +1,4 @@
+import { cv } from "./dil.js";
 import { gunBasi, gunEkle, gunFarki, haftaGunu } from "./arac.js";
 // Ninova ders alt sayfalarını okur. DOM gerektirir (servis çalışanında çalışmaz).
 import { NINOVA, girisSayfasiMi, dersleriAyikla } from "./ninova.js";
@@ -27,7 +28,7 @@ export function duyurulariAyikla(doc) {
 export async function duyuruMetni(url) {
   const doc = await sayfaGetir(url);
   const metin = metinAl(doc.querySelector("div.duyuruGoruntule div.icerik"));
-  if (!metin) throw new Error("Duyuru metni bulunamadı.");
+  if (!metin) throw new Error(cv("Duyuru metni bulunamadı."));
   return metin;
 }
 
@@ -161,7 +162,7 @@ export async function sayfaGetir(url, secenek) {
   const yanit = await fetch(url, { credentials: "include", ...secenek });
   const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
   if (girisSayfasiMi(yanit.url, doc)) throw new OturumKapali();
-  if (!yanit.ok) throw new Error(`Ninova ${yanit.status}`);
+  if (!yanit.ok) throw new Error(cv`Ninova ${yanit.status}`);
   return doc;
 }
 
@@ -245,7 +246,7 @@ export function yoklamaOgeleri(yoklama, sayfa) {
 async function dosyaAgaci(kok) {
   const sira = [kok], gorulen = new Set(sira), sonuc = [];
   while (sira.length) {
-    if (gorulen.size > 40) throw new Error("Çok fazla klasör");
+    if (gorulen.size > 40) throw new Error(cv("Çok fazla klasör"));
     const { dosyalar, klasorler } = dosyalariAyikla(await sayfaGetir(sira.shift()));
     sonuc.push(...dosyalar);
     for (const k of klasorler) if (!gorulen.has(k)) { gorulen.add(k); sira.push(k); }

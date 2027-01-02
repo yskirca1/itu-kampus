@@ -1,4 +1,5 @@
 // Webmail'in kendi yazma formunu doldurup gönderir. Gönderme yalnız kullanıcı düğmeye basınca olur.
+import { cv } from "./dil.js";
 import { WEBMAIL, OturumKapali, nesneSonu, coz } from "./mail.js";
 
 export { OturumKapali };
@@ -19,7 +20,7 @@ export async function formHazirla(uid, { kutu = "INBOX", tur = "yanit" } = {}) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   if (doc.querySelector('[name="_pass"]')) throw new OturumKapali();
   const form = doc.querySelector('textarea[name="_message"]')?.closest("form");
-  if (!yanit.ok || !form) throw new Error("Webmail yazma formu açılamadı.");
+  if (!yanit.ok || !form) throw new Error(cv("Webmail yazma formu açılamadı."));
 
   const alanlar = {};
   for (const e of form.elements) {
@@ -47,7 +48,7 @@ async function istek(alanlar, yol, govde) {
   let exec;
   try { exec = JSON.parse(metin).exec ?? ""; } catch { /* JSON değilse giriş ya da hata sayfası */ }
   if (/name="_pass"|session_expired/.test(exec ?? metin) || yanit.status === 401 || yanit.status === 403) throw new OturumKapali();
-  if (!yanit.ok || exec === undefined) throw new Error(yanit.status === 413 ? "Dosya çok büyük." : `Webmail ${yanit.status} döndü.`);
+  if (!yanit.ok || exec === undefined) throw new Error(yanit.status === 413 ? cv("Dosya çok büyük.") : cv`Webmail ${yanit.status} döndü.`);
   return exec;
 }
 const hataMetni = (exec) => {
@@ -62,12 +63,12 @@ export async function ekYukle(alanlar, dosya) {
   const p = new URLSearchParams({ _action: "upload", _id: alanlar._id, _uploadid: `upload${Date.now()}`, _from: "compose", _remote: 1 });
   const exec = await istek(alanlar, p, govde);
   const no = exec.match(/add2attachment_list\("rcmfile(\w+)"/)?.[1];
-  if (!no) throw new Error(hataMetni(exec) ?? "Dosya yüklenemedi.");
+  if (!no) throw new Error(hataMetni(exec) ?? cv("Dosya yüklenemedi."));
   return no;
 }
 export async function ekSil(alanlar, no) {
   const exec = await istek(alanlar, "_action=remove-attachment", new URLSearchParams({ _id: alanlar._id, _file: `rcmfile${no}`, _remote: 1 }));
-  if (!exec.includes("remove_from_attachment_list")) throw new Error(hataMetni(exec) ?? "Ek kaldırılamadı.");
+  if (!exec.includes("remove_from_attachment_list")) throw new Error(hataMetni(exec) ?? cv("Ek kaldırılamadı."));
 }
 
 export async function gonder(alanlar) {
@@ -81,5 +82,5 @@ export async function gonder(alanlar) {
   const hata = hataMetni(metin);
   if (hata) throw new Error(hata);
   // Sonuç anlaşılamadı: mail gitmiş olabilir, körlemesine tekrar gönderilmemeli.
-  throw new Error("Gönderilip gönderilmediği anlaşılamadı. Tekrar denemeden önce webmail'de Gönderilenler'e bak.");
+  throw new Error(cv("Gönderilip gönderilmediği anlaşılamadı. Tekrar denemeden önce webmail'de Gönderilenler'e bak."));
 }

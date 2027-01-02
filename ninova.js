@@ -1,3 +1,4 @@
+import { cv } from "./dil.js";
 export const NINOVA = "https://ninova.itu.edu.tr";
 
 const DERS_YOLU = /^\/Sinif\/\d+\.\d+\/?$/;
@@ -54,6 +55,6 @@ export async function dersleriGetir() {
   const yanit = await fetch(`${NINOVA}/Kampus1`, { credentials: "include" });
   const doc = new DOMParser().parseFromString(await yanit.text(), "text/html");
   if (girisSayfasiMi(yanit.url, doc)) return { giris: false, dersler: [] };
-  if (!yanit.ok) throw new Error(`Ninova ${yanit.status} döndü`);
+  if (!yanit.ok) throw new Error(cv`Ninova ${yanit.status} döndü`);
   return { giris: true, dersler: dersleriAyikla(doc) };
 }

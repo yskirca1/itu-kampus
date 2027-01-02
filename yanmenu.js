@@ -1,4 +1,5 @@
 // Sol menü: ikon şeridi olarak durur, üzerine gelince açılır; raptiyeyle sabitlenir, sabitken kenarından genişletilir.
+import { cv } from "./dil.js";
 import { h, ikon } from "./arac.js";
 
 const EN = { az: 180, cok: 360, ilk: 224 };
@@ -23,8 +24,8 @@ export function kepleriGoster() {
 // Giriş yapılıp panele dönülünce kendiliğinden yeniden denenir.
 export function keplerUyarisi(yazi, tekrar) {
   const kutu = h("div.keplerUyari", { role: "status" }, h("p", yazi), h("div.dugmeler",
-    h("button.ikincil", { type: "button", onclick: () => { kepleriGoster(); addEventListener("focus", () => kutu.isConnected && tekrar(), { once: true }); } }, ikon("kilit"), "Kepler'e bağlı olduğundan emin ol"),
-    h("button.ikincil", { type: "button", onclick: tekrar }, "Tekrar dene")));
+    h("button.ikincil", { type: "button", onclick: () => { kepleriGoster(); addEventListener("focus", () => kutu.isConnected && tekrar(), { once: true }); } }, ikon("kilit"), cv("Kepler'e bağlı olduğundan emin ol")),
+    h("button.ikincil", { type: "button", onclick: tekrar }, cv("Tekrar dene"))));
   return kutu;
 }
 const kaydet = () => chrome.storage.local.set({ yanMenu: { sabit, en } });
@@ -32,7 +33,7 @@ const kaydet = () => chrome.storage.local.set({ yanMenu: { sabit, en } });
 export async function yanMenuKur() {
   const yan = document.getElementById("yan"), govde = document.body;
   const raptiye = h("button", { id: "raptiye", type: "button", onclick: () => { sabit = !sabit; kaydet(); uygula(); } }, ikon("igne"));
-  const tutamac = h("div", { id: "tutamac", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": "Menü genişliği", title: "Sürükleyerek genişliği ayarla" });
+  const tutamac = h("div", { id: "tutamac", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": cv("Menü genişliği"), title: cv("Sürükleyerek genişliği ayarla") });
   yan.prepend(raptiye);
   govde.append(tutamac);
   function uygula() {
@@ -40,7 +41,7 @@ export async function yanMenuKur() {
     govde.classList.toggle("dar", dar.matches || (!sabit && !uzerinde));
     govde.style.setProperty("--yanEn", `${en}px`);
     raptiye.setAttribute("aria-pressed", String(sabit));
-    raptiye.title = sabit ? "Menüyü serbest bırak" : "Menüyü açık sabitle";
+    raptiye.title = sabit ? cv("Menüyü serbest bırak") : cv("Menüyü açık sabitle");
     raptiye.setAttribute("aria-label", raptiye.title);
     tutamac.setAttribute("aria-valuenow", String(en));
   }

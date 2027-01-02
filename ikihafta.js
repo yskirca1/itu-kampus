@@ -1,13 +1,14 @@
 // Ana sayfadaki "Önümüzdeki 2 hafta": pazartesiden başlayan iki hafta. Hafta içi bu hafta ve gelecek hafta,
 // hafta sonu sonraki iki hafta; bugün ya da yarın ödev veya final varsa bu hafta da üstte kalır. Günlerde yazı yoktur, yalnız işaret:
 // ders renkli nokta, ödev ve final renkli simge, akademik takvim gri simge. Yazı seçilen günün altında çıkar.
+import { cv } from "./dil.js";
 import { h, ikon, bicim, gunBasi, gunEkle, haftaGunu, saat } from "./arac.js";
 import { olaylar } from "./veri.js";
 import { odevListesi } from "./odev.js";
 import { odevAdresi } from "./odevler.js";
 import { akademikOku } from "./akademik.js";
 
-const HAFTA = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const HAFTA = [cv("Pzt"), cv("Sal"), cv("Çar"), cv("Per"), cv("Cum"), cv("Cmt"), cv("Paz")];
 let secili = null, akademik = null;
 
 export function ikiHafta(model, ac) {
@@ -26,14 +27,14 @@ export function ikiHafta(model, ac) {
     return {
       ders: o.filter((x) => x.tur === "ders"),
       is: [
-        ...o.filter((x) => x.tur === "final").map((x) => ({ tur: "final", ton: x.ders.ton, ad: `${x.ders.kod} finali`, alt: [saat(x.bas), x.yer].filter(Boolean).join(", "), ac: () => ac(x) })),
-        ...odevler.filter((x) => +gunBasi(x.bitis) === t).map((x) => { const d = model.bul.get(x.ders); return { tur: "odev", ton: d?.ton ?? 262, ad: x.baslik, alt: [d?.kod, `son saat ${saat(x.bitis.getHours() * 60 + x.bitis.getMinutes())}`].filter(Boolean).join(", "), href: odevAdresi(x) }; }),
+        ...o.filter((x) => x.tur === "final").map((x) => ({ tur: "final", ton: x.ders.ton, ad: cv`${x.ders.kod} finali`, alt: [saat(x.bas), x.yer].filter(Boolean).join(", "), ac: () => ac(x) })),
+        ...odevler.filter((x) => +gunBasi(x.bitis) === t).map((x) => { const d = model.bul.get(x.ders); return { tur: "odev", ton: d?.ton ?? 262, ad: x.baslik, alt: [d?.kod, cv`son saat ${saat(x.bitis.getHours() * 60 + x.bitis.getMinutes())}`].filter(Boolean).join(", "), href: odevAdresi(x) }; }),
         // Uzun süren işin yalnız ilk ve son günü işaretlenir.
-        ...(akademik ?? []).filter((x) => x.bas === t || x.bit === t).map((x) => ({ tur: "itu", ad: x.bas !== x.bit ? `${x.bit === t ? "Son gün" : "Başlıyor"}: ${x.ad}` : x.ad, alt: "Akademik takvim", href: "#takvim/akademik" })),
+        ...(akademik ?? []).filter((x) => x.bas === t || x.bit === t).map((x) => ({ tur: "itu", ad: x.bas !== x.bit ? `${x.bit === t ? cv("Son gün") : cv("Başlıyor")}: ${x.ad}` : x.ad, alt: cv("Akademik takvim"), href: "#takvim/akademik" })),
       ],
     };
   };
-  const SIMGE = { final: "mezun", odev: "odev", itu: "takvim" }, AD = { final: "final", odev: "ödev", itu: "akademik takvim" };
+  const SIMGE = { final: "mezun", odev: "odev", itu: "takvim" }, AD = { final: "final", odev: cv("ödev"), itu: cv("akademik takvim") };
   const satir = (x) => {
     const ic = [h(`i.isaret.${x.tur}`, { stil: { "--ton": x.ton ?? 262 } }, ikon(SIMGE[x.tur])), h("span", h("b", x.ad), h("small", x.alt))];
     return h("li", x.ac ? h("button", { type: "button", onclick: x.ac }, ic) : h("a", { href: x.href }, ic));
@@ -46,17 +47,17 @@ export function ikiHafta(model, ac) {
     const { is, ders } = isler[no], g = gunler[no];
     kok.replaceChildren(h("div.ihTakvim",
       h("div.ihBaslik", { "aria-hidden": "true" }, HAFTA.map((x) => h("span", x))),
-      h("div.ihGunler", { role: "group", "aria-label": "Önümüzdeki iki hafta" }, gunler.map((x, i) => {
+      h("div.ihGunler", { role: "group", "aria-label": cv("Önümüzdeki iki hafta") }, gunler.map((x, i) => {
         const o = isler[i], say = Object.entries(Object.groupBy(o.is, (y) => y.tur)).map(([t, l]) => `${l.length} ${AD[t]}`);
         // Aynı günde çok akademik iş tek simge olur; ödev ve final ayrı ayrı durur.
         const isaret = [...o.is.filter((y) => y.tur !== "itu"), ...o.is.filter((y) => y.tur === "itu").slice(0, 1)];
         return h(`button.ihGun${+x === +bugun ? ".bugun" : x < bugun ? ".gecti" : ""}${haftaGunu(x) > 4 ? ".tatil" : ""}`, { type: "button", disabled: x < bugun, "aria-pressed": String(i === no), title: o.is.map((y) => y.ad).join("\n") || null,
-          "aria-label": [bicim(x, { weekday: "long", day: "numeric", month: "long" }), ...say, o.ders.length && `${o.ders.length} ders`].filter(Boolean).join(", "), onclick: () => { secili = +x; ciz(i); } },
+          "aria-label": [bicim(x, { weekday: "long", day: "numeric", month: "long" }), ...say, o.ders.length && cv`${o.ders.length} ders`].filter(Boolean).join(", "), onclick: () => { secili = +x; ciz(i); } },
         h("b", String(x.getDate())), h("span.ihIsaret", isaret.slice(0, isaret.length > 2 ? 1 : 2).map((y) => h(`i.isaret.${y.tur}`, { stil: { "--ton": y.ton ?? 262 } }, ikon(SIMGE[y.tur]))), isaret.length > 2 && h("small", `+${isaret.length - 1}`)),
         h("span.ihDers", o.ders.slice(0, 5).map((y) => h("i", { stil: { "--ton": y.ders.ton } }))));
       }))),
-      h("div.ihSecili", { "aria-live": "polite" }, h("p", h("b", +g === +bugun ? "Bugün" : +g === +gunEkle(bugun, 1) ? "Yarın" : bicim(g, { weekday: "long", day: "numeric", month: "long" })), ders.length > 0 && h("small", `${ders.length} ders`)),
-        is.length ? h("ul", is.slice(0, 3).map(satir), is.length > 3 && h("li", h("small", `${is.length - 3} iş daha var`))) : h("small", ilk < 0 ? "İki hafta içinde ödev, final ya da takvim işi yok." : "Bu gün için ödev, final ya da takvim işi yok.")));
+      h("div.ihSecili", { "aria-live": "polite" }, h("p", h("b", +g === +bugun ? cv("Bugün") : +g === +gunEkle(bugun, 1) ? cv("Yarın") : bicim(g, { weekday: "long", day: "numeric", month: "long" })), ders.length > 0 && h("small", cv`${ders.length} ders`)),
+        is.length ? h("ul", is.slice(0, 3).map(satir), is.length > 3 && h("li", h("small", cv`${is.length - 3} iş daha var`))) : h("small", ilk < 0 ? cv("İki hafta içinde ödev, final ya da takvim işi yok.") : cv("Bu gün için ödev, final ya da takvim işi yok."))));
     if (odakla != null) kok.querySelectorAll(".ihGun")[odakla].focus();
   }
   ciz();
