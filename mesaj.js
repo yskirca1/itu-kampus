@@ -1,5 +1,5 @@
 // Ninova mesaj panoları: ders ders başlıklar, iletiler, yanıt ve yeni başlık.
-import { cv } from "./dil.js";
+import { cv, dilDegisince } from "./dil.js";
 import { h, ikon, dis, baglantili, yakinlik, trTarih, tost, hataliAlanlar } from "./arac.js";
 import { NINOVA } from "./ninova.js";
 import { sayfaGetir, metinAl, basliklariAyikla, OturumKapali } from "./oku.js";
@@ -67,6 +67,7 @@ async function kaydet(dersUrl, liste) {
 // ---- Ekran ----
 // Açık başlıklar ve yazılmakta olan metinler, veri tazelenince kaybolmasın diye saklanır.
 const konular = new Map(), formlar = new Map(), acikDers = new Map();
+dilDegisince(() => formlar.clear());
 const hataMetni = (hata, gonderim) => (hata instanceof OturumKapali
   ? [cv`Ninova oturumun kapalı${gonderim ? cv(", ileti gönderilmedi") : ""}. `, dis(`${NINOVA}/Login.aspx?ReturnUrl=%2fKampus1`, cv("Giriş yap"))] : [hata.message]);
 

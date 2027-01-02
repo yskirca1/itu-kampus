@@ -1,5 +1,5 @@
 // Puan ve öneri kutusu. Yalnız Gönder'e basılınca, yalnız penceredekileri yollar.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { h, ikon, tost, bicim, hataliAlanlar } from "./arac.js";
 import { pencere } from "./kampus.js";
 
@@ -29,7 +29,8 @@ function yildizlar(ozellik) {
   return grup;
 }
 
-const ADSIZ_SIKAYET = cv("Şikayet isimle gönderilir. Adın Ninova'dan okunur: önce Ninova'ya giriş yap.");
+let ADSIZ_SIKAYET;
+dilde(() => { ADSIZ_SIKAYET = cv("Şikayet isimle gönderilir. Adın Ninova'dan okunur: önce Ninova'ya giriş yap."); });
 // Şikayet isimle gider. Gizleme seçimi unutulmaz: türü geri değiştirince ad kendiliğinden açığa çıkmasın.
 const gizliMi = () => taslak.gizle && taslak.tur !== "Şikayet";
 

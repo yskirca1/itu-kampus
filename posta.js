@@ -1,5 +1,5 @@
 // Panel içi mail ortamı: klasörler, liste, okuma ve sağ altta açılan yazma penceresi.
-import { cv } from "./dil.js";
+import { cv, dilde, dilDegisince } from "./dil.js";
 import { h, ikon, dis, tost, yakinlik, yazSayi, hataliAlanlar } from "./arac.js";
 import { kutulariAl, listele, oku, rehberAra, mailIsaretle, mailHepsiOkundu, mailTasi, klasorAc, OturumKapali, GELEN_KUTUSU, WEBMAIL } from "./mail.js";
 import { pencere as pencereAc } from "./kampus.js";
@@ -7,14 +7,16 @@ import { menuAc, menuKapat } from "./sagtik.js";
 import { formHazirla, gonder, ekYukle, ekSil } from "./gonder.js";
 import { baglantilariTut } from "./ortam.js";
 
-const ADLAR = { INBOX: [cv("Gelen kutusu"), "gelen"], Drafts: [cv("Taslaklar"), "yaz"], Sent: [cv("Gönderilenler"), "gonder"], Trash: [cv("Çöp kutusu"), "cop"] };
+let ADLAR;
+dilde(() => { ADLAR = { INBOX: [cv("Gelen kutusu"), "gelen"], Drafts: [cv("Taslaklar"), "yaz"], Sent: [cv("Gönderilenler"), "gonder"], Trash: [cv("Çöp kutusu"), "cop"] }; });
 const kutuAdi = (id) => ADLAR[id]?.[0] ?? durum.kutular.find((k) => k.id === id)?.ad ?? id;
 const durum = { kutu: "INBOX", sayfa: 1, ara: "", mailler: null, toplam: 0, sayfaSayisi: 1, kutular: [], acik: null, istek: 0 };
 const kisiler = new Map(); // adres -> ad, alıcı önerileri için
 let kok, listeEl, okumaEl, rayEl;
 
 // Webmail'in dili İngilizce olabilir: "Today 10:12", "Mon 17:28", "2026-12-18 14:56"
-const GUN = { Today: cv("Bugün"), Mon: cv("Pzt"), Tue: cv("Sal"), Wed: cv("Çar"), Thu: cv("Per"), Fri: cv("Cum"), Sat: cv("Cmt"), Sun: cv("Paz") };
+let GUN;
+dilde(() => { GUN = { Today: cv("Bugün"), Mon: cv("Pzt"), Tue: cv("Sal"), Wed: cv("Çar"), Thu: cv("Per"), Fri: cv("Cum"), Sat: cv("Cmt"), Sun: cv("Paz") }; });
 function kisaTarih(t) {
   const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?/.exec(t);
   if (m) return yakinlik(new Date(+m[1], m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)));
@@ -31,6 +33,7 @@ const harf = (ad) => (ad.replace(/[^\p{L}]/gu, "")[0] ?? "?").toLocaleUpperCase(
 const ton = (metin) => [...metin].reduce((t, c) => (t * 31 + c.codePointAt(0)) % 360, 7);
 const kisiEkle = (ad, adres) => adres?.includes("@") && kisiler.set(adres.toLowerCase(), ad && ad !== adres ? ad : kisiler.get(adres.toLowerCase()) ?? "");
 
+dilDegisince(() => { kok = null; durum.acik = null; });
 export function postaGorunumu(uid) {
   if (!kok) {
     rayEl = h("nav.klasorler", { "aria-label": cv("Mail klasörleri") });
@@ -53,6 +56,7 @@ export function postaGorunumu(uid) {
 }
 
 async function baslat(uid) {
+  if (durum.mailler) { listeCiz(); if (uid) mailAc(uid); return; } // dil değişti: liste elde
   try {
     listeEl.replaceChildren(iskelet());
     durum.kutular = await kutulariAl();
@@ -442,7 +446,8 @@ function kisiAlani(id, etiket, degisti) {
 }
 
 let pencere = null;
-const BASLIK = { yanit: cv("Yanıtla"), hepsi: cv("Tümünü yanıtla"), ilet: cv("İlet") };
+let BASLIK;
+dilde(() => { BASLIK = { yanit: cv("Yanıtla"), hepsi: cv("Tümünü yanıtla"), ilet: cv("İlet") }; });
 
 // alici: { kime, ad } ile açılırsa o kişiye hazır bir taslak kurulur; hiçbir şey kendiliğinden gönderilmez.
 async function yazmaAc({ uid, kutu, tur, alici } = {}) {

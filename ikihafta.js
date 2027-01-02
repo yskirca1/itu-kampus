@@ -1,14 +1,15 @@
 // Ana sayfadaki "Önümüzdeki 2 hafta": pazartesiden başlayan iki hafta. Hafta içi bu hafta ve gelecek hafta,
 // hafta sonu sonraki iki hafta; bugün ya da yarın ödev veya final varsa bu hafta da üstte kalır. Günlerde yazı yoktur, yalnız işaret:
 // ders renkli nokta, ödev ve final renkli simge, akademik takvim gri simge. Yazı seçilen günün altında çıkar.
-import { cv } from "./dil.js";
+import { cv, cvKayit, dilde } from "./dil.js";
 import { h, ikon, bicim, gunBasi, gunEkle, haftaGunu, saat } from "./arac.js";
 import { olaylar } from "./veri.js";
 import { odevListesi } from "./odev.js";
 import { odevAdresi } from "./odevler.js";
 import { akademikOku } from "./akademik.js";
 
-const HAFTA = [cv("Pzt"), cv("Sal"), cv("Çar"), cv("Per"), cv("Cum"), cv("Cmt"), cv("Paz")];
+let HAFTA;
+dilde(() => { HAFTA = [cv("Pzt"), cv("Sal"), cv("Çar"), cv("Per"), cv("Cum"), cv("Cmt"), cv("Paz")]; });
 let secili = null, akademik = null;
 
 export function ikiHafta(model, ac) {
@@ -27,7 +28,7 @@ export function ikiHafta(model, ac) {
     return {
       ders: o.filter((x) => x.tur === "ders"),
       is: [
-        ...o.filter((x) => x.tur === "final").map((x) => ({ tur: "final", ton: x.ders.ton, ad: cv`${x.ders.kod} finali`, alt: [saat(x.bas), x.yer].filter(Boolean).join(", "), ac: () => ac(x) })),
+        ...o.filter((x) => x.tur === "final").map((x) => ({ tur: "final", ton: x.ders.ton, ad: cv`${x.ders.kod} finali`, alt: [saat(x.bas), cvKayit(x.yer)].filter(Boolean).join(", "), ac: () => ac(x) })),
         ...odevler.filter((x) => +gunBasi(x.bitis) === t).map((x) => { const d = model.bul.get(x.ders); return { tur: "odev", ton: d?.ton ?? 262, ad: x.baslik, alt: [d?.kod, cv`son saat ${saat(x.bitis.getHours() * 60 + x.bitis.getMinutes())}`].filter(Boolean).join(", "), href: odevAdresi(x) }; }),
         // Uzun süren işin yalnız ilk ve son günü işaretlenir.
         ...(akademik ?? []).filter((x) => x.bas === t || x.bit === t).map((x) => ({ tur: "itu", ad: x.bas !== x.bit ? `${x.bit === t ? cv("Son gün") : cv("Başlıyor")}: ${x.ad}` : x.ad, alt: cv("Akademik takvim"), href: "#takvim/akademik" })),

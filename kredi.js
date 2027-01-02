@@ -1,5 +1,5 @@
 // Derslerin kredisi, AKTS'si ve haftalık saati. Kepler'in herkese açık ders bilgi sayfasından bir kez okunur, tarayıcıda saklanır.
-import { cv, YEREL } from "./dil.js";
+import { cv, YEREL, dilDegisince } from "./dil.js";
 import { h } from "./arac.js";
 import { dersBilgiSayfasi } from "./obs.js";
 import { kok } from "./onsart.js";
@@ -8,6 +8,7 @@ const OMUR = 120 * 864e5, KOD = /^[A-ZÇĞİÖŞÜ]{2,4} \d{3,4}[A-Z]*$/;
 const sayi = (s) => { const n = parseFloat(String(s ?? "").trim().replace(",", ".")); return Number.isFinite(n) ? n : null; };
 const yaz = (n) => n.toLocaleString(YEREL, { maximumFractionDigits: 1 });
 const sozler = new Map(), hazir = new Map();
+dilDegisince(() => { sozler.clear(); hazir.clear(); });
 let depo = chrome.storage.local.get("dersKredi").then((v) => v.dersKredi ?? {}, () => ({}));
 
 // "Kredi | AKTS | Ders | Uygulama | Lab." tablosu; sütunlar sıraya değil başlığa göre bulunur.

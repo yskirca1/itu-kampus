@@ -1,6 +1,6 @@
 // "Otomatik hazırla" penceresi: dersler ve boş kalacak günler seçilir, okula en az gün gidilen programlar altta canlı görünür.
 // Hesap otoplan.js'te. Ders bilgisini ve plana yazmayı taslak.js verir.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { h, ikon, saat, tost, onlineRozet } from "./arac.js";
 import { pencere } from "./kampus.js";
 import { planci, onlineMi, doluMu, bitirmeMi, gunListesi } from "./otoplan.js";
@@ -11,7 +11,8 @@ let donem = "", secili = new Map(), ekler = [], bos = 0, onlineDa = false, doluD
 const bicimler = new Map(); // ders kodu ya da grup anahtarı -> "online" | "yuz"; yoksa fark etmez
 const HOCALI = /^(ATA|TUR) /, hocalar = new Map(), hocaAcik = new Set(); // ders kodu -> istenen hocalar; tercihtir, sığmazsa başka hocaya geçilir
 const gruplar = new Map(); // seçmeli grup -> { durum, dersler, kod }
-const HAFTA = [0, 1, 2, 3, 4], KISA = [cv("Pzt"), cv("Sal"), cv("Çar"), cv("Per"), cv("Cum"), cv("Cmt"), cv("Paz")];
+let HAFTA, KISA;
+dilde(() => { HAFTA = [0, 1, 2, 3, 4]; KISA = [cv("Pzt"), cv("Sal"), cv("Çar"), cv("Per"), cv("Cum"), cv("Cmt"), cv("Paz")]; });
 const ve = (l) => (l.length < 2 ? l.join("") : cv`${l.slice(0, -1).join(", ")} ve ${l.at(-1)}`);
 const gunYaz = (m) => ve(gunListesi(m).map((g) => GUN_ADI[g]));
 

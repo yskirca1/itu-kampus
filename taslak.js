@@ -1,5 +1,5 @@
 // Ders programı taslağı: şubeleri okur, planlara ekletir, çakışma ve önşartları söyler.
-import { cv, YEREL, cvKayit } from "./dil.js";
+import { cv, YEREL, cvKayit, dilde, dilDegisince } from "./dil.js";
 import { KEPLER_GIRIS, sekmeAc } from "./ortam.js";
 import { h, ikon, dis, saat, tost, onlineRozet } from "./arac.js";
 import { OBS, OBS_GIRIS, gecmisAl, mezuniyetAl, grupDersleriAl, denkDersler, kayitZamaniAl, ACIK_ISTEK } from "./obs.js";
@@ -15,7 +15,8 @@ import { dagilimKutusu } from "./dagilim.js";
 import { programiAyikla, onsartlariAyikla, onsartCozumle, gecmisKur, degerlendir, gerekenler, yapraklar, cakisanlar, gectiMi, kok as dersKoku, GUN_ADI } from "./onsart.js";
 
 const ACIK = `${OBS}/public`, SAYFA = `${ACIK}/DersProgram`, TASLAK = `${OBS}/ogrenci/DersKayitIslemleri/DersKayitTaslak`, KAYIT = `${OBS}/ogrenci/DersKayitIslemleri/DersKayit`;
-const SEVIYELER = [["LS", cv("Lisans"), 2], ["OL", cv("Önlisans"), 1], ["LU", cv("Lisansüstü"), 3], ["LUI", cv("Lisansüstü 2. öğretim"), 5]];
+let SEVIYELER;
+dilde(() => { SEVIYELER = [["LS", cv("Lisans"), 2], ["OL", cv("Önlisans"), 1], ["LU", cv("Lisansüstü"), 3], ["LUI", cv("Lisansüstü 2. öğretim"), 5]]; });
 // Plandaki dersler, panelin geri kalanındaki renklerini korur.
 const renklendir = (l) => { const dolu = new Set(); return l.map((s) => { const ton = dersTonu(s.kod, dolu); dolu.add(ton); return { ...s, ton }; }); };
 const PLANLAR = ["A", "B", "C"];
@@ -54,6 +55,7 @@ export function taslakGorunumu() {
   if (!kok) { kok = h("div.taslak"); baslangic = baslat(); }
   return kok;
 }
+dilDegisince(() => { kok = null; kosullar.clear(); });
 addEventListener("focus", () => { if (gecmisDurum === "kapali" && kok?.isConnected) gecmisYukle(); });
 
 async function baslat() {

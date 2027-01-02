@@ -1,8 +1,9 @@
-import { cv, EN } from "./dil.js";
+import { cv, EN, dilde } from "./dil.js";
 // Ders programı satırları, önşart ifadeleri ve denetimler. Ağ ve ekran burada yok.
 const temiz = (e) => (e?.textContent ?? "").replace(/\s+/g, " ").trim();
 const GUNLER = [["Pazartesi", "Monday"], ["Salı", "Tuesday"], ["Çarşamba", "Wednesday"], ["Perşembe", "Thursday"], ["Cuma", "Friday"], ["Cumartesi", "Saturday"], ["Pazar", "Sunday"]];
-export const GUN_ADI = GUNLER.map(([tr, en]) => (EN ? en : tr)); // ekranda görünen
+export let GUN_ADI;
+dilde(() => { GUN_ADI = GUNLER.map(([tr, en]) => (EN ? en : tr)); }); // ekranda görünen
 
 // END 331E ile END 331 aynı dersin İngilizce ve Türkçesidir.
 export const kok = (kod) => kod.replace(/\s+/g, " ").trim().replace(/E$/, "");

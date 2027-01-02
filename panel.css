@@ -1028,3 +1028,8 @@ button.kalanDers:hover, .grupEkle:hover { background: var(--ustune); box-shadow:
 @media (prefers-reduced-motion: reduce) { #dil > i, #dil b { transition: none; } }
 /* Dil tuşuyla üst çubuk dar pencerede sıkışmasın: önce az bakılanlar gizlenir. */
 @media (max-width: 1180px) { #durum { display: none; } } @media (max-width: 1000px) { #araDugme kbd, #kahve { display: none; } } @media (max-width: 900px) { #puanlar { display: none; } }
+/* Dil değişirken eski ve yeni yazılar karışarak geçer; tuş ayrı durur ki topuzun kayması görünsün. */
+.dilGecis #dil { view-transition-name: dil; }
+.dilGecis::view-transition-group(*) { animation-duration: .38s; }
+.dilGecis::view-transition-old(root), .dilGecis::view-transition-new(root) { animation-duration: .38s; animation-timing-function: ease-in-out; }
+.dilGecis::view-transition-old(dil) { display: none; } .dilGecis::view-transition-new(dil) { animation: none; }

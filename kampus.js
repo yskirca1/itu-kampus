@@ -1,5 +1,5 @@
 // Yemekhane ve kart pencereleri ile kampüs simgeleri.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { h, ikon, dis, buyut, bicim, gunBasi, gunEkle, gunFarki, tost } from "./arac.js";
 import { menuAl, PORTAL_ANA } from "./portal.js";
 import { OturumKapali } from "./mail.js";
@@ -10,7 +10,8 @@ const KART = "https://kampuskart.itu.edu.tr/";
 const HAREKET = "https://portal.itu.edu.tr/apps/profil/kart-hareketleri.aspx";
 const KIMLIK = "https://portal.itu.edu.tr/apps/profil/kart-secimi.aspx";
 // Geliştiricinin isteğe bağlı destek sayfası; hiçbir özellik buna bağlı değil.
-export const KAHVE = [cv("Kahve ısmarla"), "https://kreosus.com/yskirca", "kahve"];
+export let KAHVE;
+dilde(() => { KAHVE = [cv("Kahve ısmarla"), "https://kreosus.com/yskirca", "kahve"]; });
 const menuler = new Map();
 let model;
 export const kampusModeli = (m) => (model = m);
@@ -72,7 +73,8 @@ export const bildirimDene = async (e) => {
   tost(yanit?.tamam ? cv("Gönderildi. Ekranda çıkmadıysa bilgisayarında ") + (/Mac/.test(navigator.platform) ? cv("Odak (Rahatsız Etme) açık ya da tarayıcının bildirim izni kapalı olabilir.") : cv("Rahatsız etme açık olabilir.")) : yanit?.hata ?? cv("Eklentinin arka planı yanıt vermedi. brave://extensions sayfasından yeniden yükle."));
 };
 
-export const PENCERELER = [[cv("Yemekhane"), "yemek", yemekAc], [cv("Kart"), "kart", kartAc]];
+export let PENCERELER;
+dilde(() => { PENCERELER = [[cv("Yemekhane"), "yemek", yemekAc], [cv("Kart"), "kart", kartAc]]; });
 const TON = { "Panelde": 200, "Öğrenci işleri": 255, "Hizmetler": 155 };
 
 // Bugün ekranının iki büyük simgesi

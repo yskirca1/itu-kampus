@@ -1,9 +1,10 @@
 // İTÜ'nün herkese açık akademik takvimi: tablo sayfası okunur, Takvim'de aylık görünümde gösterilir.
-import { cv } from "./dil.js";
+import { cv, dilde, dilDegisince } from "./dil.js";
 import { h, ikon, dis, bicim, gunBasi, gunFarki } from "./arac.js";
 
 export const ITU_TAKVIM = "https://www.takvim.sis.itu.edu.tr/AkademikTakvim/TR/akademik-takvim";
-const TURLER = [[15, cv("Lisans")], [19, cv("Lisansüstü")], [18, cv("İngilizce hazırlık")]];
+let TURLER;
+dilde(() => { TURLER = [[15, cv("Lisans")], [19, cv("Lisansüstü")], [18, cv("İngilizce hazırlık")]]; });
 const AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık"];
 
 // "09 Temmuz 2026", "24 - 26 Ağustos 2026", "28 Eylül 10:00 - 02 Ekim 2026 17:00": eksik ay ve yıl sondakinden alınır.
@@ -39,6 +40,7 @@ async function takvimAl(tur) {
 }
 
 let kok = null, tur = 15, liste = null, hata = null, ay = null, secili = null, istek = 0;
+dilDegisince(() => (kok = null));
 export const akademikGorunumu = () => { if (!kok) { kok = h("div.akademikAy"); const s = gunBasi(new Date()); secili = +s; ay = new Date(s.getFullYear(), s.getMonth(), 1); yukle(); } return kok; };
 const GUNLUK = 864e5;
 // Ana sayfa için: önce saklanan liste, bir günden eskiyse siteden tazelenmişi verilir. Okunamazsa sessiz kalır.

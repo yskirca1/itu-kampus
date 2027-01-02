@@ -215,6 +215,7 @@ export const CEVIRI = {
   "Gönderilip gönderilmediği anlaşılamadı. Tekrar denemeden önce webmail'de Gönderilenler'e bak.": "We couldn't tell whether it was sent. Check Sent in webmail before trying again.",
   "GitHub {}": "GitHub {}",
   "Yeni sürüm": "New version",
+  "{} hazır. Basınca panel yeni sürümle yeniden açılır.": "{} is ready. Click to reopen the panel with the new version.",
   "Bu klasör açık olan eklentinin klasörü değil. İçinde manifest.json olan itu-kampus klasörünü seç.": "This isn't the folder of the running extension. Choose the itu-kampus folder that contains manifest.json.",
   "Güncelleme listesi bozuk.": "The update list is broken.",
   "{} doğru inmedi.": "{} didn't download correctly.",

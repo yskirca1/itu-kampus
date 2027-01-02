@@ -1,15 +1,17 @@
 // Bildirimler sekmesi: yakalanan her şey tek listede, gün gün. Üstte tür sekmeleri, sağda ders ve tarih seçimi.
 // Aynı dersten aynı gün gelen üç ve daha çok dosya tek satırda toplanır; tıklayınca açılır.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { h, ikon, bicim, gunBasi, gunFarki, gunEkle, haftaGunu } from "./arac.js";
 
 const PARCA = 30, TOPLA = 3;
-const TURLER = [
+let TURLER;
+dilde(() => { TURLER = [
   ["not", cv("Notlar"), ["not", "harf"]], ["duyuru", cv("Duyurular"), ["duyuru"]], ["dosya", cv("Dosyalar"), ["dosya"]], ["odev", cv("Ödevler"), ["odev"]],
   ["yoklama", cv("Yoklamalar"), ["yoklama"]], ["final", cv("Finaller"), ["final"]], ["mesaj", cv("Mesaj panosu"), ["mesaj"]], ["portal", "Portal", ["portal"]], ["diger", cv("Diğer"), null],
-];
+]; });
 const turu = (o) => (TURLER.find(([, , l]) => l?.includes(o.tur)) ?? TURLER.at(-1))[0];
-const TARIHLER = [["", cv("Bütün tarihler"), () => true], ["bugun", cv("Bugün"), (f) => f <= 0], ["hafta", cv("Son 7 gün"), (f) => f < 7], ["ay", cv("Son 30 gün"), (f) => f < 30], ["eski", cv("30 günden eski"), (f) => f >= 30 && f < Infinity], ["aralik", cv("Aralık seç…")]];
+let TARIHLER;
+dilde(() => { TARIHLER = [["", cv("Bütün tarihler"), () => true], ["bugun", cv("Bugün"), (f) => f <= 0], ["hafta", cv("Son 7 gün"), (f) => f < 7], ["ay", cv("Son 30 gün"), (f) => f < 30], ["eski", cv("30 günden eski"), (f) => f >= 30 && f < Infinity], ["aralik", cv("Aralık seç…")]]; });
 const fark = (o) => (o.t ? gunFarki(o.t, gunBasi(new Date())) : Infinity);
 function gunBasligi(o) {
   const f = fark(o);

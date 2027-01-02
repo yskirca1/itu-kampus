@@ -1,9 +1,10 @@
 // GitHub'da yıldız isteği. Bir süre kullanılınca çıkar; basan kişiye bir daha gösterilmez.
 // Yıldızın gerçekten verilip verilmediği bilinemez, GitHub'a da sorulmaz: yalnız düğmeye basıldığı bu tarayıcıda tutulur.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { h, ikon, dis } from "./arac.js";
 
-export const YILDIZ = [cv("GitHub'da yıldız ver"), "https://github.com/yskirca1/itu-kampus", "yildiz"];
+export let YILDIZ;
+dilde(() => { YILDIZ = [cv("GitHub'da yıldız ver"), "https://github.com/yskirca1/itu-kampus", "yildiz"]; });
 const GUN_MS = 864e5, EN_AZ_GUN = 7, EN_AZ_ACILIS = 5, SONRA_GUN = 30, EN_COK = 2;
 
 const oku = async () => (await chrome.storage.local.get("yildiz")).yildiz ?? { ilk: Date.now(), gunler: 0, sorulan: 0 };

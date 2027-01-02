@@ -1,14 +1,15 @@
 // Bölümlerin alt ekranları. Fareyle sol menüdeki bölümün üstüne gelince yana çekmece açılır;
 // dokunmatik ve dar ekranda üzerine gelmek olmadığından aynı liste sayfanın üstünde sekme olarak durur.
-import { cv } from "./dil.js";
+import { cv, dilde, dilDegisince } from "./dil.js";
 import { h, ikon } from "./arac.js";
 import { menuyuTut } from "./yanmenu.js";
 
-export const ALT = {
+export let ALT;
+dilde(() => { ALT = {
   takvim: [["", cv("Ders programı"), "takvim"], ["finaller", cv("Finaller"), "odev"], ["taslak", cv("Program taslağı"), "yaz"], ["akademik", cv("Akademik takvim"), "saat"]],
   dersler: [["", cv("Derslerin"), "ders"], ["mesajlar", cv("Mesaj panoları"), "mesaj"]],
   mezuniyet: [["", cv("Kalan dersler"), "mezun"], ["alinan", cv("Aldığın dersler"), "liste"], ["durum", cv("Akademik durum"), "not"], ["staj", cv("Staj"), "canta"]],
-};
+}; });
 const adres = (bolum, yol) => `#${bolum}${yol && `/${yol}`}`;
 export const altEkran = (bolum, yol) => ALT[bolum]?.find(([y]) => y === yol) ?? ALT[bolum]?.[0];
 export const altSekmeler = (bolum, yol) => h("nav.sekmeler.altSekmeler", { "aria-label": cv("Alt ekranlar") },
@@ -19,6 +20,7 @@ const fareli = matchMedia("(hover: hover) and (min-width: 761px)");
 export function cekmeceKur() {
   const yan = document.getElementById("yan"), menu = document.getElementById("menu");
   const ic = h("div.cekmeceIc"), kutu = h("nav.cekmece", { id: "cekmece", hidden: true, "aria-label": cv("Alt ekranlar") }, ic);
+  dilDegisince(() => kutu.setAttribute("aria-label", cv("Alt ekranlar")));
   document.body.append(kutu);
   let acik = "", sayac;
   const bag = (bolum) => menu.querySelector(`a[href="#${bolum}"]`);

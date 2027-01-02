@@ -1,5 +1,5 @@
 // Kepler (ÖBS) dönem içi notları. Sayfanın kendi kullandığı JSON adreslerini okur.
-import { cv, YEREL } from "./dil.js";
+import { cv, YEREL, dilde } from "./dil.js";
 import { notAyrintisi } from "./not.js";
 import { OturumKapali } from "./mail.js";
 import { SAFARI } from "./ortam.js";
@@ -385,7 +385,8 @@ export async function kayitZamaniAl() {
 }
 
 // Ders kayıt denemelerinin sonucu. İstekteki kimlik numarası alınmaz.
-const KAYIT_SONUCU = { VAL01: cv("Öğrencilik engelin var"), VAL02: cv("Kayıt zamanın değildi"), VAL03: cv("Bu dersi bu dönem zaten alıyorsun"), VAL04: cv("Ders planında yok"), VAL05: cv("Kredi sınırını aşıyor"), VAL06: cv("Kontenjan dolu"), VAL07: cv("Bu dersten AA ile geçmişsin"), VAL08: cv("Ders bölümüne açık değil"), VAL09: cv("Saati başka dersinle çakışıyor"), VAL10: cv("Bu CRN'e kayıtlı değildin"), VAL11: cv("Önşartı sağlamıyorsun"), VAL12: cv("Ders bu dönem açık değil"), VAL14: cv("Sistem geçici olarak kapalıydı"), VAL16: cv("Süren başka bir işlem vardı"), VAL17: cv("Sistem bakımdaydı"), VAL18: cv("Özellik engeli var"), VAL19: cv("Lisans dersi olduğu için alınamadı"), VAL21: cv("Çok sık denedin, bir saat beklemen istendi"), VAL22: cv("CC ve üstü aldığın ders yükseltmeye alınamaz"), VAL23: cv("Bu ders grubundan alınabilecek sayı doldu") };
+let KAYIT_SONUCU;
+dilde(() => { KAYIT_SONUCU = { VAL01: cv("Öğrencilik engelin var"), VAL02: cv("Kayıt zamanın değildi"), VAL03: cv("Bu dersi bu dönem zaten alıyorsun"), VAL04: cv("Ders planında yok"), VAL05: cv("Kredi sınırını aşıyor"), VAL06: cv("Kontenjan dolu"), VAL07: cv("Bu dersten AA ile geçmişsin"), VAL08: cv("Ders bölümüne açık değil"), VAL09: cv("Saati başka dersinle çakışıyor"), VAL10: cv("Bu CRN'e kayıtlı değildin"), VAL11: cv("Önşartı sağlamıyorsun"), VAL12: cv("Ders bu dönem açık değil"), VAL14: cv("Sistem geçici olarak kapalıydı"), VAL16: cv("Süren başka bir işlem vardı"), VAL17: cv("Sistem bakımdaydı"), VAL18: cv("Özellik engeli var"), VAL19: cv("Lisans dersi olduğu için alınamadı"), VAL21: cv("Çok sık denedin, bir saat beklemen istendi"), VAL22: cv("CC ve üstü aldığın ders yükseltmeye alınamaz"), VAL23: cv("Bu ders grubundan alınabilecek sayı doldu") }; });
 export async function kayitGecmisiAl() {
   const al = await oturumlu();
   const [istekler, donemler] = await Promise.all([al("Sinif/DersKayitIstekleri"), al("DonemListesi/")]);

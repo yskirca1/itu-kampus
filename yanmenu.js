@@ -1,5 +1,5 @@
 // Sol menü: ikon şeridi olarak durur, üzerine gelince açılır; raptiyeyle sabitlenir, sabitken kenarından genişletilir.
-import { cv } from "./dil.js";
+import { cv, dilDegisince } from "./dil.js";
 import { h, ikon } from "./arac.js";
 
 const EN = { az: 180, cok: 360, ilk: 224 };
@@ -33,10 +33,11 @@ const kaydet = () => chrome.storage.local.set({ yanMenu: { sabit, en } });
 export async function yanMenuKur() {
   const yan = document.getElementById("yan"), govde = document.body;
   const raptiye = h("button", { id: "raptiye", type: "button", onclick: () => { sabit = !sabit; kaydet(); uygula(); } }, ikon("igne"));
-  const tutamac = h("div", { id: "tutamac", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-label": cv("Menü genişliği"), title: cv("Sürükleyerek genişliği ayarla") });
+  const tutamac = h("div", { id: "tutamac", role: "separator", tabindex: "0", "aria-orientation": "vertical", "aria-valuemin": String(EN.az) });
   yan.prepend(raptiye);
   govde.append(tutamac);
   function uygula() {
+    for (const [a, y] of [["aria-label", cv("Menü genişliği")], ["title", cv("Sürükleyerek genişliği ayarla")]]) tutamac.setAttribute(a, y);
     govde.classList.toggle("sabit", sabit && !dar.matches);
     govde.classList.toggle("dar", dar.matches || (!sabit && !uzerinde));
     govde.style.setProperty("--yanEn", `${en}px`);
@@ -62,6 +63,7 @@ export async function yanMenuKur() {
   tutamac.addEventListener("dblclick", () => { genislet(EN.ilk); kaydet(); });
   tutamac.addEventListener("keydown", (e) => { const yon = { ArrowLeft: -16, ArrowRight: 16 }[e.key]; if (yon) { e.preventDefault(); genislet(en + yon); kaydet(); } });
   dar.addEventListener("change", uygula);
+  dilDegisince(uygula);
   uygula();
   const { yanMenu } = await chrome.storage.local.get("yanMenu");
   sabit = !!yanMenu?.sabit;

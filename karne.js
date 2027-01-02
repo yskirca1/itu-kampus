@@ -1,5 +1,5 @@
 // Karne: seçilen dönemin bütün dersleri, sınav notları ve harfleri tek sayfada.
-import { cv, yuzdeYaz, cvKayit } from "./dil.js";
+import { cv, yuzdeYaz, cvKayit, dilDegisince } from "./dil.js";
 import { dersTonu } from "./veri.js";
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, sayi, yazSayi } from "./arac.js";
@@ -16,10 +16,12 @@ export function karneGorunumu(yeniModel) {
   model = yeniModel;
   if (!kok) {
     kok = h("div.karne");
+    if (donemler) ciz();
     baslat();
   } else if (donemler) ciz();
   return kok;
 }
+dilDegisince(() => (kok = null));
 export const karneYenile = () => { if (kok) baslat(); };
 addEventListener("focus", () => { if (girisBekliyor && kok?.isConnected) baslat(); });
 

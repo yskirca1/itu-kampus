@@ -133,7 +133,9 @@ async function keplerErken(kepler, basi) {
 async function keplerYaz(k) {
   if (k.giris !== true || !k.ekler || !k.dersler.length) return;
   const { kepler: eski } = await chrome.storage.local.get("kepler");
-  await chrome.storage.local.set({ kepler: { ...k.ekler, program: k.ekler.program ?? eski?.program ?? [] } });
+  // Final sayfası bu sefer okunamadıysa bilinen finaller silinmez; yoksa takvim ders programına geri döner.
+  const finalOkunamadi = k.hatali?.some((x) => x.startsWith("obs:final:"));
+  await chrome.storage.local.set({ kepler: { ...k.ekler, program: k.ekler.program ?? eski?.program ?? [], finaller: finalOkunamadi ? eski?.finaller ?? [] : k.ekler.finaller } });
 }
 
 // Başka sekmede giriş yapılıp panele dönülünce: yalnız kapalı görünen sitelere birer küçük istekle bakılır, açılan varsa hepsi okunur.

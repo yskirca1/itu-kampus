@@ -8,7 +8,7 @@ import { keplerYoklamaAl, OBS_GIRIS } from "./obs.js";
 import { OturumKapali as KeplerKapali } from "./mail.js";
 import { NINOVA } from "./ninova.js";
 
-const DURUM = [cv("yok"), "var"];
+const DURUM = ["yok", "var"];
 const kayit = {}, kepler = {}, okundu = new Map();
 const depodan = chrome.storage.local.get(["yoklama", "keplerYoklama"]).then((v) => { for (const [k, x] of Object.entries(v.yoklama ?? {})) kayit[k] ??= x; for (const [k, x] of Object.entries(v.keplerYoklama ?? {})) kepler[k] ??= x; });
 chrome.storage.onChanged.addListener((x) => { if (x?.keplerYoklama?.newValue) Object.assign(kepler, x.keplerYoklama.newValue); });

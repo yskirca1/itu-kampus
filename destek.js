@@ -1,12 +1,14 @@
 // Yardım ekranı: yeni talep formu ve biletler.
-import { cv, YEREL } from "./dil.js";
+import { cv, YEREL, dilde, dilDegisince } from "./dil.js";
 import { h, ikon, dis, tost, yakinlik, bicim, baglantili, hataliAlanlar } from "./arac.js";
 import { OturumKapali } from "./mail.js";
 import { birimleriAl, birimNumarasi, formAl, biletleriAl, biletOku, talepGonder, biletAdresi, YARDIM, YARDIM_GIRIS, EN_BUYUK } from "./yardim.js";
 
-const SIK = [cv("Bilgi İşlem"), cv("Öğrenci İşleri"), cv("Kart İşlem"), cv("Burslar ve Yurtlar"), cv("Kütüphane")];
+let SIK;
+dilde(() => { SIK = [cv("Bilgi İşlem"), cv("Öğrenci İşleri"), cv("Kart İşlem"), cv("Burslar ve Yurtlar"), cv("Kütüphane")]; });
 let kok, formKutu, biletKutu, secimler, ekler, uyari, gonderDugme, baslik, aciklama, dosyaAlani;
 let birimler = [], birim = null, form = null, konu = "0", alt = "0", istek = 0, girisBekliyor = false, gonderiliyor = false;
+dilDegisince(() => { if (!gonderiliyor) kok = null; });
 const ekDegerler = new Map(); // ek alanın adı -> değerini okuyan işlev
 
 export function yardimGorunumu() {

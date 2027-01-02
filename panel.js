@@ -1,5 +1,5 @@
 import { dilTusuKur } from "./diltusu.js";
-import { cv, YEREL, yuzdeYaz, cvKayit, EN } from "./dil.js";
+import { cv, YEREL, yuzdeYaz, cvKayit, EN, dilde, dilDegisince } from "./dil.js";
 import { h, ikon, dis, bicim, saat, gunBasi, gunEkle, gunFarki, haftaGunu, yakinlik, baglantili, tost } from "./arac.js";
 import { modelKur, olaylar, finalOlayi } from "./veri.js";
 import { dersProgrami, finalTakvimi, seritle, sinirlar } from "./takvim.js";
@@ -50,20 +50,22 @@ if (diskteki && diskteki.version !== chrome.runtime.getManifest().version) {
 }
 
 safariDongusu();
-if (EN) { // panel.html'deki sabit yazılar
-  document.documentElement.lang = "en";
-  for (const e of document.querySelectorAll("[title], [aria-label]")) for (const a of ["title", "aria-label"]) if (e.hasAttribute(a)) e.setAttribute(a, cv(e.getAttribute(a)));
-}
-dilTusuKur(document.getElementById("dil"));
+// panel.html'deki sabit yazılar
+const sabitler = [...document.querySelectorAll("[title], [aria-label]")].flatMap((e) => ["title", "aria-label"].filter((a) => e.hasAttribute(a)).map((a) => [e, a, e.getAttribute(a)]));
+dilde(() => { document.documentElement.lang = EN ? "en" : "tr"; for (const [e, a, yazi] of sabitler) e.setAttribute(a, cv(yazi)); });
+dilTusuKur(document.getElementById("dil"), () => yukle());
 const $ = (id) => document.getElementById(id);
-const MENU = [["bugun", cv("Bugün")], ["bildirimler", cv("Bildirimler"), "zil"], ["takvim", cv("Takvim")], ["dersler", cv("Dersler"), "ders"], ["odevler", cv("Ödevler"), "odev"], ["notlar", cv("Notlar"), "not"], ["mezuniyet", cv("Mezuniyet"), "mezun"], ["posta", "Mail"], ["kampus", cv("Kampüs")], ["yardim", cv("Yardım")]];
+let MENU;
+dilde(() => { MENU = [["bugun", cv("Bugün")], ["bildirimler", cv("Bildirimler"), "zil"], ["takvim", cv("Takvim")], ["dersler", cv("Dersler"), "ders"], ["odevler", cv("Ödevler"), "odev"], ["notlar", cv("Notlar"), "not"], ["mezuniyet", cv("Mezuniyet"), "mezun"], ["posta", "Mail"], ["kampus", cv("Kampüs")], ["yardim", cv("Yardım")]]; });
 // Safari'de Kepler ancak açık bir Kepler sekmesinden okunur.
-const KEPLER_SEKME = { yok: cv("Kepler'i aç"), sessiz: cv("Kepler sekmesini yenile") };
+let KEPLER_SEKME;
+dilde(() => { KEPLER_SEKME = { yok: cv("Kepler'i aç"), sessiz: cv("Kepler sekmesini yenile") }; });
 const GIRIS = [
   ["Ninova", "oturumNinova", `${NINOVA}/Login.aspx?ReturnUrl=%2fKampus1`], ["Kepler", "oturumKepler", OBS_GIRIS],
   ["Portal", "oturumPortal", PORTAL_ANA], ["Mail", "oturumMail", GELEN_KUTUSU],
 ];
-const TUR = { program: [cv("Ders programı"), "takvim"], gelistirici: ["İTÜ Kampüs", "zil"], duyuru: [cv("Duyuru"), "duyuru"], dosya: [cv("Dosya"), "dosya"], not: [cv("Not"), "not"], harf: [cv("Harf notu"), "not"], final: [cv("Final"), "takvim"], portal: ["Portal", "zil"], yoklama: [cv("Yoklama"), "tik"], odev: [cv("Ödev"), "odev"], mesaj: [cv("Mesaj panosu"), "mesaj"] };
+let TUR;
+dilde(() => { TUR = { program: [cv("Ders programı"), "takvim"], gelistirici: ["İTÜ Kampüs", "zil"], duyuru: [cv("Duyuru"), "duyuru"], dosya: [cv("Dosya"), "dosya"], not: [cv("Not"), "not"], harf: [cv("Harf notu"), "not"], final: [cv("Final"), "takvim"], portal: ["Portal", "zil"], yoklama: [cv("Yoklama"), "tik"], odev: [cv("Ödev"), "odev"], mesaj: [cv("Mesaj panosu"), "mesaj"] }; });
 const dersAdresi = (d, bolum = "") => `#ders/${encodeURIComponent(d.url)}${bolum && `/${bolum}`}`;
 
 let model, sonGorulme = 0;
@@ -112,7 +114,7 @@ function ayrintiAc(o) {
     h("header", h("div", h("span", o.tur === "final" ? cv`${ders.kod} final sınavı` : ders.kod), h("h2", ders.ad)),
       h("button.simge", { type: "button", "aria-label": cv("Kapat"), onclick: () => kutu.close() }, ikon("kapat"))),
     h("dl", satir("saat", cv("Zaman"), `${gunMetni}, ${saat(o.bas)} – ${saat(o.bit)}`),
-      satir("yer", cv("Yer"), [o.yer, o.kampus].filter(Boolean).join(", ") || cv("Belirtilmemiş")),
+      satir("yer", cv("Yer"), [cvKayit(o.yer), o.kampus].filter(Boolean).join(", ") || cv("Belirtilmemiş")),
       satir("kisi", cv("Öğretim üyesi"), ders.hoca ? hocaBaglari(ders.hoca, ders.kod) : cv("Ninova'da belirtilmemiş")), satir("kisi", cv("Asistan"), ders.asistan && hocaBaglari(ders.asistan, ders.kod)),
       satir("ders", "CRN", ders.crn),
       o.tur === "ders" && ders.final && satir("takvim", cv("Final"), `${bicim(ders.final.bas, { day: "numeric", month: "long", weekday: "long" })} ${saat(finalOlayi(ders).bas)}`)),
@@ -143,7 +145,7 @@ function bugunGorunumu() {
     h("div.ufukUst",
       siradaki ? h("button.siradaki", { type: "button", onclick: () => ayrintiAc(siradaki) },
         h("span", suruyor ? cv`Şu an, ${saat(siradaki.bit)} bitiyor` : cv`Sıradaki ${siradaki.tur === "final" ? cv("final") : cv("ders")} ${gunAdi(siradaki)} ${saat(siradaki.bas)}`),
-        h("strong", siradaki.ders.ad), siradaki.yer && h("span", siradaki.yer))
+        h("strong", siradaki.ders.ad), siradaki.yer && h("span", cvKayit(siradaki.yer)))
         : h("div.siradaki", h("strong", model.hazir ? cv("Önünde ders ya da final yok") : model.v.oturumKepler === false ? cv`Ders programın için ${KEPLER_GIRIS}` : cv("Ders programın okunuyor"))),
       ilkFinal && h("a.geriSayim", { href: "#takvim/finaller" }, h("strong", kalan > 0 ? String(kalan) : cv("Bugün")), h("span", kalan > 0 ? cv("gün sonra ilk final") : cv("final var")))),
     (model.hazir || model.finaller.length > 0) && h("div.gunSeridi", { role: "group", "aria-label": cv("Haftalık program"), stil: { "--saatler": (son - ilk) / 60 } },
@@ -231,7 +233,8 @@ function mezuniyetSayfasi(sekme) {
 }
 
 // ---- Dersler ----
-const GORUNUMLER = [["liste", cv("Liste"), "liste"], ["kucuk", cv("Küçük döşemeler"), "kucukler"], ["buyuk", cv("Büyük döşemeler"), "kampus"]];
+let GORUNUMLER;
+dilde(() => { GORUNUMLER = [["liste", cv("Liste"), "liste"], ["kucuk", cv("Küçük döşemeler"), "kucukler"], ["buyuk", cv("Büyük döşemeler"), "kampus"]]; });
 let dersBicimi = "liste";
 const birOndalik = (n) => n.toLocaleString(YEREL, { maximumFractionDigits: 1 });
 function notIcerigi(d) {
@@ -364,8 +367,10 @@ function aramaAc() {
 }
 
 // ---- Ayarlar ----
-const TEMALAR = [["", cv("Sistem"), "ekran"], ["acik", cv("Açık"), "gunes"], ["koyu", cv("Koyu"), "ay"]];
-const RENKLER = [["mavi", cv("Mavi")], ["gece", cv("Gece mavisi")], ["petrol", cv("Petrol")], ["sarap", cv("Şarap")], ["mor", cv("Mor")], ["yesil", cv("Yeşil")], ["bordo", cv("Bordo")], ["gri", cv("Gri")]];
+let TEMALAR;
+dilde(() => { TEMALAR = [["", cv("Sistem"), "ekran"], ["acik", cv("Açık"), "gunes"], ["koyu", cv("Koyu"), "ay"]]; });
+let RENKLER;
+dilde(() => { RENKLER = [["mavi", cv("Mavi")], ["gece", cv("Gece mavisi")], ["petrol", cv("Petrol")], ["sarap", cv("Şarap")], ["mor", cv("Mor")], ["yesil", cv("Yeşil")], ["bordo", cv("Bordo")], ["gri", cv("Gri")]]; });
 function ayarlarAc(kaynak) {
   const sec = (degisen) => { temaKaydet(degisen); isaretle(); };
   const gorunumler = TEMALAR.map(([id, ad, simge]) => h("button", { type: "button", "data-id": id, onclick: () => sec({ gorunum: id }) }, ikon(simge), ad));
@@ -513,7 +518,7 @@ async function yukle(cizim = true) {
   if (cizim) ciz();
 }
 
-$("araDugme").append(ikon("ara"), h("span", cv("Ara")), h("kbd", /Mac/.test(navigator.platform) ? "⌘ K" : cv("Ctrl K")));
+dilde(() => $("araDugme").replaceChildren(ikon("ara"), h("span", cv("Ara")), h("kbd", /Mac/.test(navigator.platform) ? "⌘ K" : cv("Ctrl K"))));
 $("yenile").append(ikon("yenile"));
 $("ayarlar").append(ikon("ayarlar"));
 $("ayarlar").addEventListener("click", (e) => model && ayarlarAc(e.currentTarget));
@@ -553,7 +558,7 @@ if (Date.now() - (model.v.sonKontrol ?? 0) > 5 * 60000) taraIste();
 girisIzle();
 setInterval(() => document.body.dataset.gorunum === "bugun" && !document.querySelector("dialog[open]") && yukle(), 60000);
 setInterval(() => odevUyarisiCiz(model.v, model.bul), 60000);
-if (!SAFARI) guncellemeDenetle();
+if (!SAFARI) { guncellemeDenetle(); dilDegisince(guncellemeDenetle); }
 if (geriBildirimAcik) { const d = $("geri"); d.append(ikon("mesaj")); d.hidden = false; d.onclick = () => geriBildirimAc(d); }
 $("yildiz").href = YILDIZ[1];
 $("yildiz").append(ikon(YILDIZ[2]));

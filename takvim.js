@@ -1,9 +1,10 @@
 // Ders programı ve finallerin ortak gün-saat ızgarası.
-import { cv } from "./dil.js";
+import { cv, cvKayit, dilde } from "./dil.js";
 import { h, saat, bicim, gunBasi, gunEkle, haftaGunu, onlineRozet } from "./arac.js";
 import { finalOlayi } from "./veri.js";
 
-const GUNLER = [cv("Pazartesi"), cv("Salı"), cv("Çarşamba"), cv("Perşembe"), cv("Cuma"), cv("Cumartesi"), cv("Pazar")];
+let GUNLER;
+dilde(() => { GUNLER = [cv("Pazartesi"), cv("Salı"), cv("Çarşamba"), cv("Perşembe"), cv("Cuma"), cv("Cumartesi"), cv("Pazar")]; });
 
 // Çakışan olayları yan yana şeritlere dağıtır.
 export function seritle(liste) {
@@ -39,7 +40,7 @@ export function izgara(gunler, olaylar, ac, { ilk, son }, isik = "") {
               "--ton": o.ders.ton, "--y": (o.bas - ilk) / 60, "--boy": (o.bit - o.bas) / 60,
               "--serit": o.serit, "--seritler": o.seritSayisi,
             },
-          }, h("span.olaySaat", `${saat(o.bas)} – ${saat(o.bit)}`), h("b", o.ders.ad), h("span.olayAlt", o.ders.kod), o.online ? onlineRozet() : o.yer && h("span.olayAlt", o.yer)))));
+          }, h("span.olaySaat", `${saat(o.bas)} – ${saat(o.bit)}`), h("b", o.ders.ad), h("span.olayAlt", o.ders.kod), o.online ? onlineRozet() : o.yer && h("span.olayAlt", cvKayit(o.yer))))));
     }));
 }
 

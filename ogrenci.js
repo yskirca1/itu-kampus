@@ -1,5 +1,5 @@
 // Kepler'den okunan öğrenci ekranları: mezuniyet, akademik durum, staj ve pencereler.
-import { cv, YEREL, cvKayit, EN } from "./dil.js";
+import { cv, YEREL, cvKayit, EN, dilDegisince } from "./dil.js";
 import { SAFARI, KEPLER_GIRIS } from "./ortam.js";
 import { h, ikon, dis, bicim, yazSayi, tost } from "./arac.js";
 import { OBS, OBS_GIRIS, gecmisAl, mezuniyetAl, grupDersleriAl, stajAl, danismanAl, akademikDurumAl, borcAl, belgeAl, kayitGecmisiAl, alinanlarAl } from "./obs.js";
@@ -39,8 +39,9 @@ function ekran(anahtar, al, ciz) {
     } catch (h_) { if (no !== istek) return; hata = h_; }
     yaz();
   }
+  dilDegisince(() => (kok = null));
   addEventListener("focus", () => { if (hata instanceof OturumKapali && kok?.isConnected) yukle(); });
-  return { goster() { if (!kok) { kok = h("div.ogrenci"); yukle(); } return kok; }, yenile() { if (kok) yukle(); } };
+  return { goster() { if (!kok) { kok = h("div.ogrenci"); if (veri) yaz(); yukle(); } return kok; }, yenile() { if (kok) yukle(); } };
 }
 
 // ---- Mezuniyet ----

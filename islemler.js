@@ -1,11 +1,12 @@
 // Kısayollar: [ad, hedef, simge]. Hedef adres ise İTÜ'nün kendi sayfasında, # ile başlıyorsa panelde, işlevse pencerede açılır.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { danismanAc, borcAc, transkriptAc, mikroKrediAc, kayitGecmisiAc, bursAc, otoparkAc } from "./ogrenci.js";
 
 const P = "https://portal.itu.edu.tr/apps";
 const O = "https://obs.itu.edu.tr/ogrenci";
 
-export const ISLEMLER = {
+export let ISLEMLER;
+dilde(() => { ISLEMLER = {
   "Öğrenci işleri": [
     [cv("Ders kayıt"), `${O}/DersKayitIslemleri/DersKayit`, "yaz"],
     [cv("Kayıt geçmişi"), (k) => kayitGecmisiAc(k), "liste"],
@@ -24,4 +25,4 @@ export const ISLEMLER = {
     [cv("Otopark"), (k) => otoparkAc(k), "araba"],
     [cv("Kulüpler"), `${P}/kulup-yonetim-sistemi`, "kisiler"],
   ],
-};
+}; });

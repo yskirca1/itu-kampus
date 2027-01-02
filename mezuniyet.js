@@ -1,5 +1,5 @@
 // Kepler'in "Mezuniyetime Ne Kaldı" cevabı ve ders önerisi kuralları. Ağ ve ekran burada yok.
-import { cv } from "./dil.js";
+import { cv, dilde } from "./dil.js";
 import { kok, gectiMi } from "./onsart.js";
 
 const KOD = /^[A-ZÇĞİÖŞÜ]{2,4} ?\d{3,4}[A-Z]*$/;
@@ -79,7 +79,8 @@ export function kalanlar(satirlar, gecmis) {
 }
 
 // Seçmeli grubun anlaşılır adı: "5th Semester Elective Course (Functional-MT)" → { tur: "Fonksiyonel seçmeli", alt: "5. yarıyıldan eksiğin" }
-const SECMELI_TUR = [[/functional|fonksiyonel/i, cv("Fonksiyonel seçmeli")], [/analyti[ck]|analitik/i, cv("Analitik seçmeli")], [/\bITB\b|social|sosyal|humanit/i, cv("Sosyal seçmeli (ITB)")]];
+let SECMELI_TUR;
+dilde(() => { SECMELI_TUR = [[/functional|fonksiyonel/i, cv("Fonksiyonel seçmeli")], [/analyti[ck]|analitik/i, cv("Analitik seçmeli")], [/\bITB\b|social|sosyal|humanit/i, cv("Sosyal seçmeli (ITB)")]]; });
 export function secmeliAdi(ad, yariyili) {
   const tur = SECMELI_TUR.find(([k]) => k.test(ad))?.[1];
   const sade = duz(ad).replace(/^\d+(st|nd|rd|th)\s+Semester\s+/i, "").replace(/^\d+\.\s*Yarıyıl\s+/i, "").replace(/Elective Courses?/i, cv("Seçmeli ders"));
