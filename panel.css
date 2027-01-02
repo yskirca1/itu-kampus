@@ -1076,3 +1076,6 @@ dialog:has(.sinavGunler) { width: min(680px, calc(100vw - 32px)); }
 #menu .gizliOge:not([aria-current]) { opacity: .65; }
 body.dar #menu .gizliDugme { justify-content: center; padding: 0; } body.dar #menu .gizliDugme > :is(span, em) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 760px) { #menu .gizliDugme { min-height: 48px; } }
+
+.siteIzni { margin-bottom: 24px; } .siteIzni p { margin-bottom: 16px; }
+#baglantilar .bakiliyor i { background: var(--soluk); opacity: .6; }

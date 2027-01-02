@@ -1,4 +1,5 @@
 // Puan ve öneri kutusu. Yalnız Gönder'e basılınca, yalnız penceredekileri yollar.
+import { veriIzni } from "./izin.js";
 import { cv, dilde } from "./dil.js";
 import { h, ikon, tost, bicim, hataliAlanlar } from "./arac.js";
 import { pencere } from "./kampus.js";
@@ -59,6 +60,7 @@ export async function geriBildirimAc(kaynak) {
     if (!giden.metin && !Object.keys(giden.puanlar).length) { hata.textContent = cv("Bir puan ver ya da birkaç kelime yaz."); return hataliAlanlar([metin]); }
     if (giden.tur === "Şikayet" && !giden.ad) return void (hata.textContent = ADSIZ_SIKAYET);
     if (!giden.metin) giden.tur = "";
+    if (giden.ad && !(await veriIzni("personallyIdentifyingInfo").catch(() => false))) return void (hata.textContent = cv("Adını göndermek için Firefox'un sorduğu izni vermen gerekiyor."));
     hata.textContent = ""; gonder.disabled = true; gonder.setAttribute("aria-busy", "true");
     try {
       const onceki = await sonGonderimler();

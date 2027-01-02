@@ -29,6 +29,7 @@ import { duyuruMetni } from "./oku.js";
 import { listele } from "./mail.js";
 import { akademikGorunumu, akademikYenile } from "./akademik.js";
 import { yanMenuKur } from "./yanmenu.js";
+import { siteIzniDenetle } from "./izin.js";
 import { menuDuzenKur, menuIcerigi, menuSifirla } from "./menuduzen.js";
 import { cekmeceKur, donemSekmesi, altSekmeler, altEkran, ALT } from "./cekmece.js";
 import { yerCumleleri, finalIle, sinavBasligi, baskaSinav } from "./sinavyeri.js";
@@ -152,7 +153,7 @@ function bugunGorunumu() {
       siradaki ? h("button.siradaki", { type: "button", onclick: () => ayrintiAc(siradaki) },
         h("span", suruyor ? cv`Şu an, ${saat(siradaki.bit)} bitiyor` : cv`Sıradaki ${siradaki.tur === "final" ? cv("final") : siradaki.tur === "vize" ? cv("vize") : cv("ders")} ${gunAdi(siradaki)} ${saat(siradaki.bas)}`),
         h("strong", siradaki.ders.ad), siradaki.yer && h("span", cvKayit(siradaki.yer)))
-        : h("div.siradaki", h("strong", model.donemBitti && gunSayisi > 0 ? sinavAdi(sinavListesi(model).find((x) => !gectiMi(x))) : model.donemBitti ? cv("Dönem bitti, sınavın kalmadı") : model.hazir ? cv("Önünde ders ya da final yok") : model.v.oturumKepler === false ? cv`Ders programın için ${KEPLER_GIRIS}` : cv("Ders programın okunuyor"))),
+        : h("div.siradaki", h("strong", model.donemBitti && gunSayisi > 0 ? sinavAdi(sinavListesi(model).find((x) => !gectiMi(x))) : model.donemBitti ? cv("Dönem bitti, sınavın kalmadı") : model.hazir ? cv("Önünde ders ya da final yok") : model.v.oturumKepler === false ? cv`Ders programın için ${!SAFARI && model.v.oturumNinova === false && model.v.oturumPortal === false ? cv("İTÜ'ye giriş yap") : KEPLER_GIRIS}` : cv("Ders programın okunuyor"))),
       h("div.ufukSag", vizeOnce ? h("button.geriSayim", { type: "button", onclick: () => ayrintiAc(vize) }, h("strong", vizeKalan > 0 ? String(vizeKalan) : cv("Bugün")), h("span", vizeKalan > 0 ? cv`gün sonra ${vize.ders.kod} vizesi` : cv`${vize.ders.kod} vizesi`))
         : ilkFinal && h("a.geriSayim", { href: "#takvim/finaller" }, h("strong", kalan > 0 ? String(kalan) : cv("Bugün")), h("span", kalan > 0 ? cv("gün sonra ilk final") : cv("final var"))),
         model.hazir && h("button.vizeArti", { type: "button", title: cv("Vize ekle"), "aria-label": cv("Vize ekle"), onclick: (e) => vizeAc(e.currentTarget, model) }, ikon("arti")))),
@@ -541,8 +542,14 @@ function durumCiz(v) {
   $("yenile").classList.toggle("doner", okunuyor);
   $("durum").textContent = okunuyor ? cv("Güncelleniyor") : v.sonKontrol ? cv`Güncellendi ${new Date(v.sonKontrol).toLocaleString(YEREL, gunFarki(new Date(v.sonKontrol), new Date()) ? { day: "numeric", month: "short" } : { hour: "2-digit", minute: "2-digit" })}` : "";
   $("durum").title = v.hata ?? "";
-  $("baglantilar").replaceChildren(...GIRIS.map(([ad, anahtar, url]) => {
+  // Ninova, Kepler ve Portal aynı İTÜ girişiyle açılır: üçü de kapalıyken tek bağlantı çıkar. Biri açılınca ötekilere bakılırken
+  // "giriş yap" denmez. Safari'de Kepler ayrıca açık bir sekme istediği için üçü ayrı kalır.
+  const ortak = GIRIS.filter(([ad]) => ad !== "Mail"), kapaliSay = ortak.filter(([, k]) => v[k] === false).length, tekGiris = !SAFARI && kapaliSay === ortak.length;
+  const baglar = tekGiris ? [["İTÜ", "oturumNinova", GIRIS[0][2]], GIRIS.at(-1)] : GIRIS;
+  $("baglantilar").replaceChildren(...baglar.map(([ad, anahtar, url]) => {
     const kapali = v[anahtar] === false;
+    if (ad === "İTÜ") return h("a.kapali", { "data-ad": "Kepler", href: url, target: "_blank", title: cv("Tek girişle Ninova, Kepler ve Portal açılır") }, h("i"), h("span", cv("İTÜ'ye giriş yap")));
+    if (kapali && okunuyor && !SAFARI && ad !== "Mail" && kapaliSay < ortak.length) return h("a.bakiliyor", { "data-ad": ad, href: url, target: "_blank", title: cv`${ad} oturumuna bakılıyor` }, h("i"), h("span", ad));
     return h(`a${kapali ? ".kapali" : ""}`, { "data-ad": ad, href: url, target: "_blank", title: kapali ? cv`${ad} oturumu kapalı` : cv`${ad} sitesini aç` }, h("i"), h("span", kapali ? (ad === "Kepler" && SAFARI && KEPLER_SEKME[v.keplerSekme]) || cv`${ad}'a giriş yap`.replace("Kepler'a", "Kepler'e").replace("Mail'a", "Mail'e").replace("Ninova'a", "Ninova'ya") : ad));
   }), ...(v.hata ? [h("p", v.hata)] : []));
 }
@@ -624,6 +631,7 @@ if (Date.now() - (model.v.sonKontrol ?? 0) > 5 * 60000) taraIste();
 girisIzle();
 setInterval(() => document.body.dataset.gorunum === "bugun" && !document.querySelector("dialog[open]") && yukle(), 60000);
 setInterval(() => odevUyarisiCiz(model.v, model.bul, sinavUyarilari(model, ayrintiAc)), 60000);
+siteIzniDenetle(hepsiniYenile);
 if (!SAFARI) { guncellemeDenetle(); dilDegisince(guncellemeDenetle); }
 if (geriBildirimAcik) { const d = $("geri"); d.append(ikon("mesaj")); d.hidden = false; d.onclick = () => geriBildirimAc(d); }
 $("yildiz").href = YILDIZ[1];

@@ -154,12 +154,12 @@ Kalıcı kurulum istiyorsan Mac'te Chrome, Brave ya da Edge kullan.
 
 </details>
 
-**Firefox:** henüz çalışmıyor.
+**Firefox:** 140 ve sonrasında çalışıyor. Mozilla incelemesi bitince kurulum bağlantısı buraya gelecek.
 
 ### 4. Paneli aç ve giriş yap
-Adres çubuğunun yanındaki turuncu bina simgesine bas. Görmüyorsan yapboz simgesine tıkla, listeden İTÜ Kampüs'ü seç.
+Adres çubuğunun yanındaki arı simgesine bas. Görmüyorsan yapboz simgesine tıkla, listeden İTÜ Kampüs'ü seç.
 
-Sol alttaki dört siteye sırayla giriş yap. Her biri İTÜ'nün kendi giriş sayfasını açar, şifreni oraya yazarsın. Sonra sağ üstteki yenile düğmesine bas.
+Sol altta iki giriş var: **İTÜ'ye giriş yap** Ninova, Kepler ve Portal'ı birlikte açar, **Mail'e giriş yap** ayrıdır. İkisi de İTÜ'nün kendi giriş sayfasını açar, şifreni oraya yazarsın. Sonra sağ üstteki yenile düğmesine bas.
 
 <img src="belgeler/giris.png" width="720" alt="Panelin sol altındaki giriş bağlantıları">
 

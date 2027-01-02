@@ -1,6 +1,7 @@
 // Safari'de eklentiye bildirim ve offscreen yok, Kepler'in çerezi de eklentinin isteğine eklenmiyor.
 import { cv, dilde } from "./dil.js";
 export const SAFARI = location.protocol === "safari-web-extension:";
+export const FIREFOX = location.protocol === "moz-extension:";
 // Safari'de Kepler açık bir Kepler sekmesinden okunur: giriş yapılmış olsa da sekme kapalıysa okunamaz.
 export let KEPLER_GIRIS;
 dilde(() => { KEPLER_GIRIS = SAFARI ? cv("Kepler'i aç") : cv("Kepler'e giriş yap"); });

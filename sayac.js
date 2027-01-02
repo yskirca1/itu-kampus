@@ -4,6 +4,7 @@
 import { cv } from "./dil.js";
 import { h } from "./arac.js";
 import { SAYAC_ADRES } from "./geribildirim.js";
+import { veriIzni, veriIzniVar } from "./izin.js";
 
 // Yalnız bu listedeki adlar yazılır: "#posta/123" yalnız "mail" olur.
 const SAYFALAR = ["bugun", "bildirimler", "takvim", "takvim/finaller", "takvim/taslak", "takvim/akademik", "dersler", "dersler/mesajlar", "odevler", "notlar", "mezuniyet", "mezuniyet/alinan", "mezuniyet/durum", "mezuniyet/staj", "mail", "kampus", "yardim"];
@@ -55,7 +56,7 @@ const hepsi = async () => Object.entries(await depo.get(null)).filter(([k]) => k
 // Bitmiş ziyaretler yollanır: başka sekmede süren ziyaret yarım gitmesin diye son yarım saatte yazılanlar bekler.
 async function gonder() {
   const { olcumIzni, olcumNo, olcumSon } = await depo.get(["olcumIzni", "olcumNo", "olcumSon"]);
-  if (olcumIzni !== true || !olcumNo || olcumSon === gunu()) return;
+  if (olcumIzni !== true || !olcumNo || olcumSon === gunu() || !(await veriIzniVar("technicalAndInteraction"))) return; // izin Firefox ayarlarından geri alınmış olabilir
   const biten = (await hepsi()).filter(([, z]) => Date.now() - z.son > YENI + DURGUN).sort(([, a], [, b]) => a.son - b.son);
   const giden = [], anahtar = [];
   let boy = 0;
@@ -77,6 +78,7 @@ async function gonder() {
 }
 
 async function karar(izin) {
+  if (izin) izin = await veriIzni("technicalAndInteraction").catch(() => false);
   if (izin) { await depo.set({ olcumIzni: true, olcumNo: crypto.randomUUID() }); return basla(); }
   acik = false; ziyaret = null; isaret = null;
   await depo.set({ olcumIzni: false });

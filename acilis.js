@@ -36,7 +36,7 @@ export const acilisVar = () => !!acik;
 export function acilisAc() {
   if (acik || atlandi) return;
   const cizim = h("div.acilisCizim");
-  cizim.innerHTML = CIZIM;
+  cizim.append(...new DOMParser().parseFromString(CIZIM, "text/html").body.childNodes);
   const baslik = h("h2", cv("Kampüsün hazırlanıyor")), durum = h("p", { role: "status" }, cv("Derslerin ve notların ilk kez okunuyor"));
   const kutu = h("div", { id: "acilis" }, cizim, baslik, durum, h("button", { type: "button", onclick: () => kaldir(a, true) }, cv("Beklemeden aç")));
   const a = acik = { kutu, baslik, durum, hal: {}, dolacak: [], bitiyor: false };
@@ -127,7 +127,7 @@ async function dolas(a) {
 async function bitis(a) {
   const okunan = Object.values(a.hal).includes("tamam");
   a.baslik.textContent = okunan ? cv("Kampüsün hazır") : cv("Giriş yapınca dolacak");
-  a.durum.textContent = okunan ? cv("İyi dersler") : cv("Sitelere giriş yapman yeterli, gerisi kendiliğinden gelir");
+  a.durum.textContent = okunan ? cv("İyi dersler") : cv("Bir kez İTÜ hesabınla, bir kez de Mail'e giriş yapman yeterli");
   a.kutu.classList.add("hazir");
   await bekle(okunan ? 750 : 1300);
   kaldir(a, okunan);

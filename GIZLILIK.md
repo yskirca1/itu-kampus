@@ -18,7 +18,7 @@ Bilgilerin için yalnız şu İTÜ adreslerine:
 
 Geliştiriciden herkese bir mesaj var mı diye de GitHub'daki `duyurular.json` dosyasına, yeni dönem programı yayınlandı mı diye Kepler'in herkese açık sayfasına bakar; bu isteklerde de senden bilgi gitmez. Derslerin önceki dönem not dağılımı da Kepler'in herkese açık sayfasından okunur; yalnız dersin kodu sorulur, kim olduğun gitmez.
 
-Bir de yeni sürüm çıkmış mı diye 6 saatte bir GitHub'a (`raw.githubusercontent.com`) bakar. Bu istekte senden hiçbir bilgi ya da çerez gitmez; her siteye bağlanırken olduğu gibi GitHub yalnız IP adresini görür. **Güncelle**'ye basarsan yeni dosyalar da oradan iner ve yalnız senin seçtiğin eklenti klasörüne yazılır.
+Bir de yeni sürüm çıkmış mı diye 6 saatte bir GitHub'a (`raw.githubusercontent.com`) bakar. Bu istekte senden hiçbir bilgi ya da çerez gitmez; her siteye bağlanırken olduğu gibi GitHub yalnız IP adresini görür. **Güncelle**'ye basarsan yeni dosyalar da oradan iner ve yalnız senin seçtiğin eklenti klasörüne yazılır. Chrome Web Mağazası ve Firefox sürümleri bunu yapmaz; onları tarayıcın kendi mağazasından günceller.
 
 Bir bağlantıya tıklarsan o site her zamanki gibi yeni sekmede açılır. Maillerin içindeki dış resimler yüklenmez; böylece gönderen, maili açtığını resimden anlayamaz.
 
@@ -30,6 +30,8 @@ Ekran hızlı açılsın ve yenilikler anlaşılsın diye: adın ve soyadın, de
 Bunlar ayrıca şifrelenmez. Bilgisayarında aynı tarayıcı profilini kullanan biri paneli açarsa görebilir. Ortak bilgisayara kurma.
 
 **Safari sürümü** Kepler'i okuyabilmek için açık Kepler sekmenden geçici oturum anahtarını alır. Bu anahtar yalnız tarayıcının belleğinde durur, diske yazılmaz, Kepler'den başka yere gönderilmez; İTÜ'nün çıkış sayfası açılınca silinir.
+
+**Firefox sürümünde** İTÜ sitelerine erişimi Firefox'un eklenti ayarlarından istediğin zaman kapatabilirsin. Kullanım ölçümü ve isimle geri bildirim için panelin sorusuna ek olarak Firefox'un kendi izni de istenir; vermezsen hiçbiri gitmez.
 
 ## Ne zaman bir şey gönderiliyor?
 Yalnız sen istediğinde: Gönder'e bastığın mail, maile eklediğin dosya, yüklediğin ödev, mesaj panosuna yazdığın ileti, açtığın yardım talebi ve mail kutunda açtığın yeni klasör. Bunlar da doğrudan İTÜ'nün sistemine gider.

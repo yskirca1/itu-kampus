@@ -38,8 +38,8 @@ async function offscreenAc() {
 }
 
 async function ninovaOku(bilgiler, canli) {
-  // Safari'de okuyan zaten bir sayfa. Mesajla gelen sonuçla aynı olsun diye JSON'dan geçirilir.
-  if (SAFARI) return JSON.parse(JSON.stringify(await ninovaTara(canli, bilgiler)));
+  // Safari ve Firefox'ta okuyan zaten bir sayfa (DOMParser var, offscreen yok). Mesajla gelen sonuçla aynı olsun diye JSON'dan geçirilir.
+  if (SAFARI || !chrome.offscreen) return JSON.parse(JSON.stringify(await ninovaTara(canli, bilgiler)));
   await offscreenAc();
   return chrome.runtime.sendMessage({ hedef: "offscreen", bilgiler });
 }
@@ -398,7 +398,7 @@ function dinle() {
     if (mesaj.tip === "dene") {
       (async () => {
         await dilYukle();
-        if (await chrome.notifications.getPermissionLevel() !== "granted") throw new Error(cv("Bildirim izni kapalı."));
+        if (chrome.notifications.getPermissionLevel && await chrome.notifications.getPermissionLevel() !== "granted") throw new Error(cv("Bildirim izni kapalı."));
         await bildir(PANEL, cv("Deneme bildirimi"), cv("Bunu görüyorsan bildirimler çalışıyor."));
       })().then(() => yanitla({ tamam: true }), (hata) => yanitla({ hata: hata.message }));
       return true;
